@@ -85,6 +85,20 @@ used C17 to get support for atomics. But that didn't work out because MSVC is be
 
 Yes. See the CMake option `BUILD_SHARED_LIBS`.
 
+### Is there an infinite ground plane?
+
+No. Use a chain shape or a large static box. Split very long ground across several bodies. See
+[Units and scale](@ref units-and-scale).
+
+### Can I add other shape types?
+
+Box2D has circles, capsules, segments, polygons, and chains, and there are no plans for more.
+Approximate other shapes, such as an ellipse, with a polygon, a rounded polygon, or several shapes on one body.
+
+### How many worlds can I create?
+
+Up to `B2_MAX_WORLDS`, which is 128 by default. It is a compile-time constant, so define it when building the library to change it.
+
 ### Is Box2D thread-safe?
 
 No. Box2D will likely never be thread-safe. Box2D has a large API and trying to make such an API
@@ -101,6 +115,11 @@ There are many reasons why a build can go bad. Here are a few that have come up:
 * Using old Box2D headers with new code
 * Not linking the Box2D library with your application
 * Using old project files that don't include some new source files
+
+### Can I compile Box2D as C++?
+
+No. Box2D is written in C17 and must be compiled with a C compiler. The headers work in C++, so
+build the library as C and link it to your C++ code.
 
 ## Rendering
 
@@ -175,13 +194,17 @@ system. Your game code must be deterministic too. See [Known Limitations](@ref s
 ### What breaks determinism?
 
 Cross-platform determinism holds when:
-* every platform runs the same Box2D version and game code, and makes the same calls in the same order
+
+* Every platform runs the same Box2D version and game code, and makes the same calls in the same order.
 * Box2D is built without fast-math and without fused multiply-add. The Box2D CMake build sets
   `-ffp-contract=off` for GCC and Clang. If you compile Box2D in your own build system, set it
   yourself.
-* simulation inputs are computed with Box2D's math functions, such as `b2MakeRot()` and `b2Atan2()`.
+* Simulation inputs are computed with Box2D's math functions, such as `b2MakeRot()` and `b2Atan2()`.
   The standard `sinf`, `cosf` and `atan2f` give different results on different platforms.
 
 Determinism is brittle. A compiler upgrade or a small code change can break it. Test it regularly by
 comparing `b2World_GetStateHash()` across your platforms.
 
+### Can I do lockstep multiplayer?
+
+Sending only inputs works if you don't support joining a game in progress. Every input has to reach every client and be applied at the same step, which adds latency. Joining in progress and client prediction need [snapshots](@ref snapshot) and rollback.

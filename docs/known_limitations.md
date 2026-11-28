@@ -26,6 +26,10 @@ Many problems come from setup rather than from the engine. Those are covered in
 | A pile of bodies never falls asleep | [Sleep and waking](@ref sleep-and-waking) |
 | A ragdoll jitters or crawls on the ground | [Ragdolls](@ref ragdolls) |
 | A snapshot is too large to send over the network | [Snapshots cover the whole world](@ref snapshot-limits) |
+| A body is pushed out the wrong side of a wall | [Resting overlap](@ref resting-overlap) |
+| Stacks sag at a low frame rate | [Time step](@ref time-step) |
+| A shape cast reports a hit at zero distance | [Shape casts that start touching](@ref shape-cast-start) |
+| Bodies with many shapes or joints are slow | [Performance](@ref performance-practice) |
 | Character movers pass through each other | [Geometric movers don't collide with each other](@ref mover-collision) |
 | Cargo drifts on a rotating platform | [Contact recycling drifts on slowly rotating platforms](@ref recycling-drift) |
 | Shapes snag on seams in flat ground | [Terrain and level geometry](@ref terrain) |
@@ -67,6 +71,11 @@ overlap can persist, because the weight has to pass down through every contact a
 converges slowly. More sub-steps help. You should normally not need to tune the contact softness settings in
 `b2WorldDef`. If overlap recovers too slowly, a lower `contactDampingRatio` resolves it faster at
 the cost of a more energetic push.
+
+Deep overlap is resolved along the shortest way out. If a body starts more than halfway through a
+thin wall, it is pushed out the far side. Check the spot with `b2World_OverlapShape()` before you
+create a body there. To drag a body, use a motor joint instead of setting its position or velocity
+every step.
 
 ## Soft joints and mass ratios {#soft-joints}
 
@@ -193,7 +202,13 @@ Rollback with snapshots is deterministic only if your game code is deterministic
 snapshot can remove bodies your game still refers to and bring back bodies it no longer tracks. Check
 ids with `b2Body_IsValid()` after a restore and rebuild your own mappings.
 
+Partial rollback isn't possible with warm starting and other caches. Restoring a single body would leave the contacts it made since the snapshot hanging and change the solve order.
+
 See also: [Recording and Replay](@ref recording).
+
+## Shape casts that start touching {#shape-cast-start}
+
+A shape cast that starts touching another shape, or very close to it, reports a hit at fraction zero in every direction, even when moving away. A character built on raw shape casts then looks stuck. The [character mover](character.md) handles this case.
 
 ## Contact recycling drifts on slowly rotating platforms {#recycling-drift}
 

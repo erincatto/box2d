@@ -41,6 +41,10 @@ while (accumulator >= timeStep)
 
 More sub-steps make joints and stacks stiffer. See [Simulation](@ref world-step).
 
+Don't step slower than 60Hz. Contact stiffness is capped relative to the sub-step rate, so a large
+time step makes contacts soft and stacks sag. A game that renders at 30Hz should take two steps per
+frame.
+
 Also, I highly recommend putting your entire game simulation inside the accumulator. This makes
 all game simulation time step independent, potentially deterministic, and reduces bugs. For example:
 
@@ -79,6 +83,14 @@ If you add many shapes to one body, set `b2ShapeDef::updateBodyMass` to false an
 `b2Body_UpdateMassFromShapes()` once afterwards. You must do this, or call `b2Body_SetMassData()`,
 before the next step. See [Mass data](@ref mass-data).
 
+Adding a shape away from the center of mass moves the center of mass. Box2D adjusts the linear
+velocity so the velocity at the old center doesn't change, so a body created spinning starts to
+drift. Set the initial velocity after adding the shapes.
+
+Start definitions and materials from their default functions, such as `b2DefaultBodyDef()` and
+`b2DefaultSurfaceMaterial()`, and set fields by name. A positional initializer silently puts values
+in the wrong fields.
+
 ## Compound bodies {#compound-bodies}
 
 Pieces that never move relative to each other belong on one body as several shapes. This is a
@@ -95,6 +107,11 @@ decomposition.
 Prefer fat shapes to long skinny ones. Rotational inertia grows faster with size than with mass, so
 a thin body spins easily and is harder for collision. If a part spins too much or won't sleep, make
 it larger rather than lighter.
+
+Keep the shape count low. Two bodies make a contact for every pair of overlapping shapes, so a stack
+of bodies with dozens of shapes each is slow and may jitter instead of sleeping. Simplify the
+collision geometry for the physics, for example by wrapping fine detail in one convex hull. See
+[Performance](@ref performance-practice).
 
 ## Joints {#joint-practice}
 
@@ -115,6 +132,13 @@ A kinematic body that drags jointed dynamic bodies, such as a ragdoll attached t
 character, tears the joints if it moves too fast. Limit its speed. For a large jump, teleport the
 kinematic body and the attached dynamic bodies together.
 
+A vehicle with light wheels under a heavy chassis is the bad case above. Make the chassis lighter or
+the wheels heavier, and turn off collision between the wheels. For fast vehicles, a ray cast
+suspension is more robust than wheel bodies.
+
+Don't set a spring target outside the joint limits. The spring and the limit fight each other
+forever.
+
 Rigs where several joints pull against a heavy body can become unstable. Lowering
 `b2JointDef::constraintHertz` from the default 60 to around 30 softens the joints and usually
 settles them.
@@ -126,19 +150,19 @@ To stop a body from rotating, use [fixed rotation](@ref fixed-rotation). To pin 
 or a line, use a [motion lock joint](@ref motion-lock-joint). Don't give a body zero mass to stop it
 from translating.
 
-## Ragdolls {#ragdolls}
+## Ragdolls and mechanisms {#ragdolls}
 
 Overlap the shapes at each joint, such as the upper and lower arm at the elbow. A gap lets other
-objects get stuck in it and puts large joint forces on small bodies.
+objects get stuck in it. Extending shapes over joints improves the mass distribution and improves
+stability.
 
 Jointed bodies don't collide with each other by default, but parts that aren't directly connected
 still do. Overlapping parts, such as the two thighs, then fight the joints and the ragdoll jitters.
 Give every shape in a ragdoll the same negative group index to turn off self collision, or filter the
-pairs that overlap. The `Ragdoll` sample does this.
+pairs that overlap. The filter joint is designed for this scenario. The `Ragdoll` sample does this.
 
 Small parts such as hands and feet add little and tend to get stuck in the ground. Leave them out
-unless you need them. When you switch a character from animation to ragdoll, set the body velocities
-from the animation or the transition will pop.
+unless you need them.
 
 ## Terrain and level geometry {#terrain}
 
@@ -211,12 +235,20 @@ forces, use hit events, or read `b2Shape_GetContactData()` after the step for th
 the events. Ask the smaller shape, not the ground, because the ground may have hundreds of
 contacts. See [Contact events](@ref contact-events).
 
+For effects such as impact sounds, use `b2ManifoldPoint::totalNormalImpulse`. The other impulses in
+the manifold are solver state from the last sub-step, not totals for the step.
+
 ## Callbacks and user data {#callbacks-practice}
 
 Don't create, destroy, or modify bodies, shapes, or joints inside a callback. This applies to the
 pre-solve, custom filter, and friction and restitution callbacks, which run during the step on
 worker threads. It also applies to query and cast callbacks. Collect what you need and act after the
 callback returns.
+
+The context pointer you pass with a callback is opaque to Box2D. It must stay valid while the
+callback is installed, so don't point it at a local variable. The friction and restitution callbacks
+get no context because they run on worker threads. Use `b2SurfaceMaterial::userMaterialId` to find
+your own material data.
 
 Disabling a contact in pre-solve lasts for one step. Keep the state of a one-way platform in your
 game and decide again each step. See [Pre-solve callback](@ref pre-solve).
@@ -232,6 +264,9 @@ Set properties in the definitions when you can. Use setters for values that chan
 Shape friction and restitution setters update existing contacts. For custom mixing rules, see
 [Friction and restitution callbacks](@ref material-callbacks).
 
+Box2D isn't thread-safe for writes. Setters can wake bodies and change shared state. If your game
+logic runs on several threads, queue the changes and apply them from one thread before the step.
+
 A shape can't change into or out of a sensor. Create a second shape instead. This trade-off was made
 to keep sensor events consistent.
 
@@ -246,13 +281,19 @@ that moved, which is cheaper than calling getters on every body.
 Cost follows the number of awake dynamic bodies. Let bodies sleep and destroy bodies you no longer
 need, such as debris.
 
+The solver runs constraints in parallel by sorting them into colors, and constraints that share a
+dynamic body need different colors. A body with many joints, or two bodies touching through many
+shape pairs, runs out of colors, and the remainder is solved on a single thread. Keep the joint count
+per body low, and use a compound body for parts that should be rigid.
+
 Multithreading pays off for larger worlds. A world with around a hundred bodies may run faster with
 a single worker. See [Multithreading](@ref multi).
 
 ## Debugging {#debugging-practice}
 
 Draw the world with `b2World_Draw()` and compare it with your sprites. Most scale and offset
-mistakes show up right away.
+mistakes show up right away. Start from `b2DefaultDebugDraw()`, because a zeroed `b2DebugDraw` draws
+nothing.
 
 To report a bug, a [recording](@ref recording) is the best way to reproduce it. Zip the file and
 attach it to the GitHub issue. Recording doesn't support the pre-solve and custom filter callbacks.
