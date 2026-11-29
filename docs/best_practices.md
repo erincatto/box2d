@@ -7,9 +7,21 @@ If something already looks wrong, start with [Known Limitations](@ref known-limi
 ## Units and scale {#units-and-scale}
 
 Box2D is tuned for meters, kilograms, and seconds. Moving shapes should be roughly between 0.1 and
-20 meters. Static shapes can be up to 500 meters long. Split large static geometry across several
-bodies. Keep your world within 16 kilometers of the origin or use [large world
+20 meters. Static shapes can be up to 50 meters long without trouble. Split large static geometry
+across several bodies. Keep your world within 20 kilometers of the origin or use [large world
 support](@ref large-worlds).
+
+Precision drops with distance from the origin. The table shows the size of one
+[ulp](https://en.wikipedia.org/wiki/Unit_in_the_last_place), the gap between adjacent single
+precision floats, for a position at each distance. Compare it with the linear slop of 5 millimeters.
+
+| Distance from origin | ulp |
+|---|---|
+| 1 km | 0.06 mm |
+| 10 km | 0.98 mm |
+| 20 km | 1.95 mm |
+| 50 km | 3.91 mm |
+| 100 km | 7.81 mm |
 
 Don't use pixels as meters. A 200 pixel sprite would be the size of a building and everything will
 look slow and floaty. Convert between meters and pixels when you draw, or call
@@ -96,7 +108,7 @@ in the wrong fields.
 Pieces that never move relative to each other belong on one body as several shapes. This is a
 compound body. Shapes on the same body are perfectly rigid. Weld joints between bodies are soft and
 will flex, especially in long chains. For breakable objects, build a compound body and split it when
-it breaks. The `ContactEvent` sample shows how. See [Weld joint](@ref weld-joint).
+it breaks. See [Weld joint](@ref weld-joint).
 
 A concave dynamic object must be a compound body made of convex shapes. Each pair of shapes collides
 independently, so another body can get wedged in a narrow gap between two shapes, even shapes on the
@@ -142,6 +154,15 @@ forever.
 Rigs where several joints pull against a heavy body can become unstable. Lowering
 `b2JointDef::constraintHertz` from the default 60 to around 30 softens the joints and usually
 settles them.
+
+You can also increase the number of sub-steps to stabilize joints. With 16 sub-steps
+you can increase the `constraintHertz` to 240Hz which makes joints much stiffer. Internally the joint
+constraint Hertz is clamped to a fourth of the sub-step Hertz. For example, at a 60Hz time step and
+4 sub-steps then the sub-step is 240Hz and then the `constraintHertz` is constrained to 60Hz.
+
+```c
+float hertz = min(constraintHertz, 0.25 * subStepCount / timeStep);
+```
 
 Don't set `collideConnected` on welded bodies that overlap. The weld and the contacts fight each
 other.
@@ -247,8 +268,8 @@ callback returns.
 
 The context pointer you pass with a callback is opaque to Box2D. It must stay valid while the
 callback is installed, so don't point it at a local variable. The friction and restitution callbacks
-get no context because they run on worker threads. Use `b2SurfaceMaterial::userMaterialId` to find
-your own material data.
+get no context because they are expensive and should be rarely used and have a very simple
+implementation. Use `b2SurfaceMaterial::userMaterialId` to find your own material data.
 
 Disabling a contact in pre-solve lasts for one step. Keep the state of a one-way platform in your
 game and decide again each step. See [Pre-solve callback](@ref pre-solve).

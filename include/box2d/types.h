@@ -390,7 +390,7 @@ typedef struct b2Filter
 /// @ingroup shape
 B2_API b2Filter b2DefaultFilter( void );
 
-/// Should two shapes collide base in their filters?
+/// Should two shapes collide based on their filters?
 /// @ingroup shape
 B2_INLINE bool b2ShouldFiltersCollide( b2Filter filterA, b2Filter filterB )
 {
@@ -960,7 +960,7 @@ typedef struct b2RevoluteJointDef
 	/// The spring damping ratio, non-dimensional
 	float dampingRatio;
 
-	// The maximum spring torque, typically in newton-meters.
+	/// The maximum spring torque, typically in newton-meters.
 	float maxSpringTorque;
 
 	/// A flag to enable joint limits

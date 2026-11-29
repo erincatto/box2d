@@ -174,8 +174,8 @@ share all the details of how Box2D works internally.
 
 Box2D works with floating point numbers and tolerances have to be used to make Box2D perform well.
 These tolerances have been tuned to work well with meters-kilogram-second (MKS) units. In
-particular, Box2D has been tuned to work well with moving shapes between 0.1 and 10 meters. So this
-means objects between soup cans and buses in size should work well.
+particular, Box2D has been tuned to work well with moving shapes between roughly 0.1 and 20 meters.
+So this means objects between soup cans and buses in size should work well.
 
 Static shapes may be up to 50 meters long without trouble. If you have a large world, you should
 split it up into multiple static bodies. This will improve precision and simulation behavior.
