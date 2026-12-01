@@ -129,7 +129,7 @@ look at the replay viewer for details.
 
 Replay is only guaranteed to reproduce the original only when the Box2D source is identical for the
 recorder and player. It is possible it could work across different source builds, but that is going
-to be luck. Additional caveats:
+to be luck. The general rules are in [Determinism](@ref determinism). Additional caveats:
 
 - **Struct layout** is enforced. A recording opens by deserializing a snapshot, which is a raw
   struct image, so the writer and reader builds must have identical struct layouts. The snapshot

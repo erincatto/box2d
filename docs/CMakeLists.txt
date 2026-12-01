@@ -36,7 +36,7 @@ set(DOXYGEN_GENERATE_TREEVIEW YES)
 set(DOXYGEN_FULL_SIDEBAR NO)
 
 # Only the ## sections in the tree, deeper headings made the manual pages expand into long lists
-set(DOXYGEN_TOC_INCLUDE_HEADINGS 3)
+set(DOXYGEN_TOC_INCLUDE_HEADINGS 2)
 
 # No per-page outline panel on the right
 set(DOXYGEN_PAGE_OUTLINE_PANEL NO)
@@ -62,13 +62,18 @@ doxygen_add_docs(doc
                 "foundation.md"
                 "collision.md"
                 "simulation.md"
-                "loose_ends.md"
-                "recording.md"
-                "large_worlds.md"
+                "world.md"
+                "body.md"
+                "shape.md"
+                "contact.md"
+                "joint.md"
+                "query.md"
                 "character.md"
+                "large_worlds.md"
+                "recording.md"
                 "best_practices.md"
-                "known_limitations.md"                "questions.md"
-                "reading.md"
+                "known_limitations.md"
+                "questions.md"
                 "release_notes_v320.md"
                 ALL
                 COMMENT "Generate HTML documentation")

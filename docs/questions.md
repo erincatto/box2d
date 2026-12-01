@@ -41,27 +41,12 @@ documented in the manual. New features are added to the manual after they are ma
 release is imminent. However, all major features added to Box2D are accompanied by example code in
 the samples application to test the feature and show the intended usage.
 
-## Prerequisites
-
-### Programming
-
-You should have a working knowledge of C before you use Box2D. You should understand functions,
-structures, and pointers. There are plenty of resources on the web for learning C. You should also
-understand your development environment: compilation, linking, and debugging.
-
-### Math and physics
-
-You should have a basic knowledge of rigid bodies, force, torque, and impulses. If you come across a
-math or physics concept you don't understand, please read about it on Wikipedia. Visit this
-[page](http://box2d.org/publications/) if you want a deeper knowledge of the algorithms used in
-Box2D.
-
 ## API
 
 ### What units does Box2D use?
 
 Box2D is tuned for meters-kilograms-seconds (MKS). This is recommended as the units for your game.
-However, you may use different units if you are careful.
+However, you may use different units if you are careful. See [Units](@ref units).
 
 ### How do I convert pixels to meters?
 
@@ -104,7 +89,7 @@ Up to `B2_MAX_WORLDS`, which is 128 by default. It is a compile-time constant, s
 No. Box2D will likely never be thread-safe. Box2D has a large API and trying to make such an API
 thread-safe would have a large performance and complexity impact. However, you can call read only
 functions from multiple threads. For example, all the [spatial query](@ref spatial) functions are
-read only.
+read only. See [Threading considerations](@ref threading).
 
 ## Build issues
 
@@ -135,7 +120,7 @@ Box2D library.
 
 ### How do I draw shapes?
 
-Implement the `b2DebugDraw` interface and call `b2World_Draw()`.
+Implement the `b2DebugDraw` interface and call `b2World_Draw()`. See [Debug drawing](@ref debug-draw).
 
 ## Accuracy
 
@@ -150,9 +135,8 @@ even when the restitution is zero. Box2D uses
 [Gauss-Seidel](https://en.wikipedia.org/wiki/Gauss%E2%80%93Seidel_method) to approximately solve
 constraints. Box2D also uses [Semi-implicit
 Euler](https://en.wikipedia.org/wiki/Semi-implicit_Euler_method) to approximately solve the
-differential equations. Box2D also does not have exact collision. There is no continuous collision
-between dynamic shapes (bullets approximate this). Slow moving shapes may have small overlap for a
-few time steps. In extreme stacking scenarios, shapes may have sustained overlap.
+differential equations. Box2D also does not have exact collision. See [Known
+Limitations](@ref known-limitations) for the specific behaviors and how to work around them.
 
 ## Making games
 
@@ -180,7 +164,7 @@ Box2D for this purpose. You may need to use a different broad-phase for this to 
 ### Is Box2D deterministic?
 
 For the same input Box2D will reproduce any simulation. Box2D does not use any random numbers nor
-base any computation on random events (such as timers).
+base any computation on random events (such as timers). See [Determinism](@ref determinism).
 
 Box2D is also deterministic under multithreading. A simulation using two threads will give the same
 result as eight threads.

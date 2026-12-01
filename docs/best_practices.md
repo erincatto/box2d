@@ -3,7 +3,7 @@
 Physics engines tend to be finicky and Box2D is no exception. It requires careful setup to get the
 best results. There is a lot of tribal knowledge in game physics and it can often be non-intuitive.
 
-This page collects a various tips and tricks for the getting Box2D to give better results.
+This page collects various tips and tricks for getting Box2D to give better results.
 
 ## Units and scale {#units-and-scale}
 
@@ -56,7 +56,7 @@ while (accumulator >= timeStep)
 }
 ```
 
-More sub-steps make joints and stacking stiffer. See [Simulation](@ref world-step).
+More sub-steps make joints and stacking stiffer. See [Stepping the world](@ref world-step).
 
 Don't step slower than 60Hz. Contact stiffness is capped relative to the sub-step rate, so a large
 time step makes contacts soft and stacks sag. A game that renders at 30Hz should take two steps per
@@ -300,7 +300,7 @@ game and decide again each step. See [Pre-solve callback](@ref pre-solve).
 Treat ids as opaque handles. Don't read or construct their fields.
 
 Store an entity id or a pointer to a long-lived game object in user data. Then there is nothing for
-Box2D to free and no lifetime to manage.
+Box2D to free and no lifetime to manage. See [User data](@ref user-data).
 
 ## Changing properties {#changing-properties}
 
@@ -309,7 +309,8 @@ Shape friction and restitution setters update existing contacts. For custom mixi
 [Friction and restitution callbacks](@ref material-callbacks).
 
 Box2D isn't thread-safe for writes. Setters can wake bodies and change shared state. If your game
-logic runs on several threads, queue the changes and apply them from one thread before the step.
+logic runs on several threads, queue the changes and apply them from one thread before the step. See
+[Threading considerations](@ref threading).
 
 A shape can't change into or out of a sensor. Create a second shape instead. This trade-off was made
 to keep sensor events consistent.
@@ -337,7 +338,7 @@ a single worker. See [Multithreading](@ref multi).
 
 Draw the world with `b2World_Draw()` and compare it with your sprites. Most scale and offset
 mistakes show up right away. Start from `b2DefaultDebugDraw()`, because a zeroed `b2DebugDraw` draws
-nothing.
+nothing. See [Debug drawing](@ref debug-draw).
 
 To report a bug, a [recording](@ref recording) is the best way to reproduce it. Zip the file and
 attach it to the GitHub issue. Recording doesn't support the pre-solve and custom filter callbacks.
