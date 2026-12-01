@@ -557,8 +557,9 @@ static void b2CollideTask( int startIndex, int endIndex, int workerIndex, void* 
 			// as PhysX. However, this allows larger relative motion and has fewer tuning parameters
 			// (just one).
 
-			// It is risky to recycle non-touching chain segment contact.
-			bool chainSegment = shapeA->type == b2_chainSegmentShape || shapeB->type == b2_chainSegmentShape;
+			// It is risky to recycle non-touching chain segment contact. Use the cached flag to avoid
+			// loading the shapes, which is a significant cache miss cost for recycled contacts.
+			bool chainSegment = ( contactSim->simFlags & b2_simChainSegment ) != 0;
 
 			if ( ( hadTimeOfImpact == false || wasTouching ) && ( chainSegment == false || wasTouching ) &&
 				 recycleDistance > 0.0f && ( contactSim->simFlags & b2_simRelativeTransformValid ) &&

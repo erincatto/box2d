@@ -58,8 +58,9 @@ static void b2IntegrateVelocitiesTask( b2SolverBlock block, b2StepContext* conte
 		// v2 = exp(-c * dt) * v1
 		// Pade approximation:
 		// v2 = v1 * 1 / (1 + c * dt)
-		float linearDamping = 1.0f / ( 1.0f + h * sim->linearDamping );
-		float angularDamping = 1.0f / ( 1.0f + h * sim->angularDamping );
+		// Skip the divisions for the common case of no damping. 1 / (1 + h * 0) is exactly 1.
+		float linearDamping = sim->linearDamping != 0.0f ? 1.0f / ( 1.0f + h * sim->linearDamping ) : 1.0f;
+		float angularDamping = sim->angularDamping != 0.0f ? 1.0f / ( 1.0f + h * sim->angularDamping ) : 1.0f;
 
 		// Gravity scale will be zero for kinematic bodies
 		float gravityScale = sim->invMass > 0.0f ? sim->gravityScale : 0.0f;
