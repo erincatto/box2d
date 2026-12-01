@@ -1,8 +1,9 @@
 # Best Practices {#best-practices}
 
-This page collects the advice that comes up most often in issues and discussions. Each item gives a
-rule, a short reason, and a link to the full reference. Read it before you build your game on Box2D.
-If something already looks wrong, start with [Known Limitations](@ref known-limitations).
+Physics engines tend to be finicky and Box2D is no exception. It requires careful setup to get the
+best results. There is a lot of tribal knowledge in game physics and it can often be non-intuitive.
+
+This page collects a various tips and tricks for the getting Box2D to give better results.
 
 ## Units and scale {#units-and-scale}
 
@@ -15,8 +16,8 @@ Precision drops with distance from the origin. The table shows the size of one
 [ulp](https://en.wikipedia.org/wiki/Unit_in_the_last_place), the gap between adjacent single
 precision floats, for a position at each distance. Compare it with the linear slop of 5 millimeters.
 
-| Distance from origin | ulp |
-|---|---|
+| Distance | ulp |
+| --- | --- |
 | 1 km | 0.06 mm |
 | 10 km | 0.98 mm |
 | 20 km | 1.95 mm |
@@ -33,6 +34,8 @@ The box helpers take half extents. This makes a box that is 1 meter wide and 2 m
 b2Polygon box = b2MakeBox(0.5f, 1.0f);
 ```
 
+![Half Extents](images/half_extents.svg){html: width=30%}
+
 If your sprites and debug drawing disagree, check for full extents passed as half extents.
 
 ## Time step {#time-step}
@@ -40,6 +43,8 @@ If your sprites and debug drawing disagree, check for full extents passed as hal
 Use a fixed time step, such as 60Hz, with 4 sub-steps. Driving the step with a variable frame time
 makes the simulation depend on the frame rate. Accumulate the frame time and take as many fixed steps
 as fit. Read events after every step, not once per frame, because each step resets the event arrays.
+
+![Fixed Time Step](images/fixed_step.svg)
 
 ```c
 accumulator += frameTime;
@@ -51,7 +56,7 @@ while (accumulator >= timeStep)
 }
 ```
 
-More sub-steps make joints and stacks stiffer. See [Simulation](@ref world-step).
+More sub-steps make joints and stacking stiffer. See [Simulation](@ref world-step).
 
 Don't step slower than 60Hz. Contact stiffness is capped relative to the sub-step rate, so a large
 time step makes contacts soft and stacks sag. A game that renders at 30Hz should take two steps per
@@ -93,11 +98,15 @@ bodies. A dynamic body needs a finite, non-zero mass.
 
 If you add many shapes to one body, set `b2ShapeDef::updateBodyMass` to false and call
 `b2Body_UpdateMassFromShapes()` once afterwards. You must do this, or call `b2Body_SetMassData()`,
-before the next step. See [Mass data](@ref mass-data).
+before the next step. This practice avoids expensive mass computation as shapes are added. See
+[Mass data](@ref mass-data).
 
 Adding a shape away from the center of mass moves the center of mass. Box2D adjusts the linear
 velocity so the velocity at the old center doesn't change, so a body created spinning starts to
-drift. Set the initial velocity after adding the shapes.
+drift. This practice is done so that breakable objects maintain their momentum correctly. Set the
+initial velocity after adding the shapes.
+
+![Body Origin and Center of Mass](images/center_of_mass.svg){html: width=30%}
 
 Start definitions and materials from their default functions, such as `b2DefaultBodyDef()` and
 `b2DefaultSurfaceMaterial()`, and set fields by name. A positional initializer silently puts values
@@ -105,20 +114,17 @@ in the wrong fields.
 
 ## Compound bodies {#compound-bodies}
 
-Pieces that never move relative to each other belong on one body as several shapes. This is a
+Shapes that never move relative to each other belong on one body as several shapes. This is a
 compound body. Shapes on the same body are perfectly rigid. Weld joints between bodies are soft and
 will flex, especially in long chains. For breakable objects, build a compound body and split it when
 it breaks. See [Weld joint](@ref weld-joint).
 
 A concave dynamic object must be a compound body made of convex shapes. Each pair of shapes collides
-independently, so another body can get wedged in a narrow gap between two shapes, even shapes on the
-same body. Overlap or extend the shapes so no thin gap is left. For example, extend the legs of a
-table up into the table top. Approximate collision is usually good enough and cheaper than an exact
-decomposition.
+independently, so another body can get wedged in a narrow gap between two shapes. Overlap or extend
+the shapes so no thin gap is left. For example, extend the legs of a table up into the table top.
+Approximate collision is usually good enough and cheaper than an exact decomposition.
 
-Prefer fat shapes to long skinny ones. Rotational inertia grows faster with size than with mass, so
-a thin body spins easily and is harder for collision. If a part spins too much or won't sleep, make
-it larger rather than lighter.
+![Compound Gap](images/compound_gap.svg)
 
 Keep the shape count low. Two bodies make a contact for every pair of overlapping shapes, so a stack
 of bodies with dozens of shapes each is slow and may jitter instead of sleeping. Simplify the
@@ -135,6 +141,10 @@ The bad case is a heavy body supported by a light one. A light body resting on a
 Contacts work the same way, so put the heavy boxes at the bottom of a stack. Avoid joining two large
 bodies through a small one.
 
+![Mass Ratio](images/mass_ratio.svg)
+
+![Light Pelvis Supporting a Ragdoll](images/ragdoll_light_support.svg){html: width=50%}
+
 Tune joint springs with a frequency in Hertz and a damping ratio instead of a stiffness. These don't
 depend on the masses, so you can tune them without knowing the masses, and the spring stays stable at
 any setting. A damping ratio of 1 removes oscillation. Don't build a stiff spring by applying forces
@@ -148,8 +158,8 @@ A vehicle with light wheels under a heavy chassis is the bad case above. Make th
 the wheels heavier, and turn off collision between the wheels. For fast vehicles, a ray cast
 suspension is more robust than wheel bodies.
 
-Don't set a spring target outside the joint limits. The spring and the limit fight each other
-forever.
+Don't set a spring target outside the joint limits. The spring and the limit conflict and may not
+settle.
 
 Rigs where several joints pull against a heavy body can become unstable. Lowering
 `b2JointDef::constraintHertz` from the default 60 to around 30 softens the joints and usually
@@ -167,7 +177,7 @@ float hertz = min(constraintHertz, 0.25 * subStepCount / timeStep);
 Don't set `collideConnected` on welded bodies that overlap. The weld and the contacts fight each
 other.
 
-To stop a body from rotating, use [fixed rotation](@ref fixed-rotation). To pin a body to a point
+Use [fixed rotation](@ref fixed-rotation) to stop a body from rotating. To pin a body to a point
 or a line, use a [motion lock joint](@ref motion-lock-joint). Don't give a body zero mass to stop it
 from translating.
 
@@ -177,10 +187,15 @@ Overlap the shapes at each joint, such as the upper and lower arm at the elbow. 
 objects get stuck in it. Extending shapes over joints improves the mass distribution and improves
 stability.
 
+![Ragdoll Joint Overlap](images/ragdoll_overlap.svg)
+
 Jointed bodies don't collide with each other by default, but parts that aren't directly connected
 still do. Overlapping parts, such as the two thighs, then fight the joints and the ragdoll jitters.
 Give every shape in a ragdoll the same negative group index to turn off self collision, or filter the
-pairs that overlap. The filter joint is designed for this scenario. The `Ragdoll` sample does this.
+pairs that overlap. The filter joint is designed for this scenario (see `b2FilterJointDef`). The
+`Ragdoll` sample does this.
+
+![Overlapping Siblings](images/ragdoll_siblings.svg){html: width=50%}
 
 Small parts such as hands and feet add little and tend to get stuck in the ground. Leave them out
 unless you need them.
@@ -191,12 +206,18 @@ Build ground from chain shapes. A row of boxes or separate segments makes slidin
 internal corners. Chains remove these [ghost collisions](@ref ghost-collisions). Use capsules or
 rounded polygons for characters, since sharp boxes can still catch on small bumps.
 
+![Ghost Collision](images/ghost_collision.svg)
+
 Chains are one-sided. A counter-clockwise loop collides on the outside. Shapes approaching from the
 back side pass through. If you need two-sided collision, use segment shapes. See [Chain
 shapes](@ref chain-shapes).
 
+![Chain Shape Outwards Loop](images/chain_loop_outwards.svg)
+
 Keep chain points more than about a centimeter apart, and don't let a chain cross itself. For a
 loop, don't repeat the first point at the end because the closing segment is added for you.
+
+![Self Intersection is Bad](images/self_intersect.svg)
 
 The chain copies its points during `b2CreateChain()`, so you may free your point array afterwards.
 To change chain geometry, destroy and recreate the chain. For streaming or destructible terrain, use
@@ -213,6 +234,8 @@ useful for tile-based geometry.
 Continuous collision keeps dynamic bodies from tunneling through static bodies by default. Dynamic
 bodies can still tunnel through other dynamic bodies. Mark the few bodies that need it as bullets
 with `b2BodyDef::isBullet`. See [Bullets](@ref bullets).
+
+![Tunneling Effect](images/tunneling1.svg)
 
 A speed limit is a cheap alternative to bullets. A body that moves much less than the thickness of
 the shapes it hits in one step can't pass through them. `b2WorldDef::maximumLinearSpeed` caps the

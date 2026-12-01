@@ -1505,7 +1505,7 @@ don't modify them.
 
 See `GhostCulling` sample for more details.
 
-## Joints
+## Joints {#joints}
 
 Joints are used to constrain bodies to the world or to each other. Typical examples in games include
 ragdolls, teeters, and pulleys. Joints can be combined in many different ways to create interesting
@@ -1521,7 +1521,7 @@ also use motors to simulate joint friction: set the joint velocity to zero and p
 significant maximum motor force/torque. Then the motor will attempt to keep the joint from moving
 until the load becomes too strong.
 
-### Joint definition
+### Joint definition {#joint-definitions}
 
 Each joint type has an associated joint definition. All  joints are connected between two different
 bodies. One body may be static. Joints between static and/or kinematic bodies are allowed, but have
@@ -1543,7 +1543,7 @@ when the current body transforms violate the joint constraint.
 
 The rest of the joint definition data depends on the joint type. I cover these below.
 
-### Joint lifetime
+### Joint lifetime {#joint-lifetime}
 
 Joints are created using creation functions supplied for each joint type. They are destroyed with a
 shared function. All joint types share a single id type `b2JointId`.
@@ -1616,7 +1616,7 @@ float torque = b2Joint_GetConstraintTorque(myJointId);
 
 See the sample `BreakableJoint` for more details.
 
-### Joint events
+### Joint events {#joint-events}
 
 You can use joint force and torque thresholds to get joint events when those thresholds are
 exceeded. This can be more convenient than polling.
@@ -1643,7 +1643,7 @@ for ( int i = 0; i < events.count; ++i )
 
 See the `JointEvent` sample for more details.
 
-### Distance joint
+### Distance joint {#distance-joint}
 
 One of the simplest joints is a distance joint which says that the distance between two points on
 two bodies must be constant. When you specify a distance joint the two bodies should already be in
@@ -1692,7 +1692,7 @@ It is also possible to define a minimum and maximum length for the distance join
 motorize the distance joint to adjust its length dynamically. See `b2DistanceJointDef` and the
 `DistanceJoint` sample for details.
 
-### Filter joint
+### Filter joint {#filter-joint}
 
 Sometimes you want to prevent collision between two specific bodies and `b2Filter` is too broad.
 This is common in ragdolls where shapes can overlap even when not connected by other types of
@@ -1709,7 +1709,82 @@ jointDef.base.bodyIdB = bodyId2;
 b2CreateFilterJoint(myWorldId, &jointDef);
 ```
 
-### Revolute joint
+### Motion lock joint {#motion-lock-joint}
+
+The motion lock joint restricts the motion of body B relative to frame A. Each linear lock keeps
+the origin of frame B from moving along that axis of frame A, so locking one axis gives a point on
+a line and locking both axes gives a point to point lock. Rotation is left free. Use
+[fixed rotation](@ref fixed-rotation) on the body to stop it from rotating.
+
+```c
+b2MotionLockJointDef jointDef = b2DefaultMotionLockJointDef();
+jointDef.base.bodyIdA = myGroundId;
+jointDef.base.bodyIdB = myBodyId;
+jointDef.base.localFrameA.p = b2Body_GetLocalPoint(myGroundId, b2Body_GetWorldCenter(myBodyId));
+jointDef.base.localFrameB.p = b2Body_GetLocalCenter(myBodyId);
+jointDef.lockLinearY = true;
+
+b2JointId myJointId = b2CreateMotionLockJoint(myWorldId, &jointDef);
+```
+
+Locks can be toggled at runtime. Toggling a lock clears its accumulated impulse.
+
+```c
+b2MotionLockJoint_EnableLinearLock(myJointId, 0, true);
+bool isLocked = b2MotionLockJoint_IsLinearLockEnabled(myJointId, 1);
+```
+
+Anchor frame B at the center of mass when you can. Against a static body this lets the solver
+handle each locked axis independently with no rotational coupling.
+
+#### Zero inverse mass instability
+
+Fixed rotation is implemented by giving a body zero inverse rotational inertia. This works well and
+has no drawbacks. It is tempting to lock translation the same way, by giving the body zero inverse
+mass. Unfortunately, this can destabilize joints attached to the body.
+
+![Zero Inverse Mass](images/zero_inverse_mass.svg)
+
+Consider a body with zero inverse mass. Setting the inverse mass to zero pins the center of mass
+while letting the body rotate freely. Attaching a revolute joint to the body adds a second pin.
+These two pins can fight each other with infinite force. Understanding this requires diving into the
+constraint math.
+
+The joint pivot \f$\mathbf{p}_B\f$ sits on the body at an offset \f$\mathbf{r}\f$ from the center of
+mass and the target pivot \f$\mathbf{p}_A\f$ sits on the ground at a distance \f$w\f$ from the
+center of mass. Rotation moves \f$\mathbf{p}_B\f$ along a circle of radius
+\f$r = \|\mathbf{r}\|\f$, so if \f$w \neq r\f$ no rotation can bring the pivots together. This is a
+door slightly too narrow for its frame.
+
+The joint solver builds an effective mass matrix \f$K\f$ for the pivot. With zero inverse mass
+only the angular part remains. The separation \f$\mathbf{d}\f$ points from \f$\mathbf{p}_B\f$ to
+\f$\mathbf{p}_A\f$. Its length is the position error \f$C\f$ and its direction is \f$\mathbf{n}\f$.
+
+\f[
+\mathbf{d} = \mathbf{p}_A - \mathbf{p}_B, \qquad C = \|\mathbf{d}\|, \qquad \mathbf{n} = \frac{\mathbf{d}}{\|\mathbf{d}\|}
+\f]
+
+The stiffness along \f$\mathbf{n}\f$ is
+
+\f[
+k = \mathbf{n}^T K \mathbf{n} = \frac{(\mathbf{r} \times \mathbf{n})^2}{I}
+\f]
+
+![Stiffness and Impulse](images/zero_inverse_stiffness.svg)
+
+The impulse that removes the position error is \f$|\lambda| = C / k\f$. As the body swings,
+\f$\mathbf{p}_B\f$ and \f$\mathbf{p}_A\f$ come into radial alignment with the center of mass and
+\f$\mathbf{n}\f$ turns parallel to \f$\mathbf{r}\f$. Rotation loses influence on the error,
+\f$k \to 0\f$, and \f$|\lambda| \to \infty\f$ while \f$C\f$ stays finite. The solver applies
+enormous impulses and the body jitters or explodes. Any joint that reaches the body through an
+offset suffers the same failure, including the prismatic and distance joints.
+
+The motion lock joint avoids this problem by not setting the inverse mass to zero. The lock is a
+separate constraint, so the center of mass can translate slightly as the solver seeks to balance all
+the constraints. The pivot can then move along \f$\mathbf{r}\f$, \f$k \geq m^{-1}\f$, and the
+conflict settles as a small error instead of exploding.
+
+### Revolute joint {#revolute-joint}
 
 A revolute joint forces two bodies to share a common anchor point, often called a hinge point or
 pivot. The revolute joint has a single degree of freedom: the relative rotation of the two bodies.
@@ -1874,7 +1949,7 @@ bodies connected by weld joints may flex.
 See the `ContactEvent` sample for an example of how to merge and split bodies without using the weld
 joint.
 
-### Motor joint
+### Motor joint {#motor-joint}
 
 A motor joint lets you control the motion of a body using a linear and angular spring. You can set
 the maximum spring force and torque that will be applied to reach the target position and rotation.
@@ -1900,7 +1975,7 @@ body. Each frame the kinematic body is driven to the cursor with `b2Body_SetTarg
 the motor spring pulls the picked body along. The maximum spring force limits violent reactions when
 multiple dynamic bodies interact. See `Sample::MouseDown()` in the samples for the details.
 
-### Wheel joint
+### Wheel joint {#wheel-joint}
 
 The wheel joint restricts a point on bodyB to the x-axis of the joint frame in bodyA. The wheel
 joint also provides a suspension spring and a motor. See the `Driving` sample for details.
@@ -1912,83 +1987,13 @@ translation has a spring and damper to simulate the vehicle suspension. The rota
 wheel to rotate. You can specify a rotational motor to drive the wheel and to apply braking. See
 `b2WheelJointDef` and the `Driving` sample for details.
 
+The wheel joint is suitable for slow vehicles. Continuous collision can snag wheels as the chassis
+lurches ahead. Also rigid body wheels can have undesirable collision with rough terrain. So using
+the wheel joint on fast vehicles may be problematic. Many games use ray cast wheels for this reason.
+
 You may also use the wheel joint where you want free rotation and translation along an axis. See the
 `ScissorLift` sample for details.
 
-### Motion lock joint {#motion-lock-joint}
-
-The motion lock joint restricts the motion of body B relative to frame A. Each linear lock keeps
-the origin of frame B from moving along that axis of frame A, so locking one axis gives a point on
-a line and locking both axes gives a point to point lock. Rotation is left free. Use
-[fixed rotation](@ref fixed-rotation) on the body to stop it from rotating.
-
-```c
-b2MotionLockJointDef jointDef = b2DefaultMotionLockJointDef();
-jointDef.base.bodyIdA = myGroundId;
-jointDef.base.bodyIdB = myBodyId;
-jointDef.base.localFrameA.p = b2Body_GetLocalPoint(myGroundId, b2Body_GetWorldCenter(myBodyId));
-jointDef.base.localFrameB.p = b2Body_GetLocalCenter(myBodyId);
-jointDef.lockLinearY = true;
-
-b2JointId myJointId = b2CreateMotionLockJoint(myWorldId, &jointDef);
-```
-
-Locks can be toggled at runtime. Toggling a lock clears its accumulated impulse.
-
-```c
-b2MotionLockJoint_EnableLinearLock(myJointId, 0, true);
-bool isLocked = b2MotionLockJoint_IsLinearLockEnabled(myJointId, 1);
-```
-
-Anchor frame B at the center of mass when you can. Against a static body this lets the solver
-handle each locked axis independently with no rotational coupling.
-
-#### Zero inverse mass instability
-
-Fixed rotation is implemented by giving a body zero inverse rotational inertia. This works well and
-has no drawbacks. It is tempting to lock translation the same way, by giving the body zero inverse
-mass. Unfortunately, this can destabilize joints attached to the body.
-
-![Zero Inverse Mass](images/zero_inverse_mass.svg)
-
-Consider a body with zero inverse mass. Setting the inverse mass to zero pins the center of mass
-while letting the body rotate freely. Attaching a revolute joint to the body adds a second pin.
-These two pins can fight each other with infinite force. Understanding this requires diving into the
-constraint math.
-
-The joint pivot \f$\mathbf{p}_B\f$ sits on the body at an offset \f$\mathbf{r}\f$ from the center of
-mass and the target pivot \f$\mathbf{p}_A\f$ sits on the ground at a distance \f$w\f$ from the
-center of mass. Rotation moves \f$\mathbf{p}_B\f$ along a circle of radius
-\f$r = \|\mathbf{r}\|\f$, so if \f$w \neq r\f$ no rotation can bring the pivots together. This is a
-door slightly too narrow for its frame.
-
-The joint solver builds an effective mass matrix \f$K\f$ for the pivot. With zero inverse mass
-only the angular part remains. The separation \f$\mathbf{d}\f$ points from \f$\mathbf{p}_B\f$ to
-\f$\mathbf{p}_A\f$. Its length is the position error \f$C\f$ and its direction is \f$\mathbf{n}\f$.
-
-\f[
-\mathbf{d} = \mathbf{p}_A - \mathbf{p}_B, \qquad C = \|\mathbf{d}\|, \qquad \mathbf{n} = \frac{\mathbf{d}}{\|\mathbf{d}\|}
-\f]
-
-The stiffness along \f$\mathbf{n}\f$ is
-
-\f[
-k = \mathbf{n}^T K \mathbf{n} = \frac{(\mathbf{r} \times \mathbf{n})^2}{I}
-\f]
-
-![Stiffness and Impulse](images/zero_inverse_stiffness.svg)
-
-The impulse that removes the position error is \f$|\lambda| = C / k\f$. As the body swings,
-\f$\mathbf{p}_B\f$ and \f$\mathbf{p}_A\f$ come into radial alignment with the center of mass and
-\f$\mathbf{n}\f$ turns parallel to \f$\mathbf{r}\f$. Rotation loses influence on the error,
-\f$k \to 0\f$, and \f$|\lambda| \to \infty\f$ while \f$C\f$ stays finite. The solver applies
-enormous impulses and the body jitters or explodes. Any joint that reaches the body through an
-offset suffers the same failure, including the prismatic and distance joints.
-
-The motion lock joint avoids this problem by not setting the inverse mass to zero. The lock is a
-separate constraint, so the center of mass can translate slightly as the solver seeks to balance all
-the constraints. The pivot can then move along \f$\mathbf{r}\f$, \f$k \geq m^{-1}\f$, and the
-conflict settles as a small error instead of exploding.
 
 ## Spatial queries {#spatial}
 
