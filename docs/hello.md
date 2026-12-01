@@ -121,7 +121,7 @@ bodyDef.position = (b2Pos){0.0f, 4.0f};
 b2BodyId bodyId = b2CreateBody(worldId, &bodyDef);
 ```
 
-> [!caution]:
+> [!caution]
 > You must set the body type to `b2_dynamicBody` if you want the body to move in
 > response to forces (such as gravity).
 
@@ -140,7 +140,7 @@ shapeDef.density = 1.0f;
 shapeDef.material.friction = 0.3f;
 ```
 
-> [!caution]:
+> [!caution]
 > A dynamic body should have at least one shape with a non-zero density. Otherwise you
 > will get strange behavior.
 

@@ -445,7 +445,7 @@ b2Body_ApplyForceToCenter(myBodyId, force, wake);
 b2Body_ApplyLinearImpulseToCenter(myBodyId, linearImpulse, wake);
 ```
 
-> [!warning]:
+> [!warning]
 > Since Box2D uses sub-stepping, you should not apply a steady impulse for several
 > frames. Instead you should apply a force which Box2D will spread out evenly across the sub-steps,
 > resulting in smoother movement.

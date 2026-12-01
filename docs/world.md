@@ -74,10 +74,11 @@ You can perform the time step anywhere in your game loop, but you should be awar
 things. For example, you must create bodies before the time step if you want to get collision
 results for the new bodies in that frame.
 
-As I discussed in the [HelloWorld tutorial](@ref hello), you should use a fixed time step. By using
-a larger time step you can improve performance in low frame rate scenarios. But generally you should
-use a time step of 1/30 seconds (30Hz) or smaller. A time step of 1/60 seconds (60Hz) will usually
-deliver a high quality simulation.
+As I discussed in the [HelloWorld tutorial](@ref hello), you should use a fixed time step. A time
+step of 1/60 seconds (60Hz) will usually deliver a high quality simulation. Avoid larger time steps.
+Contact stiffness is capped relative to the sub-step rate, so a large time step makes contacts soft.
+If your game runs at a lower frame rate, take several steps per frame. See
+[Time step](@ref time-step).
 
 The sub-step count is used to increase accuracy. By sub-stepping the solver divides up time into
 small increments and the bodies move by a small amount. This allows joints and contacts to respond
@@ -190,8 +191,8 @@ This stage does several tasks:
 
 This stage is parallel-for.
 
-Note that continuous collision does not generate events. Instead they are generated the next time
-step. However, continuous collision will issue a `b2PreContinuousCallbackFcn` callback.
+Note that continuous collision does not generate contact events. Instead they are generated the next
+time step. However, continuous collision will issue a `b2PreContinuousCallbackFcn` callback.
 
 ### hit events
 
@@ -214,7 +215,7 @@ such as ray casts.
 ### bullets
 
 This is where bullets are processed. Note that this comes after hit events because continuous
-collision in Box2D does not generate events until the next time step.
+collision in Box2D does not generate contact events until the next time step.
 
 ### island sleep
 

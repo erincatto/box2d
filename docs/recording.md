@@ -157,6 +157,7 @@ is flagged like any other divergence. This is visualized in the replay viewer.
   their inputs, so their results are not recorded. To replay a session that used a custom mixer,
   install the same mixer on the replay host. The defaults need nothing.
 - **preSolve and customFilter callbacks are not supported while recording.** They carry user context
-  and can change the simulation. Using these will lead to divergence. However, these should work in
-  a snapshot setup that uses identical callbacks.
+  and can change the simulation. Recording won't start while one is installed, and installing one
+  during a recording asserts. However, these should work in a snapshot setup that uses identical
+  callbacks.
 

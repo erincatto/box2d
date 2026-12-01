@@ -242,8 +242,8 @@ the shapes it hits in one step can't pass through them. `b2WorldDef::maximumLine
 speed of every body and defaults to 400 meters per second.
 
 For projectiles that only need to report a hit, such as gunfire, use a ray cast or shape cast each
-step instead of a body. Don't use a sensor because sensors are not swept and fast objects skip
-past them. See [Ray-casts](@ref ray-casts).
+step instead of a body. Don't make the projectile a sensor. Sensors are not swept, so a fast sensor
+will miss overlap events. See [Ray-casts](@ref ray-casts).
 
 ## Sleep and waking {#sleep-and-waking}
 

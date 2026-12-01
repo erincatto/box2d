@@ -421,9 +421,10 @@ operations include:
 - setting a body transform
 - disabling or enabling sensor events on a shape
 
-Fast shapes passing through a static sensor can be detected by sensors. This is only reliable for
-non-moving sensors. If you need reliable events for fast moving shapes versus fast moving sensors, I
-recommend using a ray or shape cast.
+Continuous collision sweeps fast shapes against static sensors, and bullets against sensors on any
+body that isn't a bullet. So a fast shape passing through one of these sensors still generates a
+begin event. The sensor itself is not swept. If you need reliable events for a fast moving sensor, I
+recommend using a ray or shape cast. See [Sensors are not swept](@ref sensors-not-swept).
 
 You can access the current sensor overlaps from the previous world step. Be careful because some
 shape ids may be invalid due to a shape being destroyed. Use `b2Shape_IsValid` to ensure an

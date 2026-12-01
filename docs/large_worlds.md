@@ -2,9 +2,9 @@
 
 Box2D can handle worlds that extend up to 20 kilometers from the origin, depending on the shape
 sizes used. Optionally, you can build Box2D with double-precision world positions. With
-double-precision, worlds that extend to 1000 kilometers from the origin are feasible. The main
-limitation is the broad-phase bounding boxes remain single-precision, so they start to become
-excessively sized past 1000 kilometers.
+double-precision, worlds that extend to about 10,000 kilometers from the origin are feasible. The
+main limitation is the broad-phase bounding boxes remain single-precision, so they start to become
+excessively sized beyond that. See [Operating range](@ref operating-range).
 
 This trade-off works well and using double-precision body positions only costs a few percent in
 performance. All the heavy math is done in relative coordinates in single-precision. So the
@@ -53,7 +53,7 @@ b2Vec2 c = b2SubPos( p, b2Pos_zero );
 float x = b2RoundDownFloat( p.x );
 ```
 
-## Operating range
+## Operating range {#operating-range}
 
 Full simulation correctness holds everywhere `b2Pos` can represent. The practical limit comes from
 the broad-phase, which stays float and stores conservative (outward-rounded) float bounds. Far from

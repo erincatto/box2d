@@ -139,11 +139,18 @@ See also: [Contact events](@ref contact-events), [Events](@ref events-practice).
 
 ## Sensors are not swept {#sensors-not-swept}
 
-Sensors test overlap at the end of each step. They don't sweep. A static sensor usually catches a
-fast shape passing through it, but a fast moving sensor, or a shape faster than the sensor is wide,
-can skip over without an event.
+Sensors test overlap at the end of each step and the sensor itself doesn't sweep. Continuous
+collision does sweep fast shapes against static sensors, and bullets against sensors on any body
+that isn't a bullet, so a fast shape passing through still gets a begin event. Both shapes need
+sensor events enabled.
 
-For fast checks, use a ray cast or shape cast along the path of motion.
+A fast moving sensor can skip over a shape without an event, as can a sensor on a kinematic or
+dynamic body visited by a fast shape that isn't a bullet. A thin sensor can also miss a shape that
+moves too slowly to engage continuous collision.
+
+Generally better to use a ray cast or shape cast instead of a fast sensor. You can march a query
+along a path looking for hits. If both objects are moving fast then you will need to put the motion
+into a relative frame.
 
 See also: [Sensors](@ref sensors).
 
