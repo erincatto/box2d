@@ -271,7 +271,7 @@ This can improve performance when the shapes move by small amounts.
 
 If two shapes are moving fast, they may *tunnel* through each other in a single time step.
 
-![Tunneling](images/tunneling2.svg){html: width=30%}
+![Tunneling](images/tunneling2.svg)
 
 The `b2ComputeTimeOfImpact()` function is used to determine the time when two moving shapes collide.
 This is called the *time of impact* (TOI). The main purpose of `b2ComputeTimeOfImpact()` is for
@@ -285,9 +285,9 @@ by each other.
 The TOI function might miss collisions that are clear at the final positions. Nevertheless, it is
 very fast and adequate for tunnel prevention.
 
-![Captured Collision](images/captured_toi.svg){html: width=30%}
+![Captured Collision](images/captured_toi.svg)
 
-![Missed Collision](images/missed_toi.svg){html: width=30%}
+![Missed Collision](images/missed_toi.svg)
 
 It is difficult to put a restriction on the rotation magnitude. There may be cases where collisions
 are missed for small rotations. Normally, these missed rotational collisions should not harm game
@@ -333,9 +333,9 @@ tree. This traverses the ray through the tree skipping large numbers of shapes.
 A region query uses the tree to find all leaf AABBs that overlap a query AABB. This is faster than a
 brute force approach because many shapes can be skipped.
 
-![Ray cast](images/raycast.svg){html: width=30%}
+![Ray cast](images/raycast.svg)
 
-![Overlap Test](images/overlap_test.svg){html: width=30%}
+![Overlap Test](images/overlap_test.svg)
 
 The tree also supports a box cast which can be used for shape casts where the shape is fully
 contained in the box.

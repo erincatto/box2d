@@ -106,7 +106,7 @@ velocity so the velocity at the old center doesn't change, so a body created spi
 drift. This practice is done so that breakable objects maintain their momentum correctly. Set the
 initial velocity after adding the shapes.
 
-![Body Origin and Center of Mass](images/center_of_mass.svg){html: width=30%}
+![Body Origin and Center of Mass](images/center_of_mass.svg)
 
 Start definitions and materials from their default functions, such as `b2DefaultBodyDef()` and
 `b2DefaultSurfaceMaterial()`, and set fields by name. A positional initializer silently puts values
