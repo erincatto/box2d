@@ -62,47 +62,11 @@ outlives the world, so you can still save it after the world is gone. You can al
 after `b2World_StopRecording` without recording, and reuse the same handle for a fresh recording
 with another `b2World_StartRecording`.
 
-## Snapshots {#snapshot}
+## Snapshots
 
-A recording starts with a snapshot. It is a serialized image of a world's simulation state between
-world steps. It captures everything the engine needs to continue the simulation: bodies, shapes,
-joints, contacts with their warm-start impulses, the island and sleep partition, the broad-phase
-trees, and the id pools. It is a lot of data. It does not capture host wiring (worker count, task
-callbacks, user data, the friction and restitution mixers). That is rebuilt or reinstalled at
-restore.
-
-Snapshots are available directly, without recording, as a public API for save states and rollback:
-
-```c
-// Serialize: query the size, then fill a buffer you own.
-int size = b2World_GetSnapshot( worldId, NULL, 0 );
-uint8_t* image = malloc( size );
-b2World_GetSnapshot( worldId, image, size );
-
-// ... keep simulating ...
-
-// Restore the same world in place. Ids you held at the snapshot instant keep working.
-b2World_RestoreFromSnapshot( worldId, image, size );
-
-// Or load the image into a brand new world. The new world has a fresh id, so origin ids
-// do not match it, and its host wiring is reset to defaults.
-b2WorldId loaded = b2CreateWorldFromSnapshot( image, size, /*workerCount*/ 0 );
-```
-
-`b2World_RestoreFromSnapshot` keeps the world's slot and generation, so the `b2WorldId` and every
-`b2BodyId` / `b2ShapeId` / `b2JointId` / `b2ChainId` you held at the snapshot instant resolve again.
-Ids created after the snapshot will fail validation after a restore rather than aliasing a different
-object (thanks to a generation number). `b2CreateWorldFromSnapshot` allocates a new world, so use it
-only when there is no existing world to restore into.
-
-You can validate your snapshot workflow using `b2World_GetStateHash()`. This function also might be
-useful for determining if rollback is needed in client prediction scenarios.
-
-Like recording, snapshots are worker-count independent: a world snapshotted single-threaded restores
-and continues with any worker count.
-
-> [!note]
-> Snapshots are considered experimental and may change in the future as the system is optimized.
+A recording starts with a snapshot, a serialized image of the world's simulation state. Snapshots
+are also available directly, without recording, for save states and rollback. See
+[Snapshots](@ref snapshots).
 
 ## Viewing a recording
 
@@ -127,7 +91,7 @@ look at the replay viewer for details.
 
 ## Determinism
 
-Replay is only guaranteed to reproduce the original only when the Box2D source is identical for the
+Replay is only guaranteed to reproduce the original when the Box2D source is identical for the
 recorder and player. It is possible it could work across different source builds, but that is going
 to be luck. The general rules are in [Determinism](@ref determinism). Additional caveats:
 

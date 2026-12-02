@@ -496,26 +496,5 @@ You can similarly get an array of the joints on a body.
 
 ## Body events
 
-While you can gather transforms from all your bodies after every time step, this is inefficient.
-Many bodies may not have moved because they are sleeping. Also iterating across many bodies will
-have lots of cache misses.
-
-Box2D provides `b2BodyEvents` that you can access after every call to `b2World_Step()` to get an
-array of body movement events. Since this data is contiguous, it is cache friendly.
-
-```c
-b2BodyEvents events = b2World_GetBodyEvents(myWorldId);
-for (int i = 0; i < events.moveCount; ++i)
-{
-    const b2BodyMoveEvent* event = events.moveEvents + i;
-    MyGameObject* gameObject = event->userData;
-    MoveGameObject(gameObject, event->transform);
-    if (event->fellAsleep)
-    {
-        SleepGameObject(gameObject);
-    }
-}
-```
-
-The body event also indicates if the body fell asleep this time step. This might be useful to
-optimize your application.
+Box2D can report the bodies that moved during each time step, which is more efficient than reading
+the transform of every body. See [Body events](@ref body-events).

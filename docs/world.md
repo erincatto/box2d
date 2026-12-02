@@ -85,20 +85,44 @@ small increments and the bodies move by a small amount. This allows joints and c
 with finer detail. The recommended sub-step count is 4. However, increasing the sub-step count may
 improve accuracy. For example, long joint chains will stretch less with more sub-steps.
 
-The scissor lift sample shown [here](@ref samples_app) works better with more sub-steps and is
+The **Joints : Scissor Lift** sample works better with more sub-steps and is
 configured to use 8 sub-steps. With a primary time step of 1/60 seconds, the scissor lift is taking
 sub-steps at 480Hz!
 
 ## Debug drawing {#debug-draw}
 
 You can implement the function pointers in the `b2DebugDraw` struct to get detailed drawing of the
-Box2D world. Debug draw provides:
+Box2D world. Initialize the struct with `b2DefaultDebugDraw()`. This fills every callback with an
+empty function, so you only need to implement the ones you use. It also sets the drawing bounds to
+cover the whole world. A zero initialized `b2DebugDraw` draws nothing because its drawing bounds are
+empty.
 
-- shapes
+Set the options for what you want to draw, then call `b2World_Draw()` after the world step.
+
+```c
+b2DebugDraw debugDraw = b2DefaultDebugDraw();
+debugDraw.DrawSolidPolygonFcn = MyDrawSolidPolygon;
+debugDraw.DrawSolidCircleFcn = MyDrawSolidCircle;
+debugDraw.DrawSolidCapsuleFcn = MyDrawSolidCapsule;
+debugDraw.DrawLineFcn = MyDrawLine;
+debugDraw.context = myRenderer;
+debugDraw.drawJoints = true;
+
+b2World_Draw(myWorldId, &debugDraw);
+```
+
+Shape drawing is on by default. Debug draw can also show:
+
 - joints
 - broad-phase axis-aligned bounding boxes (AABBs)
 - center of mass
-- contact points
+- contact points, normals, and forces
+- islands and graph coloring
+
+Only shapes that overlap `b2DebugDraw::drawingBounds` are drawn, so you can set the bounds to your
+camera view to reduce the cost. The callbacks receive world coordinates. With
+[double-precision](@ref large-worlds), positions are double-precision, so shift them into your
+camera frame inside the callbacks.
 
 This is the preferred method of drawing the Box2D simulation, rather than accessing the data
 directly. The reason is that much of the necessary data is internal and subject to change.

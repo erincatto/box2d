@@ -107,34 +107,12 @@ b2Vec2 force = b2Joint_GetConstraintForce(myJointId);
 float torque = b2Joint_GetConstraintTorque(myJointId);
 ```
 
-See the sample `BreakableJoint` for more details.
+See the **Joints : Breakable** sample for more details.
 
-## Joint events {#joint-events}
+## Joint events
 
 You can use joint force and torque thresholds to get joint events when those thresholds are
-exceeded. This can be more convenient than polling.
-
-```c
-jointDef.base.forceThreshold = forceThreshold;
-jointDef.base.torqueThreshold = torqueThreshold;
-```
-
-Then after calling `b2World_Step` you can process the joint events. For example, you can destroy the
-joints that exceeded the threshold.
-
-```c
-b2JointEvents events = b2World_GetJointEvents( myWorldId );
-for ( int i = 0; i < events.count; ++i )
-{
-    const b2JointEvent* event = events.jointEvents + i;
-    if ( b2Joint_IsValid( event->jointId ) )
-    {
-        b2DestroyJoint( event->jointId );
-    }
-}
-```
-
-See the `JointEvent` sample for more details.
+exceeded. See [Joint events](@ref joint-events).
 
 ## Distance joint {#distance-joint}
 
@@ -183,7 +161,7 @@ damping](https://en.wikipedia.org/wiki/Damping) and prevents oscillation.
 
 It is also possible to define a minimum and maximum length for the distance joint. You can even
 motorize the distance joint to adjust its length dynamically. See `b2DistanceJointDef` and the
-`DistanceJoint` sample for details.
+**Joints : Distance Joint** sample for details.
 
 ## Filter joint {#filter-joint}
 
@@ -276,6 +254,88 @@ The motion lock joint avoids this problem by not setting the inverse mass to zer
 separate constraint, so the center of mass can translate slightly as the solver seeks to balance all
 the constraints. The pivot can then move along \f$\mathbf{r}\f$, \f$k \geq m^{-1}\f$, and the
 conflict settles as a small error instead of exploding.
+
+## Motor joint {#motor-joint}
+
+A motor joint lets you control the motion of a body using a linear and angular spring. You can set
+the maximum spring force and torque that will be applied to reach the target position and rotation.
+If the body is blocked, it will stop and the contact forces will be proportional to the maximum
+motor force and torque.
+
+My preferred way of achieving movement control is to connect a dynamic body to a kinematic body
+using a motor joint. Then drive the kinematic body using `b2Body_SetTargetTransform`. This way no
+transforms or joint frames are set directly, which lets the simulation smooth out the forces.
+
+You can also use the motor joint to control the velocity of a body. This is useful in cases where
+you don't care about the precise position or rotation. For example, when the player is applying
+input to move a body you can use a motor joint with a specified velocity and maximum force to move
+the body according to the player's goals while still respecting collision.
+
+See `b2MotorJointDef` and the **Joints : Motor Joint** sample for details.
+
+### Mouse dragging
+
+There is no dedicated mouse joint. The samples drag bodies by creating a kinematic body at the
+cursor and attaching a motor joint with a linear spring between the kinematic body and the picked
+body. Each frame the kinematic body is driven to the cursor with `b2Body_SetTargetTransform()` and
+the motor spring pulls the picked body along. The maximum spring force limits violent reactions when
+multiple dynamic bodies interact. See `Sample::MouseDown()` in the samples for the details.
+
+## Mover joint
+
+The mover joint moves a body using velocity commands. It is only intended for use with the dynamic
+character mover, so it is documented there. See [Mover joint](@ref mover-joint).
+
+## Pogo joint
+
+The pogo joint is a damped spring that holds a body above the ground. It is only intended for use
+with the dynamic character mover, so it is documented there. See [Pogo joint](@ref pogo-joint).
+
+## Prismatic joint {#prismatic-joint}
+
+A prismatic joint allows for relative translation of two bodies along a local axis. A prismatic
+joint prevents relative rotation. Therefore, a prismatic joint has a single degree of freedom.
+
+![Prismatic Joint](images/prismatic_joint.svg)
+
+The prismatic joint definition is similar to the [revolute joint](@ref revolute-joint) description;
+just substitute translation for angle and force for torque. Using this analogy provides an example
+prismatic joint definition with a joint limit and a friction motor:
+
+```c
+b2Pos worldPivot = b2ToPos((b2Vec2){10.0f, -4.0f});
+b2Vec2 worldAxis = {1.0f, 0.0f};
+b2PrismaticJointDef jointDef = b2DefaultPrismaticJointDef();
+jointDef.base.bodyIdA = myBodyIdA;
+jointDef.base.bodyIdB = myBodyIdB;
+jointDef.base.localFrameA.p = b2Body_GetLocalPoint(myBodyIdA, worldPivot);
+jointDef.base.localFrameA.q = b2MakeRotFromUnitVector(b2Body_GetLocalVector(myBodyIdA, worldAxis));
+jointDef.base.localFrameB.p = b2Body_GetLocalPoint(myBodyIdB, worldPivot);
+jointDef.base.localFrameB.q = b2MakeRotFromUnitVector(b2Body_GetLocalVector(myBodyIdB, worldAxis));
+jointDef.lowerTranslation = -5.0f;
+jointDef.upperTranslation = 2.5f;
+jointDef.enableLimit = true;
+jointDef.maxMotorForce = 1.0f;
+jointDef.motorSpeed = 0.0f;
+jointDef.enableMotor = true;
+```
+
+The revolute joint has an implicit axis coming out of the screen. The prismatic joint needs an
+explicit axis parallel to the screen. This axis is the x-axis of local frame A.
+
+The prismatic joint translation is zero when the local frame origins coincide. I recommend having
+the prismatic anchor points close to the center of mass of the two bodies. This will improve joint
+stiffness.
+
+Using a prismatic joint is similar to using a revolute joint. Here are the relevant functions:
+
+```c
+float b2PrismaticJoint_GetCurrentTranslation(b2JointId jointId);
+float b2PrismaticJoint_GetCurrentSpeed(b2JointId jointId);
+float b2PrismaticJoint_GetCurrentMotorForce(b2JointId jointId);
+void b2PrismaticJoint_SetTargetMotorSpeed(b2JointId jointId, float motorSpeed);
+void b2PrismaticJoint_SetMaxMotorForce(b2JointId jointId, float force);
+```
 
 ## Revolute joint {#revolute-joint}
 
@@ -382,56 +442,10 @@ b2RevoluteJoint_SetTargetMotorSpeed(myJointId, -gain * angleError);
 
 Generally your gain parameter should not be too large. Otherwise your joint may become unstable.
 
-## Prismatic joint
-
-A prismatic joint allows for relative translation of two bodies along a local axis. A prismatic
-joint prevents relative rotation. Therefore, a prismatic joint has a single degree of freedom.
-
-![Prismatic Joint](images/prismatic_joint.svg)
-
-The prismatic joint definition is similar to the revolute joint description; just substitute
-translation for angle and force for torque. Using this analogy provides an example prismatic joint
-definition with a joint limit and a friction motor:
-
-```c
-b2Pos worldPivot = b2ToPos((b2Vec2){10.0f, -4.0f});
-b2Vec2 worldAxis = {1.0f, 0.0f};
-b2PrismaticJointDef jointDef = b2DefaultPrismaticJointDef();
-jointDef.base.bodyIdA = myBodyIdA;
-jointDef.base.bodyIdB = myBodyIdB;
-jointDef.base.localFrameA.p = b2Body_GetLocalPoint(myBodyIdA, worldPivot);
-jointDef.base.localFrameA.q = b2MakeRotFromUnitVector(b2Body_GetLocalVector(myBodyIdA, worldAxis));
-jointDef.base.localFrameB.p = b2Body_GetLocalPoint(myBodyIdB, worldPivot);
-jointDef.base.localFrameB.q = b2MakeRotFromUnitVector(b2Body_GetLocalVector(myBodyIdB, worldAxis));
-jointDef.lowerTranslation = -5.0f;
-jointDef.upperTranslation = 2.5f;
-jointDef.enableLimit = true;
-jointDef.maxMotorForce = 1.0f;
-jointDef.motorSpeed = 0.0f;
-jointDef.enableMotor = true;
-```
-
-The revolute joint has an implicit axis coming out of the screen. The prismatic joint needs an
-explicit axis parallel to the screen. This axis is the x-axis of local frame A.
-
-The prismatic joint translation is zero when the local frame origins coincide. I recommend having
-the prismatic anchor points close to the center of mass of the two bodies. This will improve joint
-stiffness.
-
-Using a prismatic joint is similar to using a revolute joint. Here are the relevant functions:
-
-```c
-float b2PrismaticJoint_GetCurrentTranslation(b2JointId jointId);
-float b2PrismaticJoint_GetCurrentSpeed(b2JointId jointId);
-float b2PrismaticJoint_GetCurrentMotorForce(b2JointId jointId);
-void b2PrismaticJoint_SetTargetMotorSpeed(b2JointId jointId, float motorSpeed);
-void b2PrismaticJoint_SetMaxMotorForce(b2JointId jointId, float force);
-```
-
 ## Weld joint {#weld-joint}
 
-The weld joint attempts to constrain all relative motion between two bodies. See the `Cantilever`
-sample to see how the weld joint behaves.
+The weld joint attempts to constrain all relative motion between two bodies. See the
+**Joints : Cantilever** sample to see how the weld joint behaves.
 
 ![Weld Joint](images/weld_joint.svg)
 
@@ -439,50 +453,24 @@ It is tempting to use the weld joint to define breakable structures. However, th
 approximate so the joints can be soft in some cases regardless of the joint settings. So chains of
 bodies connected by weld joints may flex.
 
-See the `ContactEvent` sample for an example of how to merge and split bodies without using the weld
-joint.
-
-## Motor joint {#motor-joint}
-
-A motor joint lets you control the motion of a body using a linear and angular spring. You can set
-the maximum spring force and torque that will be applied to reach the target position and rotation.
-If the body is blocked, it will stop and the contact forces will be proportional to the maximum
-motor force and torque.
-
-My preferred way of achieving movement control is to connect a dynamic body to a kinematic body
-using a motor joint. Then drive the kinematic body using `b2Body_SetTargetTransform`. This way no
-transforms or joint frames are set directly, which lets the simulation smooth out the forces.
-
-You can also use the motor joint to control the velocity of a body. This is useful in cases where
-you don't care about the precise position or rotation. For example, when the player is applying
-input to move a body you can use a motor joint with a specified velocity and maximum force to move
-the body according to the player's goals while still respecting collision.
-
-See `b2MotorJointDef` and the `MotorJoint` sample for details.
-
-### Mouse dragging
-
-There is no dedicated mouse joint. The samples drag bodies by creating a kinematic body at the
-cursor and attaching a motor joint with a linear spring between the kinematic body and the picked
-body. Each frame the kinematic body is driven to the cursor with `b2Body_SetTargetTransform()` and
-the motor spring pulls the picked body along. The maximum spring force limits violent reactions when
-multiple dynamic bodies interact. See `Sample::MouseDown()` in the samples for the details.
+See the **Events : Contact** sample for an example of how to merge and split bodies without using
+the weld joint.
 
 ## Wheel joint {#wheel-joint}
 
 The wheel joint restricts a point on bodyB to the x-axis of the joint frame in bodyA. The wheel
-joint also provides a suspension spring and a motor. See the `Driving` sample for details.
+joint also provides a suspension spring and a motor. See the **Joints : Driving** sample for details.
 
 ![Wheel Joint](images/wheel_joint.svg)
 
 The wheel joint is designed specifically for vehicles. It provides a translation and rotation. The
 translation has a spring and damper to simulate the vehicle suspension. The rotation allows the
 wheel to rotate. You can specify a rotational motor to drive the wheel and to apply braking. See
-`b2WheelJointDef` and the `Driving` sample for details.
+`b2WheelJointDef` and the **Joints : Driving** sample for details.
 
 The wheel joint is suitable for slow vehicles. Continuous collision can snag wheels as the chassis
 lurches ahead. Also rigid body wheels can have undesirable collision with rough terrain. So using
 the wheel joint on fast vehicles may be problematic. Many games use ray cast wheels for this reason.
 
 You may also use the wheel joint where you want free rotation and translation along an axis. See the
-`ScissorLift` sample for details.
+**Joints : Scissor Lift** sample for details.

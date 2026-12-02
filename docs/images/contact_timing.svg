@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="330" viewBox="0 0 560 330">
+  <defs>
+    <marker id="red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M 0,0 L 10,5 L 0,10 Z" fill="#e06c6c"/>
+    </marker>
+    <marker id="gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0,0 L 10,5 L 0,10 Z" fill="#555555"/>
+    </marker>
+  </defs>
+  <text x="220" y="22" font-family="'Hack Nerd Font', 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="middle" fill="#000000">step 1</text>
+  <text x="340" y="22" font-family="'Hack Nerd Font', 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="middle" fill="#000000">step 2</text>
+  <text x="460" y="22" font-family="'Hack Nerd Font', 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="middle" fill="#000000">step 3</text>
+  <text x="40" y="110" font-family="'Hack Nerd Font', 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="start" fill="#000000">slow</text>
+  <rect x="165" y="116" width="110" height="14" fill="#f4cccc" fill-opacity="0.6"/>
+  <path d="M 165,116 L 275,116" stroke="#a8322a" stroke-width="0.8" stroke-dasharray="3 3"/>
+  <rect x="165" y="130" width="110" height="12" fill="#e0e0e0" stroke="#000000" stroke-width="1.2"/>
+  <circle cx="220" cy="88" r="12" fill="#d7e3f4" stroke="#000000" stroke-width="1.2" stroke-linejoin="round"/>
+  <rect x="285" y="116" width="110" height="14" fill="#f4cccc" fill-opacity="0.6"/>
+  <path d="M 285,116 L 395,116" stroke="#a8322a" stroke-width="0.8" stroke-dasharray="3 3"/>
+  <rect x="285" y="130" width="110" height="12" fill="#e0e0e0" stroke="#000000" stroke-width="1.2"/>
+  <circle cx="340" cy="112" r="12" fill="#d7e3f4" stroke="#000000" stroke-width="1.2" stroke-linejoin="round"/>
+  <rect x="405" y="116" width="110" height="14" fill="#f4cccc" fill-opacity="0.6"/>
+  <path d="M 405,116 L 515,116" stroke="#a8322a" stroke-width="0.8" stroke-dasharray="3 3"/>
+  <rect x="405" y="130" width="110" height="12" fill="#e0e0e0" stroke="#000000" stroke-width="1.2"/>
+  <circle cx="460" cy="118" r="12" fill="#d7e3f4" stroke="#000000" stroke-width="1.2" stroke-linejoin="round"/>
+  <text x="460" y="96" font-family="'Hack Nerd Font', 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="middle" fill="#a8322a">begin touch</text>
+  <path d="M 242,86 L 242,96" fill="none" stroke="#555555" stroke-width="1.5" marker-end="url(#gray)"/>
+  <text x="40" y="265" font-family="'Hack Nerd Font', 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="start" fill="#000000">fast</text>
+  <rect x="165" y="271" width="110" height="14" fill="#f4cccc" fill-opacity="0.6"/>
+  <path d="M 165,271 L 275,271" stroke="#a8322a" stroke-width="0.8" stroke-dasharray="3 3"/>
+  <rect x="165" y="285" width="110" height="12" fill="#e0e0e0" stroke="#000000" stroke-width="1.2"/>
+  <circle cx="220" cy="205" r="12" fill="#d7e3f4" stroke="#000000" stroke-width="1.2" stroke-linejoin="round"/>
+  <rect x="285" y="271" width="110" height="14" fill="#f4cccc" fill-opacity="0.6"/>
+  <path d="M 285,271 L 395,271" stroke="#a8322a" stroke-width="0.8" stroke-dasharray="3 3"/>
+  <rect x="285" y="285" width="110" height="12" fill="#e0e0e0" stroke="#000000" stroke-width="1.2"/>
+  <circle cx="340" cy="273" r="12" fill="#d7e3f4" stroke="#000000" stroke-width="1.2" stroke-linejoin="round"/>
+  <text x="340" y="251" font-family="'Hack Nerd Font', 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="middle" fill="#555555">no event</text>
+  <rect x="405" y="271" width="110" height="14" fill="#f4cccc" fill-opacity="0.6"/>
+  <path d="M 405,271 L 515,271" stroke="#a8322a" stroke-width="0.8" stroke-dasharray="3 3"/>
+  <rect x="405" y="285" width="110" height="12" fill="#e0e0e0" stroke="#000000" stroke-width="1.2"/>
+  <circle cx="460" cy="273" r="12" fill="#d7e3f4" stroke="#000000" stroke-width="1.2" stroke-linejoin="round"/>
+  <text x="460" y="251" font-family="'Hack Nerd Font', 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="middle" fill="#a8322a">begin touch</text>
+  <path d="M 242,203 L 242,243" fill="none" stroke="#555555" stroke-width="1.5" marker-end="url(#gray)"/>
+  <rect x="160" y="307" width="30" height="12" fill="#f4cccc" fill-opacity="0.6"/>
+  <text x="198" y="318" font-family="'Hack Nerd Font', 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="start" fill="#000000">speculative distance</text>
+</svg>

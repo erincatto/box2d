@@ -200,7 +200,7 @@ effect is basically free in the solver and can be useful in some cases.
 conveyorBeltShapeDef.material.tangentSpeed = 10.0f;
 ```
 
-See the `ConveyorBelt` sample for details.
+See the **Shapes : Conveyor Belt** sample for details.
 
 ## Filtering {#filtering}
 
@@ -454,45 +454,7 @@ for ( int i = 0; i < count; ++i )
 }
 ```
 
-Sensor overlap can also be determined using events, which are described below.
-
-## Sensor events
-
-Sensor events are available after every call to `b2World_Step()`. Sensor events are the best way to
-get information about sensor overlaps. There are events for when a shape begins to overlap with a
-sensor.
-
-```c
-b2SensorEvents sensorEvents = b2World_GetSensorEvents(myWorldId);
-for (int i = 0; i < sensorEvents.beginCount; ++i)
-{
-    b2SensorBeginTouchEvent* beginTouch = sensorEvents.beginEvents + i;
-    void* myUserData = b2Shape_GetUserData(beginTouch->visitorShapeId);
-    // process begin event
-}
-```
-
-And there are events when a shape stops overlapping with a sensor. Be careful with end touch events
-because they may be generated when shapes are destroyed. Test the shape ids with `b2Shape_IsValid`.
-
-```c
-for (int i = 0; i < sensorEvents.endCount; ++i)
-{
-    b2SensorEndTouchEvent* endTouch = sensorEvents.endEvents + i;
-    if (b2Shape_IsValid(endTouch->visitorShapeId))
-    {
-        void* myUserData = b2Shape_GetUserData(endTouch->visitorShapeId);
-        // process end event
-    }
-}
-```
-
-Sensor events should be processed after the world step and before other game logic. This should help
-you avoid processing stale data. The event arrays are reset by every `b2World_Step`, so if you step
-more than once per frame, read the events after each step.
-
-Sensor events are only enabled for shapes and sensors if b2ShapeDef::enableSensorEvents is set to
-true.
+Sensor overlap can also be determined using [sensor events](@ref sensor-events).
 
 > [!note]
 > A shape cannot start or stop being a sensor. Such a feature would break sensor events,

@@ -100,7 +100,7 @@ is enough.
 > Recycled contacts skip friction and restitution updates. They also skip pre-solve
 > callbacks.
 
-Cargo resting on a rotating body can drift when its contact is recycled. See
+A small body resting on a larger rotating body can drift when the contact is recycled. See
 [Known Limitations](@ref recycling-drift).
 
 ## Contact data
@@ -157,100 +157,10 @@ if (b2Contact_IsValid( myContactId ))
 }
 ```
 
-## Contact events {#contact-events}
+## Contact events
 
-Contact events are available after each world step. Like sensor events these should be retrieved and
-processed before performing other game logic. Otherwise you may be accessing orphaned/invalid data.
-
-You can access all contact events in a single data structure. This is much more efficient than using
-functions like `b2Body_GetContactData()`.
-
-```c
-b2ContactEvents contactEvents = b2World_GetContactEvents(myWorldId);
-```
-
-None of this data applies to sensors because they are handled separately. All events involve at
-least one dynamic body.
-
-There are three kinds of contact events:
-
-1. Begin touch events
-2. End touch events
-3. Hit events
-
-### Contact touch event
-
-`b2ContactBeginTouchEvent` is recorded when two shapes begin touching. These contain the two shape
-ids and the contact id.
-
-```c
-for (int i = 0; i < contactEvents.beginCount; ++i)
-{
-    b2ContactBeginTouchEvent* beginEvent = contactEvents.beginEvents + i;
-    ShapesStartTouching(beginEvent->shapeIdA, beginEvent->shapeIdB);
-}
-```
-
-`b2ContactEndTouchEvent` is recorded when two shapes stop touching. These contain the two shape ids
-and the contact id. The contact has likely been destroyed, so make sure the contact id is valid
-before using it to get contact data.
-
-```c
-for (int i = 0; i < contactEvents.endCount; ++i)
-{
-    b2ContactEndTouchEvent* endEvent = contactEvents.endEvents + i;
-
-    // Use b2Shape_IsValid because a shape may have been destroyed
-    if (b2Shape_IsValid(endEvent->shapeIdA) && b2Shape_IsValid(endEvent->shapeIdB))
-    {
-        ShapesStopTouching(endEvent->shapeIdA, endEvent->shapeIdB);
-    }
-}
-```
-
-Similar to `b2SensorEndTouchEvent`, `b2ContactEndTouchEvent` may be generated due to a user
-operation, such as destroying a body or shape. These events are included with simulation events
-after the next `b2World_Step`.
-
-Shapes only generate begin and end touch events if `b2ShapeDef::enableContactEvents` is true.
-
-Begin and end touch events are always paired. An end touch event is only generated for a contact
-that previously generated a begin touch event. Both events carry the same contact id, so you can use
-it to match them up.
-
-The event arrays are reset at the start of every `b2World_Step`. If you step the world more than once
-per frame, such as in a fixed time step loop, read the events after every step. Otherwise events from
-the earlier steps are lost and you may see an end touch event without the matching begin touch event.
-
-```c
-while (accumulator >= timeStep)
-{
-    b2World_Step(myWorldId, timeStep, subStepCount);
-    ProcessContactEvents(b2World_GetContactEvents(myWorldId));
-    accumulator -= timeStep;
-}
-```
-
-### Hit events
-
-Typically in games you are mainly concerned about getting contact events for when two shapes collide
-at a significant speed so you can play a sound and/or particle effect. Hit events are the answer for
-this.
-
-```c
-for (int i = 0; i < contactEvents.hitCount; ++i)
-{
-    b2ContactHitEvent* hitEvent = contactEvents.hitEvents + i;
-    if (hitEvent->approachSpeed > 10.0f)
-    {
-        // play sound
-    }
-}
-```
-
-Shapes only generate hit events if `b2ShapeDef::enableHitEvents` is true. I recommend you only
-enable this for shapes that need hit events because it creates some overhead. Box2D also only
-reports hit events that have an approach speed larger than `b2WorldDef::hitEventThreshold`.
+Contact events report when shapes begin and end touching and when they hit each other at high
+speed. They are disabled by default. See [Contact events](@ref contact-events).
 
 ## Contact filtering
 
@@ -284,9 +194,12 @@ myShapeDef.enableCustomFiltering = true;
 
 This function must be [thread-safe](https://en.wikipedia.org/wiki/Thread_safety) and must not read
 from or write to the Box2D world. Otherwise you will get a [race
-condition](https://en.wikipedia.org/wiki/Race_condition). See the `CustomFilter` sample for details.
+condition](https://en.wikipedia.org/wiki/Race_condition). See the **Shapes : Custom Filter** sample for
+details.
 
-### Pre-solve callback {#pre-solve}
+@anchor pre-solve
+
+### Pre-solve callback
 
 This is called after collision detection, but before collision resolution. This gives you a chance
 to disable or modify the contact manifold. For example, you can implement a one-sided platform using
@@ -335,4 +248,4 @@ need to disable the contact every time-step. This function must be thread-safe a
 from or write to the Box2D world. It is safe to read data on the shapes and bodies involved, but
 don't modify them.
 
-See `GhostCulling` sample for more details.
+See the **Character : Ghost Culling** sample for more details.

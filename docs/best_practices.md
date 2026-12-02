@@ -193,7 +193,7 @@ Jointed bodies don't collide with each other by default, but parts that aren't d
 still do. Overlapping parts, such as the two thighs, then fight the joints and the ragdoll jitters.
 Give every shape in a ragdoll the same negative group index to turn off self collision, or filter the
 pairs that overlap. The filter joint is designed for this scenario (see `b2FilterJointDef`). The
-`Ragdoll` sample does this.
+**Joints : Ragdoll** sample does this.
 
 ![Overlapping Siblings](images/ragdoll_siblings.svg){html: width=50%}
 
@@ -277,7 +277,7 @@ that were destroyed, so check ids with `b2Shape_IsValid()`. Compare ids with `B2
 Begin touch events are recorded before the solver runs, so they carry no impulses. To get contact
 forces, use hit events, or read `b2Shape_GetContactData()` after the step for the shapes named in
 the events. Ask the smaller shape, not the ground, because the ground may have hundreds of
-contacts. See [Contact events](@ref contact-events).
+contacts. See [Events](@ref events).
 
 For effects such as impact sounds, use `b2ManifoldPoint::totalNormalImpulse`. The other impulses in
 the manifold are solver state from the last sub-step, not totals for the step.
@@ -310,7 +310,7 @@ Shape friction and restitution setters update existing contacts. For custom mixi
 
 Box2D isn't thread-safe for writes. Setters can wake bodies and change shared state. If your game
 logic runs on several threads, queue the changes and apply them from one thread before the step. See
-[Threading considerations](@ref threading).
+[Thread safety](@ref threading).
 
 A shape can't change into or out of a sensor. Create a second shape instead. This trade-off was made
 to keep sensor events consistent.

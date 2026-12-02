@@ -1,4 +1,4 @@
-# Collision
+# Collision {#collision}
 
 Box2D provides geometric types and functions. These include:
 
@@ -63,7 +63,9 @@ capsule.center2 = (b2Vec2){2.0f, 3.0f};
 capsule.radius = 0.25f;
 ```
 
-### Polygons {#polygons}
+@anchor polygons
+
+### Polygons
 
 Box2D polygons are solid convex polygons. A polygon is convex when all line segments connecting two
 points in the interior do not cross any edge of the polygon. Polygons are solid and never hollow. A
@@ -154,7 +156,9 @@ segment1.point2 = (b2Vec2){1.0f, 0.0f};
 b2Segment segment2 = {{0.0f, 0.0f}, {1.0f, 0.0f}};
 ```
 
-### Ghost collisions {#ghost-collisions}
+@anchor ghost-collisions
+
+### Ghost collisions
 
 In many cases a game environment is constructed by connecting several segment shapes end-to-end.
 This can give rise to an unexpected artifact when a polygon slides along the chain of segments. In
@@ -338,4 +342,5 @@ contained in the box.
 
 Normally you will not use the dynamic tree directly. Rather you will go through the `b2World`
 functions for ray casts and region queries. If you plan to instantiate your own dynamic tree, you
-can learn how to use it by looking at how Box2D uses it. Also see the `DynamicTree` sample.
+can learn how to use it by looking at how Box2D uses it. Also see the **Collision : Dynamic Tree**
+sample.

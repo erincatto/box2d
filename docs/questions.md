@@ -1,4 +1,4 @@
-# FAQ
+# FAQ {#faq}
 
 ## What is Box2D?
 
@@ -89,7 +89,7 @@ Up to `B2_MAX_WORLDS`, which is 128 by default. It is a compile-time constant, s
 No. Box2D will likely never be thread-safe. Box2D has a large API and trying to make such an API
 thread-safe would have a large performance and complexity impact. However, you can call read only
 functions from multiple threads. For example, all the [spatial query](@ref spatial) functions are
-read only. See [Threading considerations](@ref threading).
+read only. See [Thread safety](@ref threading).
 
 ## Build issues
 
@@ -172,7 +172,7 @@ result as eight threads.
 Box2D has cross-platform determinism as of version 3.1. This is heavily tested and a first class
 feature of Box2D. This assumes precision is not mixed (single versus double precision).
 
-Some developers want rollback determinism. You can achieve this using the [snapshot](@ref snapshot)
+Some developers want rollback determinism. You can achieve this using the [snapshot](@ref snapshots)
 system. Your game code must be deterministic too. See [Known Limitations](@ref snapshot-limits).
 
 ### What breaks determinism?
@@ -191,4 +191,4 @@ comparing `b2World_GetStateHash()` across your platforms.
 
 ### Can I do lockstep multiplayer?
 
-Sending only inputs works if you don't support joining a game in progress. Every input has to reach every client and be applied at the same step, which adds latency. Joining in progress and client prediction need [snapshots](@ref snapshot) and rollback.
+Sending only inputs works if you don't support joining a game in progress. Every input has to reach every client and be applied at the same step, which adds latency. Joining in progress and client prediction need [snapshots](@ref snapshots) and rollback.

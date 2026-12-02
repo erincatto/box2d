@@ -1,8 +1,7 @@
 # Known Limitations {#known-limitations}
 
 Box2D makes trade-offs for performance and stability. The behaviors on this page are known and
-intentional. They are not bugs, so please don't report them as issues. Each section describes the
-symptom, why it happens, and what to do about it.
+intentional. Each section describes the symptom, why it happens, and what to do about it.
 
 Many problems come from setup rather than from the engine. Those are covered in
 [Best Practices](@ref best-practices).
@@ -10,8 +9,10 @@ Many problems come from setup rather than from the engine. Those are covered in
 ## Symptom index
 
 | Symptom | See |
-|---|---|
+| --- | --- |
 | Fast bodies pass through each other | [Tunneling between dynamic bodies](@ref tunneling) |
+| Fast rotation clips | [Approximate continuous collision](@ref approximate-ccd) |
+| Joint separation from collision | [Approximate continuous collision](@ref approximate-ccd) |
 | Shapes overlap slightly while resting | [Resting overlap](@ref resting-overlap) |
 | Joints stretch, sag, or flex | [Soft joints and mass ratios](@ref soft-joints) |
 | A heavy body makes a joint rig jitter or explode | [Soft joints and mass ratios](@ref soft-joints) |
@@ -44,18 +45,27 @@ between two dynamic bodies because it is too expensive to do for every pair. A s
 body can pass through another dynamic body in a single step.
 
 Mark the fast bodies that matter as bullets. Bullets use continuous collision against all body
-types, but not against other bullets. Use bullets sparingly. For gunfire and other projectiles that
+types, but _not against other bullets_. Use bullets sparingly. For gunfire and other projectiles that
 only need a hit result, a ray cast or shape cast is cheaper and more reliable. You can simulate a
 traveling bullet with multiple ray casts following a parabola with a straight segment for each time
 step in your game code.
 
-Continuous collision also does not account for joints. A fast body attached to a joint may stretch
-the joint for a few steps before it recovers. This is commonly seen in fast vehicles that use rigid
-bodies for wheels. For fast vehicles it is better to use a ray cast and suspension to simulate
-wheels.
+See also: [Bullets](@ref bullets).
 
-Continuous collision is not exact. In rare cases a thin shape spinning fast passes through a chain
-or segment. Thicker shapes avoid this.
+## Approximate continuous collision {#approximate-ccd}
+
+Continuous collision does not account for joints. A fast body attached to a joint may stretch
+the joint for a few steps before it recovers. This is commonly seen in fast vehicles that use rigid
+bodies for wheels. The wheel may hit a curb at high speed while the chassis continues. For fast
+vehicles it is better to use a ray cast suspension to simulate wheels.
+
+![Stretched Wheel Joint](images/joint_stretch.svg)
+
+Continuous collision is not exact. The main goal of continuous collision is to prevent tunneling and
+clipping may still happen. Clipping can happen when a fast rotating body rotates through a static
+shape in one time step.
+
+![Thin Spinning Shape](images/tunneling_spin.svg)
 
 See also: [Bullets](@ref bullets).
 
@@ -68,14 +78,16 @@ try that then you can increase `b2WorldDef::contactHertz` to reduce the softness
 Deeper overlap is pushed apart at a limited speed, set by `b2WorldDef::contactSpeed`, so bodies
 that start out overlapping separate over several steps instead of exploding. In large stacks some
 overlap can persist, because the weight has to pass down through every contact and the solver
-converges slowly. More sub-steps help. You should normally not need to tune the contact softness settings in
-`b2WorldDef`. If overlap recovers too slowly, a lower `contactDampingRatio` resolves it faster at
-the cost of a more energetic push.
+converges slowly. More sub-steps help. You should normally not need to tune the contact softness
+settings in `b2WorldDef`. If overlap recovers too slowly, a lower `contactDampingRatio` resolves it
+faster at the cost of a more energetic push.
 
 Deep overlap is resolved along the shortest way out. If a body starts more than halfway through a
 thin wall, it is pushed out the far side. Check the spot with `b2World_OverlapShape()` before you
 create a body there. To drag a body, use a motor joint instead of setting its position or velocity
 every step.
+
+![Pushed Out the Far Side](images/far_side_push.svg)
 
 ## Soft joints and mass ratios {#soft-joints}
 
@@ -88,6 +100,10 @@ between them, and several joints holding a heavy body can fight each other until
 unstable. The bad case is a heavy body supported by light bodies, and the reverse is fine. Contacts
 have the same problem, so a heavy box on a light box compresses it. Keep the mass ratio between
 connected bodies below about 10 to 1.
+
+![Mass Ratio](images/mass_ratio.svg)
+
+![Light Pelvis Supporting a Ragdoll](images/ragdoll_light_support.svg){html: width=50%}
 
 What helps:
 
@@ -106,6 +122,8 @@ Restitution works well for a single contact. When a shape has several contacts, 
 landing on a resting box, Box2D solves them in sequence and the bounce is approximate. A box may
 bounce less off a resting box than off the ground.
 
+![Bounce Off a Resting Box](images/restitution.svg)
+
 Collisions slower than `b2WorldDef::restitutionThreshold` (1 meter per second by default) don't
 bounce at all. This prevents jitter in resting contact.
 
@@ -122,12 +140,16 @@ first-order accurate. A thrown body doesn't follow the exact parabola you would 
 don't use an analytic formula to predict where the simulation will land. Simulate the trajectory with
 the same time step instead.
 
+![Integration Accuracy](images/integration.svg)
+
 ## Contact event timing {#contact-event-timing}
 
 Contacts are updated at the beginning of each step, before bodies move. This keeps objects from
 sinking into each other. A contact begins touching when its shapes come within a small speculative
 distance, so slow shapes report begin touch about when they meet. A fast shape can go from out of
 range to impact within a single step, and then its begin touch event arrives after the next step.
+
+![Contact Event Timing](images/contact_timing.svg)
 
 Begin touch events are also recorded before the solver runs, so they carry no impulses. Use hit
 events for impacts, or read `b2Shape_GetContactData()` after the step.
@@ -148,6 +170,8 @@ A fast moving sensor can skip over a shape without an event, as can a sensor on 
 dynamic body visited by a fast shape that isn't a bullet. A thin sensor can also miss a shape that
 moves too slowly to engage continuous collision.
 
+![Sensor Misses](images/sensor_skip.svg)
+
 Generally better to use a ray cast or shape cast instead of a fast sensor. You can march a query
 along a path looking for hits. If both objects are moving fast then you will need to put the motion
 into a relative frame.
@@ -161,6 +185,8 @@ collision needs to know which side to push a shape toward, and with two sides th
 to decide this where segments meet. Shapes coming
 from the back side pass through, and ray casts and shape casts from the back side miss. Placing two
 chains back to back does not make a reliable two-sided wall.
+
+![One-Sided Chain](images/one_sided_chain.svg)
 
 For two-sided collision, use segment shapes and accept the ghost collisions, or use polygons.
 
@@ -197,7 +223,7 @@ movers and generates no contact or sensor events. Handle character versus charac
 example by keeping the movers in your own dynamic tree and querying it. If you need full physical
 interaction, use the dynamic mover, which is a rigid body.
 
-See also: [Character Mover](character.md).
+See also: [Character Mover](@ref character).
 
 ## Snapshots cover the whole world {#snapshot-limits}
 
@@ -211,11 +237,13 @@ ids with `b2Body_IsValid()` after a restore and rebuild your own mappings.
 
 Partial rollback isn't possible with warm starting and other caches. Restoring a single body would leave the contacts it made since the snapshot hanging and change the solve order.
 
-See also: [Recording and Replay](@ref recording).
+See also: [Snapshots](@ref snapshots).
 
 ## Shape casts that start touching {#shape-cast-start}
 
-A shape cast that starts touching another shape, or very close to it, reports a hit at fraction zero in every direction, even when moving away. A character built on raw shape casts then looks stuck. The [character mover](character.md) handles this case.
+A shape cast that starts touching another shape, or very close to it, reports a hit at fraction zero in every direction, even when moving away. A character built on raw shape casts then looks stuck. The [character mover](@ref character) handles this case.
+
+![Shape Cast Starting in Contact](images/shape_cast_start.svg)
 
 ## Contact recycling drifts on slowly rotating platforms {#recycling-drift}
 

@@ -156,7 +156,7 @@ World simulation leads to the creation of events that are available at the end o
 - contact hit events
 - joint force and torque threshold events
 
-These events allow your application to react to changes in the simulation.
+These events allow your application to react to changes in the simulation. See [Events](@ref events).
 
 ## Modules
 

@@ -151,7 +151,7 @@ b2World_CastRay(myWorldId, b2ToPos(origin), translation, viewFilter, MyCastCallb
 
 Ray-cast results may be delivered in an arbitrary order. This doesn't affect the result for closest
 point ray-casts (except in ties). When you are collecting multiple hits along the ray, you may want
-to sort them according to the hit fraction. See the `CastWorld` sample for details.
+to sort them according to the hit fraction. See the **Collision : Cast World** sample for details.
 
 ## Shape-casts
 

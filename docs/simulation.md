@@ -11,6 +11,7 @@ Rigid body simulation contains:
 - @subpage shapes "Shapes"
 - @subpage contacts "Contacts"
 - @subpage joints "Joints"
+- @subpage events "Events"
 - @subpage spatial "Spatial Queries"
 
 There are many dependencies between these objects so it is difficult to describe one without

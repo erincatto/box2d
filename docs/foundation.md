@@ -1,4 +1,4 @@
-# Foundations
+# Foundations {#foundation}
 
 Box2D provides base functionality for hooks and vector math. The C interface allows most of the
 runtime data and types to be defined internally in the `src` folder.
@@ -186,7 +186,9 @@ lists it in `b2TaskBatch::joinTasks` and it must be complete before the continue
 batch. If you ignore the flag and run it with the rest of its batch, the step is still correct, it
 just loses the overlap.
 
-### Thread safety {#threading}
+@anchor threading
+
+### Thread safety
 
 The multithreading design for Box2D is focused on [data
 parallelism](https://en.wikipedia.org/wiki/Data_parallelism). The idea is to use multiple cores to
