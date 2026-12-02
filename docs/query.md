@@ -7,15 +7,7 @@ and shape-casts. These allow you to do things like:
 - shoot a laser beam and destroy all asteroids in the path
 - throw a grenade that is represented as a circle moving along a parabolic path
 
-## Overlap queries
-
-Sometimes you want to determine all the shapes in a region. The world has a fast log(N) method for
-this using the broad-phase data structure. Box2D provides these overlap tests:
-
-- axis-aligned bounding box (AABB) overlap
-- shape proxy overlap
-
-### Query filtering
+## Query filtering
 
 A basic understanding of query filtering is needed before considering the specific queries. Shape
 versus shape filtering was discussed [here](@ref filtering). A similar setup is used for queries.
@@ -49,6 +41,14 @@ viewFilter.maskBits = STATIC | PLAYER | MONSTER;
 ```
 
 If you want to query everything you can use `b2DefaultQueryFilter()`.
+
+## Overlap queries
+
+Sometimes you want to determine all the shapes in a region. The world has a fast log(N) method for
+this using the broad-phase data structure. Box2D provides these overlap tests:
+
+- axis-aligned bounding box (AABB) overlap
+- shape proxy overlap
 
 ### AABB overlap
 

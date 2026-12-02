@@ -10,36 +10,13 @@ And some joints provide springs with damping.
 
 Joint motors can be used in many ways. You can use motors to control position by specifying a joint
 velocity that is proportional to the difference between the actual and desired position. You can
-also use motors to simulate joint friction: set the joint velocity to zero and provide a small, but
-significant maximum motor force/torque. Then the motor will attempt to keep the joint from moving
-until the load becomes too strong.
+also use motors to simulate joint friction, as shown for the [revolute joint](@ref revolute-joint).
 
-## Joint definition {#joint-definitions}
+## Creating a joint {#joint-lifetime}
 
-Each joint type has an associated joint definition. All  joints are connected between two different
-bodies. One body may be static. Joints between static and/or kinematic bodies are allowed, but have
-no effect.
-
-If a joint is connected to a disabled body, that joint is effectively disabled. When both bodies on
-a joint become enabled, the joint will automatically be enabled as well. In other words, you do not
-need to explicitly enable or disable a joint.
-
-You can specify user data for any joint type and you can provide a flag to prevent the attached
-bodies from colliding with each other. This is the default behavior and you must set the
-`collideConnected` Boolean to allow collision between two connected bodies.
-
-Many joint definitions require that you provide some geometric data. A joint is defined by two local
-frames, one fixed in each attached body (`base.localFrameA` and `base.localFrameB`). The frame
-origin is the anchor point and the frame rotation orients the joint axis or reference angle. Box2D
-requires these frames to be specified in local coordinates. This way the joint can be specified even
-when the current body transforms violate the joint constraint.
-
-The rest of the joint definition data depends on the joint type. I cover these below.
-
-## Joint lifetime {#joint-lifetime}
-
-Joints are created using creation functions supplied for each joint type. They are destroyed with a
-shared function. All joint types share a single id type `b2JointId`.
+Each joint type has an associated joint definition. Joints are created using creation functions
+supplied for each joint type. They are destroyed with a shared function. All joint types share a
+single id type `b2JointId`.
 
 Here's an example of the lifetime of a revolute joint:
 
@@ -58,7 +35,7 @@ b2DestroyJoint(myJointId);
 myJointId = b2_nullJointId;
 ```
 
-It is always good to nullify your ids after they are destroyed. 
+It is always good to nullify your ids after they are destroyed.
 
 Joint lifetime is related to body lifetime. Joints cannot exist detached from a body. So when a body
 is destroyed, all joints attached to that body are automatically destroyed. This means you need to
@@ -80,12 +57,28 @@ if (b2Joint_IsValid(myJointId) == false)
 This is certainly useful, but should not be overused because if you are creating and destroying many
 joints, this may eventually alias to a different joint. Joint ids have a limit of 64k generations.
 
-## Using joints
+If a joint is connected to a disabled body, that joint is effectively disabled. When both bodies on
+a joint become enabled, the joint will automatically be enabled as well. In other words, you do not
+need to explicitly enable or disable a joint.
 
-Many simulations create the joints and don't access them again until they are destroyed. However,
-there is a lot of useful data contained in joints that you can use to create a rich simulation.
+## Common joint properties
 
-First of all, you can get the type, bodies, local frames, and user data from a joint.
+Every joint definition holds a base `b2JointDef` with the properties shared by all joint types. Most
+of these can also be accessed after creation using the `b2Joint_*` functions. The rest of the joint
+definition data depends on the joint type. I cover these in the joint sections below.
+
+### Bodies and local frames
+
+All joints are connected between two different bodies. One body may be static. Joints between
+static and/or kinematic bodies are allowed, but have no effect.
+
+Many joint definitions require that you provide some geometric data. A joint is defined by two local
+frames, one fixed in each attached body (`base.localFrameA` and `base.localFrameB`). The frame
+origin is the anchor point and the frame rotation orients the joint axis or reference angle. Box2D
+requires these frames to be specified in local coordinates. This way the joint can be specified even
+when the current body transforms violate the joint constraint.
+
+You can get the type and bodies of a joint, and get or change the local frames.
 
 ```c
 b2JointType jointType = b2Joint_GetType(myJointId);
@@ -93,8 +86,59 @@ b2BodyId bodyIdA = b2Joint_GetBodyA(myJointId);
 b2BodyId bodyIdB = b2Joint_GetBodyB(myJointId);
 b2Transform localFrameA = b2Joint_GetLocalFrameA(myJointId);
 b2Transform localFrameB = b2Joint_GetLocalFrameB(myJointId);
+b2Joint_SetLocalFrameA(myJointId, localFrameA);
+b2Joint_SetLocalFrameB(myJointId, localFrameB);
+```
+
+Changing a local frame does not wake the attached bodies. Use `b2Joint_WakeBodies()` if they may be
+asleep.
+
+### Collide connected
+
+By default the bodies attached to a joint don't collide with each other. Set `collideConnected` to
+allow collision between two connected bodies.
+
+```c
+jointDef.base.collideConnected = true;
+
+b2Joint_SetCollideConnected(myJointId, false);
+bool collideConnected = b2Joint_GetCollideConnected(myJointId);
+```
+
+### User data
+
+You can specify user data for any joint type.
+
+```c
+jointDef.base.userData = myGameJoint;
+
+b2Joint_SetUserData(myJointId, myGameJoint);
 void* myUserData = b2Joint_GetUserData(myJointId);
 ```
+
+### Constraint tuning
+
+Joints are soft constraints. The stiffness of the constraint is set by `constraintHertz` and
+`constraintDampingRatio`, which default to 60 Hertz and a damping ratio of 2. This is an advanced
+feature and you should normally keep the defaults. See
+[Soft joints and mass ratios](@ref soft-joints) for when to change them.
+
+```c
+jointDef.base.constraintHertz = 30.0f;
+jointDef.base.constraintDampingRatio = 2.0f;
+
+b2Joint_SetConstraintTuning(myJointId, 30.0f, 2.0f);
+```
+
+You can measure how far a joint is from satisfying its constraint. This does not include movement
+the joint allows, such as sliding within a limit.
+
+```c
+float linearSeparation = b2Joint_GetLinearSeparation(myJointId);
+float angularSeparation = b2Joint_GetAngularSeparation(myJointId);
+```
+
+### Reaction force
 
 All joints have a reaction force and torque. Reaction forces are related to the [free body
 diagram](https://en.wikipedia.org/wiki/Free_body_diagram). The Box2D convention is that the reaction
@@ -109,10 +153,17 @@ float torque = b2Joint_GetConstraintTorque(myJointId);
 
 See the **Joints : Breakable** sample for more details.
 
-## Joint events
+### Force and torque thresholds
 
 You can use joint force and torque thresholds to get joint events when those thresholds are
-exceeded. See [Joint events](@ref joint-events).
+exceeded. Set them with `forceThreshold` and `torqueThreshold` in the definition, or later with
+`b2Joint_SetForceThreshold()` and `b2Joint_SetTorqueThreshold()`. See
+[Joint events](@ref joint-events).
+
+### Draw scale
+
+`drawScale` sets the size of the joint in debug drawing. The default matches the length units per
+meter.
 
 ## Distance joint {#distance-joint}
 

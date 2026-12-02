@@ -255,7 +255,7 @@ Sleeping bodies cost almost nothing. Several functions do not wake bodies:
 
 A sleeping body ignores forces and impulses. After changing a joint, call `b2Joint_WakeBodies()`.
 After a teleport, call `b2Body_SetAwake()` if the body should start moving. If a body must never
-sleep, set `b2BodyDef::enableSleep` to false. See [Sleep parameters](@ref sleep).
+sleep, set `b2BodyDef::enableSleep` to false. See [Sleep](@ref sleep).
 
 Bodies sleep in islands. An island is a group of bodies connected by touching contacts and joints,
 and it sleeps only when every body in it is at rest. One body that keeps moving, such as a ball

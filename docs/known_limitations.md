@@ -23,7 +23,6 @@ Many problems come from setup rather than from the engine. Those are covered in
 | Shapes pass through a chain from one side | [Chains are one-sided](@ref one-sided-chains) |
 | A thin polygon or short capsule is not created | [Minimum shape size](@ref minimum-shape-size) |
 | A kinematic body passes through static bodies | [Kinematic bodies don't collide with static bodies](@ref kinematic-static) |
-| A thin, fast spinning shape passes through a chain | [Tunneling between dynamic bodies](@ref tunneling) |
 | A pile of bodies never falls asleep | [Sleep and waking](@ref sleep-and-waking) |
 | A ragdoll jitters or crawls on the ground | [Ragdolls](@ref ragdolls) |
 | A snapshot is too large to send over the network | [Snapshots cover the whole world](@ref snapshot-limits) |
@@ -66,8 +65,6 @@ clipping may still happen. Clipping can happen when a fast rotating body rotates
 shape in one time step.
 
 ![Thin Spinning Shape](images/tunneling_spin.svg)
-
-See also: [Bullets](@ref bullets).
 
 ## Resting overlap {#resting-overlap}
 
@@ -214,7 +211,7 @@ events with them. A kinematic body has infinite mass, so nothing could push it b
 platform or enemy must be stopped by walls, use a dynamic body, perhaps driven by a motor joint, or
 use a shape cast to find the walls yourself.
 
-See also: [Body types](@ref body-types).
+See also: [Body type](@ref body-types).
 
 ## Geometric movers don't collide with each other {#mover-collision}
 
@@ -235,13 +232,16 @@ Rollback with snapshots is deterministic only if your game code is deterministic
 snapshot can remove bodies your game still refers to and bring back bodies it no longer tracks. Check
 ids with `b2Body_IsValid()` after a restore and rebuild your own mappings.
 
-Partial rollback isn't possible with warm starting and other caches. Restoring a single body would leave the contacts it made since the snapshot hanging and change the solve order.
+Partial rollback isn't possible with warm starting and other caches. Restoring a single body would
+leave the contacts it made since the snapshot hanging and change the solve order.
 
 See also: [Snapshots](@ref snapshots).
 
 ## Shape casts that start touching {#shape-cast-start}
 
-A shape cast that starts touching another shape, or very close to it, reports a hit at fraction zero in every direction, even when moving away. A character built on raw shape casts then looks stuck. The [character mover](@ref character) handles this case.
+A shape cast that starts touching another shape, or very close to it, reports a hit at fraction zero
+in every direction, even when moving away. A character built on raw shape casts then looks stuck.
+The [character mover](@ref character) handles this case.
 
 ![Shape Cast Starting in Contact](images/shape_cast_start.svg)
 

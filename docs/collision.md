@@ -163,7 +163,7 @@ b2Segment segment2 = {{0.0f, 0.0f}, {1.0f, 0.0f}};
 In many cases a game environment is constructed by connecting several segment shapes end-to-end.
 This can give rise to an unexpected artifact when a polygon slides along the chain of segments. In
 the figure below there is a box colliding with an internal vertex. These *ghost* collisions are
- caused when the polygon collides with an internal vertex generating an internal collision normal.
+caused when the polygon collides with an internal vertex generating an internal collision normal.
 
 ![Ghost Collision](images/ghost_collision.svg)
 
