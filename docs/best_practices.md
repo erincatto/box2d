@@ -241,7 +241,7 @@ Avoid stacking many overlapping static shapes in one spot. Every static shape a 
 overlaps adds a contact.
 
 Use `b2ComputeChains()` to merge many polygons into efficient chain shapes. This is especially
-useful for tile-based geometry.
+useful for tile-based geometry. See [Chains from polygons](@ref compute-chains).
 
 ## Fast objects {#fast-objects}
 

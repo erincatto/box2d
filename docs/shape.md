@@ -385,6 +385,48 @@ chainSegment.ghost1 = (b2Vec2){ 3.0f, 0.5f };
 b2Shape_SetChainSegment( shapeId, &chainSegment );
 ```
 
+### Chains from polygons {#compute-chains}
+
+Tile maps and level editors often produce static geometry as many small polygons. Every tile edge
+that touches a neighbor is an internal edge that can cause ghost collisions, and every tile is a
+separate shape in the broad-phase. `b2ComputeChains()` merges the polygons into chain loops that
+follow the outline of the solid region. This removes ghost collisions and improves performance.
+
+![Tiles as polygons](images/compute_chains_before.svg)
+
+Shared edges cancel, T-junctions are split, and collinear points are removed. What remains is one
+chain loop per boundary. A hole in the tiles becomes an inner loop.
+
+![Tiles merged into chains](images/compute_chains_after.svg)
+
+```c
+b2ChainResult result = b2ComputeChains( polygons, polygonCount, 0.01f );
+
+for ( int i = 0; i < result.chainCount; ++i )
+{
+    b2ChainDef chainDef = b2DefaultChainDef();
+    chainDef.points = result.chains[i].points;
+    chainDef.pointCount = result.chains[i].count;
+    chainDef.isLoop = true;
+    b2CreateChain( groundId, &chainDef );
+}
+
+b2FreeChains( &result );
+```
+
+The polygons must have counter-clockwise winding, as `b2MakePolygon()` and `b2MakeBox()` produce.
+The loops keep that winding, so the chain normals point out of the solid and into open space. This
+holds for inner loops too, so a body inside the hole collides with the walls around it.
+
+It is easiest to creat chain loops from the output, but it is possible to create open chains and connect them. This is useful for streaming large worlds. See the **Tile World** sample for details.
+
+Vertices closer than the weld tolerance are merged. This absorbs small misalignment between tiles,
+such as round-off from a level editor. The tolerance is never less than `B2_LINEAR_SLOP`. Polygon
+radius is ignored, so rounded polygons produce a sharp outline.
+
+Chain creation copies the points, so free the result with `b2FreeChains()` once the chains are
+created. The Polygon Chains sample compares tiles against merged chains across many ghost collision scenarios.
+
 ## Sensors {#sensors}
 
 Sometimes game logic needs to know when two shapes overlap yet there should be no collision

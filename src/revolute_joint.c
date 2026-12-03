@@ -255,7 +255,8 @@ b2Vec2 b2GetRevoluteJointForce( b2World* world, b2JointSim* base )
 float b2GetRevoluteJointTorque( b2World* world, b2JointSim* base )
 {
 	const b2RevoluteJoint* revolute = &base->revoluteJoint;
-	float torque = world->inv_h * ( revolute->motorImpulse + revolute->lowerImpulse - revolute->upperImpulse );
+	float torque = world->inv_h *
+				   ( revolute->springImpulse + revolute->motorImpulse + revolute->lowerImpulse - revolute->upperImpulse );
 	return torque;
 }
 
@@ -322,6 +323,14 @@ void b2PrepareRevoluteJoint( b2JointSim* base, b2StepContext* context )
 		joint->motorImpulse = 0.0f;
 		joint->lowerImpulse = 0.0f;
 		joint->upperImpulse = 0.0f;
+	}
+	else
+	{
+		float maxSpringImpulse = context->h * joint->maxSpringTorque;
+		joint->springImpulse = b2ClampFloat( joint->springImpulse, -maxSpringImpulse, maxSpringImpulse );
+
+		float maxMotorImpulse = context->h * joint->maxMotorTorque;
+		joint->motorImpulse = b2ClampFloat( joint->motorImpulse, -maxMotorImpulse, maxMotorImpulse );
 	}
 }
 
