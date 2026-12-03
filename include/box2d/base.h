@@ -134,7 +134,7 @@ typedef struct b2Version
 #define B2_VERSION_MAJOR 3
 
 /// API changes and features.
-#define B2_VERSION_MINOR 2
+#define B2_VERSION_MINOR 3
 
 /// Bug fixes. No API changes.
 #define B2_VERSION_REVISION 0

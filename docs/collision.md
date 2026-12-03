@@ -1,4 +1,4 @@
-# Collision
+# Collision {#collision}
 
 Box2D provides geometric types and functions. These include:
 
@@ -62,6 +62,8 @@ capsule.center1 = (b2Vec2){1.0f, 1.0f};
 capsule.center2 = (b2Vec2){2.0f, 3.0f};
 capsule.radius = 0.25f;
 ```
+
+@anchor polygons
 
 ### Polygons
 
@@ -154,12 +156,14 @@ segment1.point2 = (b2Vec2){1.0f, 0.0f};
 b2Segment segment2 = {{0.0f, 0.0f}, {1.0f, 0.0f}};
 ```
 
+@anchor ghost-collisions
+
 ### Ghost collisions
 
 In many cases a game environment is constructed by connecting several segment shapes end-to-end.
 This can give rise to an unexpected artifact when a polygon slides along the chain of segments. In
 the figure below there is a box colliding with an internal vertex. These *ghost* collisions are
- caused when the polygon collides with an internal vertex generating an internal collision normal.
+caused when the polygon collides with an internal vertex generating an internal collision normal.
 
 ![Ghost Collision](images/ghost_collision.svg)
 
@@ -267,7 +271,7 @@ This can improve performance when the shapes move by small amounts.
 
 If two shapes are moving fast, they may *tunnel* through each other in a single time step.
 
-![Tunneling](images/tunneling2.svg){html: width=30%}
+![Tunneling](images/tunneling2.svg)
 
 The `b2ComputeTimeOfImpact()` function is used to determine the time when two moving shapes collide.
 This is called the *time of impact* (TOI). The main purpose of `b2ComputeTimeOfImpact()` is for
@@ -281,9 +285,9 @@ by each other.
 The TOI function might miss collisions that are clear at the final positions. Nevertheless, it is
 very fast and adequate for tunnel prevention.
 
-![Captured Collision](images/captured_toi.svg){html: width=30%}
+![Captured Collision](images/captured_toi.svg)
 
-![Missed Collision](images/missed_toi.svg){html: width=30%}
+![Missed Collision](images/missed_toi.svg)
 
 It is difficult to put a restriction on the rotation magnitude. There may be cases where collisions
 are missed for small rotations. Normally, these missed rotational collisions should not harm game
@@ -329,13 +333,14 @@ tree. This traverses the ray through the tree skipping large numbers of shapes.
 A region query uses the tree to find all leaf AABBs that overlap a query AABB. This is faster than a
 brute force approach because many shapes can be skipped.
 
-![Ray cast](images/raycast.svg){html: width=30%}
+![Ray cast](images/raycast.svg)
 
-![Overlap Test](images/overlap_test.svg){html: width=30%}
+![Overlap Test](images/overlap_test.svg)
 
 The tree also supports a box cast which can be used for shape casts where the shape is fully
 contained in the box.
 
 Normally you will not use the dynamic tree directly. Rather you will go through the `b2World`
 functions for ray casts and region queries. If you plan to instantiate your own dynamic tree, you
-can learn how to use it by looking at how Box2D uses it. Also see the `DynamicTree` sample.
+can learn how to use it by looking at how Box2D uses it. Also see the **Collision : Dynamic Tree**
+sample.

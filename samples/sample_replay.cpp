@@ -690,7 +690,7 @@ public:
 		int count = b2Body_GetContactData( body, contacts, capacity );
 		for ( int i = 0; i < count; ++i )
 		{
-			b2Pos originA = b2Body_GetPosition( b2Shape_GetBody( contacts[i].shapeIdA ) );
+			b2Pos originA = b2Body_GetWorldCenter( b2Shape_GetBody( contacts[i].shapeIdA ) );
 			const b2Manifold* m = &contacts[i].manifold;
 			for ( int j = 0; j < m->pointCount; ++j )
 			{

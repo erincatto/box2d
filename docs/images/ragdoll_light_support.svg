@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="310" viewBox="0 0 400 310">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M 0,0 L 10,5 L 0,10 Z" fill="#e06c6c"/>
+    </marker>
+  </defs>
+  <g stroke="#555555" stroke-width="1.2">
+    <rect x="52" y="72" width="56" height="10" rx="5" fill="#ddd6d6" fill-opacity="1.0"/>
+    <rect x="232" y="72" width="56" height="10" rx="5" fill="#ddd6d6" fill-opacity="1.0"/>
+    <rect x="100" y="70" width="60" height="14" rx="7" fill="#ddd6d6" fill-opacity="1.0"/>
+    <rect x="180" y="70" width="60" height="14" rx="7" fill="#ddd6d6" fill-opacity="1.0"/>
+    <rect x="145" y="52" width="50" height="100" rx="25" fill="#dff5c8" fill-opacity="1.0"/>
+    <ellipse cx="170" cy="32" rx="14" ry="18" fill="#f4cce8"/>
+    <rect x="149" y="232" width="12" height="64" rx="6" fill="#cfeefa" fill-opacity="1.0"/>
+    <rect x="179" y="232" width="12" height="64" rx="6" fill="#cfeefa" fill-opacity="1.0"/>
+    <rect x="147" y="168" width="16" height="66" rx="8" fill="#cfeefa" fill-opacity="1.0"/>
+    <rect x="177" y="168" width="16" height="66" rx="8" fill="#cfeefa" fill-opacity="1.0"/>
+    <circle cx="170" cy="162" r="10" fill="#f2dccb"/>
+  </g>
+  <path d="M 170,32 L 170,100 L 170,152 M 170,64 L 160,77 L 106,77 L 60,77 M 170,64 L 180,77 L 234,77 L 280,77 M 170,152 L 170,162 L 155,172 L 155,233 L 155,290 M 170,162 L 185,172 L 185,233 L 185,290" fill="none" stroke="#000000" stroke-width="0.8"/>
+  <g fill="#000000">
+    <circle cx="170" cy="52" r="2.5"/>
+    <circle cx="160" cy="77" r="2.5"/>
+    <circle cx="180" cy="77" r="2.5"/>
+    <circle cx="106" cy="77" r="2.5"/>
+    <circle cx="234" cy="77" r="2.5"/>
+    <circle cx="170" cy="100" r="2.5"/>
+    <circle cx="170" cy="152" r="2.5"/>
+    <circle cx="155" cy="172" r="2.5"/>
+    <circle cx="185" cy="172" r="2.5"/>
+    <circle cx="155" cy="233" r="2.5"/>
+    <circle cx="185" cy="233" r="2.5"/>
+  </g>
+  <path d="M 250,162 L 186,162" stroke="#e06c6c" stroke-width="3" marker-end="url(#arrow)"/>
+  <text x="258" y="167" font-family="'Hack Nerd Font', 'DejaVu Sans Mono', monospace" font-size="14" fill="#000000">failure point</text>
+</svg>

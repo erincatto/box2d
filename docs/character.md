@@ -1,4 +1,4 @@
-# Character Mover
+# Character Mover {#character}
 
 Character movers are ubiquitous in 2D platformer games. The player moves a character directly with a
 gamepad or keyboard.
@@ -72,7 +72,7 @@ accumulation otherwise.
 
 ### Geometric mover sample
 
-The `GeometryMoverSample` sample shows all these functions being used together. There is a
+The **Character : Geometric Mover** sample shows all these functions being used together. There is a
 `GeometricMover` you can use as a starting point. It also includes other common character features
 such as acceleration and friction, jumping, and a pogo stick.
 
@@ -92,12 +92,43 @@ other hand it is important to have some fine control over the rigid body so it i
 player input. For this I have developed two new joint types that work together: a mover joint and a
 pogo joint.
 
+@anchor mover-joint
+
 ### Mover joint
 
 The mover joint is connected between some static ground body and the mover. It is similar to the
-motor joint except it only accepts velocity commands. Additionally it has separate x and y maximum
-force values. This lets the joint use a horizontal force for player control, while letting gravity
-control the vertical axis.
+motor joint except it only accepts velocity commands. The joint drives the linear velocity of the
+mover relative to the ground body toward a target velocity in world coordinates. It does not affect
+rotation.
+
+Additionally it has separate x and y maximum force values. This lets the joint use a horizontal
+force for player control, while letting gravity control the vertical axis. An axis with zero maximum
+force is free.
+
+```c
+b2MoverJointDef jointDef = b2DefaultMoverJointDef();
+jointDef.base.bodyIdA = myGroundId;
+jointDef.base.bodyIdB = myMoverId;
+jointDef.base.collideConnected = true;
+jointDef.maxVelocityForce = (b2Vec2){70.0f, 0.0f};
+
+b2JointId myMoverJointId = b2CreateMoverJoint(myWorldId, &jointDef);
+```
+
+Set `collideConnected` so the mover still collides with the ground it is attached to.
+
+Update the target velocity every time step from player input. You can also change the maximum force,
+such as using a smaller force for air control.
+
+```c
+b2MoverJoint_SetLinearVelocity(myMoverJointId, desiredVelocity);
+b2MoverJoint_SetMaxVelocityForce(myMoverJointId, (b2Vec2){airForce, 0.0f});
+```
+
+The target velocity is relative to body A. To have the mover ride a moving platform, recreate the
+joint with the platform as body A.
+
+@anchor pogo-joint
 
 ### Pogo joint
 
@@ -106,17 +137,62 @@ capsule and the ground, smoothing traversal over bumps. This spring is designed 
 velocity into the rigid body capsule. Also, there are separate limits for compression and tension so
 it sticks the mover to the ground only when desired.
 
-The pogo is designed to be recreated every time step based on user ray casts. This allows custom
-filtering, multiple ray casts, etc. The performance impact of recreating the joint is minor since
-joints are pooled.
+Body A is the ground under the mover and body B is the mover. The spring length is measured along the
+y-axis of frame B and the spring force is applied along the ground normal. The compression force
+pushes the mover up from the ground. The tension force sticks the mover to the ground. Set the
+tension force to zero while jumping so the pogo doesn't pull the mover back down.
 
 ![Pogo Joint](images/pogo.png)
 
+The pogo is designed to be recreated every time step based on user ray casts. This allows custom
+filtering, multiple ray casts, etc. The performance impact of recreating the joint is minor since
+joints are pooled. Carry the impulse and speed from the old joint into the new one so the spring
+stays smooth.
+
+```c
+float impulse = 0.0f;
+float speed = 0.0f;
+if (b2Joint_IsValid(myPogoId))
+{
+    impulse = b2PogoJoint_GetImpulse(myPogoId);
+    speed = b2PogoJoint_GetCurrentSpeed(myPogoId);
+    b2DestroyJoint(myPogoId);
+    myPogoId = b2_nullJointId;
+}
+
+// Ray cast down from the mover
+b2RayResult result = b2World_CastRayClosest(myWorldId, origin, translation, filter);
+if (result.hit)
+{
+    b2BodyId groundId = b2Shape_GetBody(result.shapeId);
+
+    b2PogoJointDef jointDef = b2DefaultPogoJointDef();
+    jointDef.base.bodyIdA = groundId;
+    jointDef.base.bodyIdB = myMoverId;
+    jointDef.base.localFrameA.p = b2Body_GetLocalPoint(groundId, result.point);
+    jointDef.base.localFrameB.p = myFootPoint;
+    jointDef.base.collideConnected = true;
+    jointDef.normal = result.normal;
+    jointDef.restLength = 0.9f;
+    jointDef.hertz = 5.0f;
+    jointDef.dampingRatio = 0.8f;
+    jointDef.maxCompressionForce = 100.0f * moverWeight;
+    jointDef.maxTensionForce = jumping ? 0.0f : 100.0f * moverWeight;
+    jointDef.impulse = impulse;
+    jointDef.velocity = speed;
+
+    myPogoId = b2CreatePogoJoint(myWorldId, &jointDef);
+}
+```
+
+You can read the current pogo length with `b2PogoJoint_GetCurrentLength()`, for example to tell if
+the mover is on the ground.
+
 ### Dynamic mover sample
 
-See the `DynamicMoverSample` for details. There is a `DynamicMover` class that you can use as a
-starting point. I also made a [video](https://www.youtube.com/watch?v=MWnTQUKUc0s) that demonstrates
-the dynamic mover.
+See the **Character : Dynamic Mover** sample for details. There is a `DynamicMover` class that you
+can use as a starting point. I also made a [video](https://www.youtube.com/watch?v=MWnTQUKUc0s) that
+demonstrates the dynamic mover.
 
 ## Choosing a mover
 

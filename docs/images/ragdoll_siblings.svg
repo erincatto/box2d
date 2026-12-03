@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="310" viewBox="0 0 400 310">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M 0,0 L 10,5 L 0,10 Z" fill="#e06c6c"/>
+    </marker>
+  </defs>
+  <g stroke="#555555" stroke-width="1.2">
+    <rect x="52" y="72" width="56" height="10" rx="5" fill="#ddd6d6" fill-opacity="1.0"/>
+    <rect x="232" y="72" width="56" height="10" rx="5" fill="#ddd6d6" fill-opacity="1.0"/>
+    <rect x="145" y="60" width="50" height="100" rx="25" fill="#dff5c8" fill-opacity="1.0"/>
+    <ellipse cx="170" cy="44" rx="16" ry="24" fill="#f4cce8"/>
+    <rect x="100" y="63" width="75" height="22" rx="11" fill="#ddd6d6" fill-opacity="0.85"/>
+    <rect x="165" y="63" width="75" height="22" rx="11" fill="#ddd6d6" fill-opacity="0.85"/>
+    <rect x="149" y="236" width="12" height="60" rx="6" fill="#cfeefa" fill-opacity="1.0"/>
+    <rect x="179" y="236" width="12" height="60" rx="6" fill="#cfeefa" fill-opacity="1.0"/>
+    <ellipse cx="170" cy="162" rx="32" ry="16" fill="#f2dccb"/>
+    <rect x="140" y="160" width="31" height="80" rx="14" fill="#cfeefa" fill-opacity="0.85"/>
+    <rect x="169" y="160" width="31" height="80" rx="14" fill="#cfeefa" fill-opacity="0.85"/>
+  </g>
+  <path d="M 170,40 L 170,64 L 160,77 L 106,77 L 60,77 M 170,64 L 180,77 L 234,77 L 280,77 M 170,64 L 170,108 L 170,160 L 155,170 L 155,236 L 155,290 M 170,160 L 185,170 L 185,236 L 185,290" fill="none" stroke="#000000" stroke-width="0.8"/>
+  <g fill="#000000">
+    <circle cx="170" cy="64" r="2.5"/>
+    <circle cx="160" cy="77" r="2.5"/>
+    <circle cx="180" cy="77" r="2.5"/>
+    <circle cx="106" cy="77" r="2.5"/>
+    <circle cx="234" cy="77" r="2.5"/>
+    <circle cx="170" cy="108" r="2.5"/>
+    <circle cx="170" cy="160" r="2.5"/>
+    <circle cx="155" cy="170" r="2.5"/>
+    <circle cx="185" cy="170" r="2.5"/>
+    <circle cx="155" cy="236" r="2.5"/>
+    <circle cx="185" cy="236" r="2.5"/>
+  </g>
+  <path d="M 290,30 L 190,52" stroke="#e06c6c" stroke-width="3" marker-end="url(#arrow)"/>
+  <text x="298" y="35" font-family="'Hack Nerd Font', 'DejaVu Sans Mono', monospace" font-size="14" fill="#000000">overlap</text>
+  <path d="M 290,188 L 206,188" stroke="#e06c6c" stroke-width="3" marker-end="url(#arrow)"/>
+  <text x="298" y="193" font-family="'Hack Nerd Font', 'DejaVu Sans Mono', monospace" font-size="14" fill="#000000">overlap</text>
+</svg>

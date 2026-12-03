@@ -11,17 +11,19 @@ used. There are functions for overlap and cast queries. There is also a bounding
 Box2D is written in portable C17. Most of the types defined in the engine begin with the b2 prefix.
 Hopefully this is sufficient to avoid name clashing with your application.
 
-## Prerequisites
+## Prerequisites {#prerequisites}
 
 In this manual I'll assume you are familiar with basic physics concepts, such as mass, force,
 torque, and impulses. If not, please first consult Google search and Wikipedia.
 
-Box2D was created as part of a physics tutorial at the Game Developer Conference. You can get these
-tutorials from the publications section of [box2d.org](https://box2d.org/publications/).
+Box2D was created as part of a physics tutorial at the Game Developer Conference. For further reading:
 
-Since Box2D is written in C, you are expected to be experienced in C programming. Box2D should not
-be your first C programming project. You should be comfortable with compiling, linking, and
-debugging.
+- [Erin Catto's Publications](https://box2d.org/publications/)
+- [Erin Catto's Blog Posts](https://box2d.org/posts/)
+- Collision Detection in Interactive 3D Environments, Gino van den Bergen, 2004
+- Real-Time Collision Detection, Christer Ericson, 2005
+
+Since Box2D is written in C, you should have a working knowledge of C. You should understand functions, structures, and pointers.
 
 > [!important]
 > Box2D should not be your first C project. Please learn C programming, compiling,
@@ -31,9 +33,6 @@ debugging.
 
 This manual covers the majority of the Box2D API. However, not every aspect is covered. Please look
 at the Reference section and samples application included with Box2D to learn more.
-
-This manual is only updated with new releases. The latest version of Box2D may be out of sync with
-this manual.
 
 > [!note]
 > This manual applies to the associated release and not necessarily the latest version on
@@ -157,7 +156,7 @@ World simulation leads to the creation of events that are available at the end o
 - contact hit events
 - joint force and torque threshold events
 
-These events allow your application to react to changes in the simulation.
+These events allow your application to react to changes in the simulation. See [Events](@ref events).
 
 ## Modules
 
@@ -170,46 +169,33 @@ Public features are supported and you can get help with these on the Discord ser
 code directly is not supported. However, feel free to study the code and ask questions. I'm happy to
 share all the details of how Box2D works internally.
 
-## Units
+## Units {#units}
 
 Box2D works with floating point numbers and tolerances have to be used to make Box2D perform well.
-These tolerances have been tuned to work well with meters-kilogram-second (MKS) units. In
-particular, Box2D has been tuned to work well with moving shapes between 0.1 and 10 meters. So this
-means objects between soup cans and buses in size should work well.
-
-Static shapes may be up to 50 meters long without trouble. If you have a large world, you should
-split it up into multiple static bodies. This will improve precision and simulation behavior.
+These tolerances have been tuned to work well with meters-kilogram-second (MKS) units.
 
 Since Box2D is a 2D physics engine, it is tempting to use pixels as your units. Unfortunately this
 will lead to a poor simulation and possibly weird behavior. An object of length 200 pixels would be
 seen by Box2D as the size of a 45-story building.
 
-> [!IMPORTANT]
+> [!important]
 > Box2D is tuned for MKS units. Keep the size of moving objects larger than 1cm. You'll
-> need to use some scaling system when you render your environment and actors. The Box2D samples
-> application does this by using an OpenGL viewport transform. Do not use pixel units unless you
-> understand the implications.
+> need to use some scaling system when you render your environment and actors. Do not use pixel
+> units unless you understand the implications.
 
 It is best to think of Box2D bodies as moving billboards upon which you attach your artwork. The
 billboard may move in a unit system of meters, but you can convert that to pixel coordinates with a
 simple scaling factor. You can then use those pixel coordinates to place your sprites, etc. You can
 also account for flipped coordinate axes.
 
-Another limitation to consider is overall world size. If your world units become larger than 16
-kilometers or so, then the lost precision can affect stability.
-
-> [!IMPORTANT]
-> Box2D works best with world sizes less than 16 kilometers. If you are careful with
-> your simulation tuning, this can be pushed up to around 24 kilometers, which is much larger than
-> most game worlds.
-
-Box2D has a double precision option you can use to support very large worlds. This is configured
-using `BOX2D_DOUBLE_PRECISION`.
+The samples application keeps the whole *game* world in meters and uses a projection transformation
+in the shader to scale the world into screen space. Read this
+[article](https://www.songho.ca/opengl/gl_projectionmatrix.html) for details on projection matrices.
 
 Box2D uses radians for angles. The body rotation is stored as a complex number, so when you access
 the angle of a body, it will be between \f$-\pi\f$ and \f$\pi\f$ radians.
 
-> [!IMPORTANT]
+> [!important]
 > Box2D uses radians, not degrees.
 
 ## Changing the length units
@@ -219,6 +205,12 @@ startup. If you keep Box2D in a shared library, you will need to call this if th
 reloaded.
 
 If you change the length units to pixels you will need to decide how many pixels represent a meter.
+
+```c
+float pixelsPerMeter = 32.0f;
+b2SetLengthUnitsPerMeter(pixelsPerMeter);
+```
+
 You will also need to figure out reasonable values for gravity, density, force, and torque. One of
 the benefits of using MKS units for physics simulation is that you can use real world values to get
 reasonable results.
@@ -230,15 +222,34 @@ before creating any Box2D world:
 b2SetLengthUnitsPerMeter(100.0f);
 ```
 
-## Ids and definitions
+## Ids and definitions {#ids}
 
-Fast memory management plays a central role in the design of the Box2D interface. When you create a
-world, body, shape or joint, you will receive a handle called an *id*. These ids are opaque and are
-passed to various functions to access the underlying data.
+Box2D has a C interface. Typically in a C/C++ library when you create an object with a long lifetime
+you will keep a pointer (or smart pointer) to the object.
+
+Box2D works differently. Instead of pointers, you are given an *id* when you create an object. This
+*id* acts as a [handle](https://en.wikipedia.org/wiki/Handle_(computing)) which helps avoid problems
+with [dangling pointers](https://en.wikipedia.org/wiki/Dangling_pointer).
+
+Fast memory management plays a central role in the design of the Box2D interface. Ids allow Box2D to
+use [data-oriented design](https://en.wikipedia.org/wiki/Data-oriented_design) internally. This
+helps to reduce cache misses drastically and also allows for
+[SIMD](https://en.wikipedia.org/wiki/Single_instruction,_multiple_data) optimizations.
+
+So you will be dealing with `b2WorldId`, `b2BodyId`, etc. These are small opaque structures that you
+will pass around by value, just like pointers. Box2D creation functions return an id. Functions that
+operate on Box2D objects take ids.
 
 These ids provide some safety. If you use an id after it has been freed you will usually get an
-assertion. All ids support 64k generations of safety. All ids also have a corresponding function you
-can call to check if it is valid.
+assertion. This makes debugging easier than using dangling pointers. All ids support 64k generations
+of safety. All ids also have a corresponding function you can call to check if it is valid.
+
+```c
+if (b2Body_IsValid(myBodyId) == false)
+{
+    // oops
+}
+```
 
 When you create a world, body, shape, or joint, you need to provide a definition structure. These
 definitions contain all the information needed to build the Box2D object. By using this approach I
@@ -269,6 +280,11 @@ myBodyId = b2_nullBodyId;
 
 Notice that the body id is set to null using the constant `b2_nullBodyId`. You should treat ids as
 opaque data, however you may zero initialize all Box2D ids and they will be considered *null*.
+
+```c
+b2BodyId myNullBodyId = b2_nullBodyId;
+b2BodyId otherNullBodyId = {0};
+```
 
 Shapes are created in a similar way. For example, here is how a box shape is created:
 

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="340" height="268" viewBox="0 0 340 268">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0,0 L 10,5 L 0,10 Z" fill="context-stroke"/>
+    </marker>
+  </defs>
+
+  <rect x="130" y="20" width="80" height="160" fill="#d7e3f4" stroke="#000000" stroke-width="1.2"/>
+
+  <g stroke="#a8322a" stroke-width="1.6" fill="none" marker-end="url(#arrow)">
+    <path d="M 170,100 L 209,100"/>
+    <path d="M 170,100 L 170,21"/>
+  </g>
+  <path d="M 165,100 L 175,100 M 170,95 L 170,105" stroke="#000000" stroke-width="1"/>
+
+  <g stroke="#555555" stroke-width="0.8" fill="none">
+    <path d="M 130,186 L 130,206 M 210,186 L 210,206"/>
+    <path d="M 124,20 L 104,20 M 124,180 L 104,180"/>
+    <path d="M 131,200 L 209,200" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+    <path d="M 110,21 L 110,179" marker-start="url(#arrow)" marker-end="url(#arrow)"/>
+  </g>
+
+  <g font-family="'Hack Nerd Font', 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="middle">
+    <text x="190" y="93" fill="#a8322a">0.5</text>
+    <text x="162" y="62" fill="#a8322a" text-anchor="end">1.0</text>
+    <text x="170" y="222" fill="#000000">1 m</text>
+    <text x="98" y="105" fill="#000000" text-anchor="end">2 m</text>
+    <text x="170" y="252" fill="#000000">b2MakeBox(0.5f, 1.0f)</text>
+  </g>
+</svg>

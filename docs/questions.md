@@ -1,4 +1,4 @@
-# FAQ
+# FAQ {#faq}
 
 ## What is Box2D?
 
@@ -41,27 +41,12 @@ documented in the manual. New features are added to the manual after they are ma
 release is imminent. However, all major features added to Box2D are accompanied by example code in
 the samples application to test the feature and show the intended usage.
 
-## Prerequisites
-
-### Programming
-
-You should have a working knowledge of C before you use Box2D. You should understand functions,
-structures, and pointers. There are plenty of resources on the web for learning C. You should also
-understand your development environment: compilation, linking, and debugging.
-
-### Math and physics
-
-You should have a basic knowledge of rigid bodies, force, torque, and impulses. If you come across a
-math or physics concept you don't understand, please read about it on Wikipedia. Visit this
-[page](http://box2d.org/publications/) if you want a deeper knowledge of the algorithms used in
-Box2D.
-
 ## API
 
 ### What units does Box2D use?
 
 Box2D is tuned for meters-kilograms-seconds (MKS). This is recommended as the units for your game.
-However, you may use different units if you are careful.
+However, you may use different units if you are careful. See [Units](@ref units).
 
 ### How do I convert pixels to meters?
 
@@ -85,12 +70,26 @@ used C17 to get support for atomics. But that didn't work out because MSVC is be
 
 Yes. See the CMake option `BUILD_SHARED_LIBS`.
 
+### Is there an infinite ground plane?
+
+No. Use a chain shape or a large static box. Split very long ground across several bodies. See
+[Units and scale](@ref units-and-scale).
+
+### Can I add other shape types?
+
+Box2D has circles, capsules, segments, polygons, and chains, and there are no plans for more.
+Approximate other shapes, such as an ellipse, with a polygon, a rounded polygon, or several shapes on one body.
+
+### How many worlds can I create?
+
+Up to `B2_MAX_WORLDS`, which is 128 by default. It is a compile-time constant, so define it when building the library to change it.
+
 ### Is Box2D thread-safe?
 
 No. Box2D will likely never be thread-safe. Box2D has a large API and trying to make such an API
 thread-safe would have a large performance and complexity impact. However, you can call read only
 functions from multiple threads. For example, all the [spatial query](@ref spatial) functions are
-read only.
+read only. See [Thread safety](@ref threading).
 
 ## Build issues
 
@@ -101,6 +100,11 @@ There are many reasons why a build can go bad. Here are a few that have come up:
 * Using old Box2D headers with new code
 * Not linking the Box2D library with your application
 * Using old project files that don't include some new source files
+
+### Can I compile Box2D as C++?
+
+No. Box2D is written in C17 and must be compiled with a C compiler. The headers work in C++, so
+build the library as C and link it to your C++ code.
 
 ## Rendering
 
@@ -116,7 +120,7 @@ Box2D library.
 
 ### How do I draw shapes?
 
-Implement the `b2DebugDraw` interface and call `b2World_Draw()`.
+Implement the `b2DebugDraw` interface and call `b2World_Draw()`. See [Debug drawing](@ref debug-draw).
 
 ## Accuracy
 
@@ -131,9 +135,8 @@ even when the restitution is zero. Box2D uses
 [Gauss-Seidel](https://en.wikipedia.org/wiki/Gauss%E2%80%93Seidel_method) to approximately solve
 constraints. Box2D also uses [Semi-implicit
 Euler](https://en.wikipedia.org/wiki/Semi-implicit_Euler_method) to approximately solve the
-differential equations. Box2D also does not have exact collision. There is no continuous collision
-between dynamic shapes (bullets approximate this). Slow moving shapes may have small overlap for a
-few time steps. In extreme stacking scenarios, shapes may have sustained overlap.
+differential equations. Box2D also does not have exact collision. See [Known
+Limitations](@ref known-limitations) for the specific behaviors and how to work around them.
 
 ## Making games
 
@@ -148,7 +151,8 @@ Using many boxes for your terrain may not work well because box-like characters 
 internal corners. Box2D provides chain shapes for smooth collision, see `b2ChainDef`. In general you
 should avoid using a rectangular character because collision tolerances will still lead to
 undesirable snagging. Box2D provides capsules and rounded polygons that may work better for
-characters.
+characters. See the character mover samples for guidance. Also consider using `b2ComputeChains()` to
+convert tiles to optimized chain shapes automatically.
 
 ### Asteroid type coordinate systems
 
@@ -160,7 +164,7 @@ Box2D for this purpose. You may need to use a different broad-phase for this to 
 ### Is Box2D deterministic?
 
 For the same input Box2D will reproduce any simulation. Box2D does not use any random numbers nor
-base any computation on random events (such as timers).
+base any computation on random events (such as timers). See [Determinism](@ref determinism).
 
 Box2D is also deterministic under multithreading. A simulation using two threads will give the same
 result as eight threads.
@@ -168,12 +172,23 @@ result as eight threads.
 Box2D has cross-platform determinism as of version 3.1. This is heavily tested and a first class
 feature of Box2D. This assumes precision is not mixed (single versus double precision).
 
-Some developers want rollback determinism. You can achieve this using the [snapshot](@ref snapshot)
-system.
+Some developers want rollback determinism. You can achieve this using the [snapshot](@ref snapshots)
+system. Your game code must be deterministic too. See [Known Limitations](@ref snapshot-limits).
 
-## Common mistakes
+### What breaks determinism?
 
-* Using pixels units without calling `b2SetLengthUnitsPerMeter()`
-* Expecting Box2D to give pixel perfect results
-* Testing their code in release mode
-* Not learning C before using Box2D
+Cross-platform determinism holds when:
+
+* Every platform runs the same Box2D version and game code, and makes the same calls in the same order.
+* Box2D is built without fast-math and without fused multiply-add. The Box2D CMake build sets
+  `-ffp-contract=off` for GCC and Clang. If you compile Box2D in your own build system, set it
+  yourself.
+* Simulation inputs are computed with Box2D's math functions, such as `b2MakeRot()` and `b2Atan2()`.
+  The standard `sinf`, `cosf` and `atan2f` give different results on different platforms.
+
+Determinism is brittle. A compiler upgrade or a small code change can break it. Test it regularly by
+comparing `b2World_GetStateHash()` across your platforms.
+
+### Can I do lockstep multiplayer?
+
+Sending only inputs works if you don't support joining a game in progress. Every input has to reach every client and be applied at the same step, which adds latency. Joining in progress and client prediction need [snapshots](@ref snapshots) and rollback.
