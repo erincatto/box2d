@@ -10,11 +10,10 @@ the sample app and view the Box2D state as the simulation progresses. You can zi
 into a GitHub issue to report a bug.
 
 You own the recording buffer. Box2D records into it and grows it as needed. You save it to disk and
-free it. You can use the helper `b2Recording_SaveToFile()` to save it to disk.
+free it. You can use the helper `b2Recording_SaveToFile()`.
 
 A recording can start before the first step, capturing the whole session, or mid-session. Either way
-the buffer opens with a snapshot of the world as it stands when recording starts, so there is one
-code path for both use cases.
+the buffer opens with a snapshot of the world from when recording started.
 
 ## Recording
 
@@ -44,8 +43,7 @@ simulation. It has no effect if the world is already recording.
 > Recording doesn't work with pre-solve and custom filtering callbacks. If those are
 > installed no recording is generated.
 
-When you are done, save the buffer and free it. File I/O is yours to do. The convenience helper
-writes the raw bytes:
+When you are done, save the buffer and free it. The convenience helper writes the raw bytes:
 
 ```c
 b2Recording_SaveToFile( recording, "session.b2rec" );
@@ -74,7 +72,7 @@ The samples app has a **Replay** menu you can use to open a recording.
 
 - Replay loads a `.b2rec` into a buffer and plays it back using a `b2Replay` struct. It supports
   play, pause, single-step, restart, and camera control. A `DIVERGED` overlay appears if a recorded
-  state hash fails to reproduce, which is a real determinism break, not a viewer bug.
+  state hash fails to reproduce, which is a real determinism break.
 - Look at the samples app help menu for shortcuts.
 
 [![Replay Viewer](images/replay_viewer.png){html: width=100%}](replay_viewer.png)
@@ -95,10 +93,7 @@ Replay is only guaranteed to reproduce the original when the Box2D source is ide
 recorder and player. It is possible it could work across different source builds, but that is going
 to be luck. The general rules are in [Determinism](@ref determinism). Additional caveats:
 
-- **Struct layout** is enforced. A recording opens by deserializing a snapshot, which is a raw
-  struct image, so the writer and reader builds must have identical struct layouts. The snapshot
-  carries a layout hash that is validated before loading continues. A mismatch stops the load.
-- **Floating-point environment** must match. Box2D builds with `-ffp-contract=off` so fused
+- Floating-point environment must match. Box2D builds with `-ffp-contract=off` so fused
   multiply-add does not change results. Building with `-ffast-math` is unsupported. The writer and
   reader builds must use the same [floating point precision](@ref large-worlds).
 
@@ -111,17 +106,16 @@ is flagged like any other divergence. This is visualized in the replay viewer.
 
 ## Limitations
 
-- **Recordings require a matching struct layout.** A recording is seeded by a raw struct-image
+- Recordings require a matching struct layout. A recording is seeded by a raw struct-image
   snapshot gated on an exact layout hash, so it will not load into a build whose internal layout
   changed, even if the float environment and architecture match.
-- **User data is not preserved.** `userData` pointers are host addresses with no meaning in the
+- User data is not preserved. `userData` pointers are host addresses with no meaning in the
   replay process, so they are written as zero. Code that keys off user data during replay will not
   see the original pointers.
-- **Friction and restitution callbacks must be reinstalled.** These mixers are pure functions of
+- Friction and restitution callbacks must be reinstalled. These mixers are pure functions of
   their inputs, so their results are not recorded. To replay a session that used a custom mixer,
-  install the same mixer on the replay host. The defaults need nothing.
-- **preSolve and customFilter callbacks are not supported while recording.** They carry user context
+  install the same mixer on the replay host.
+- Pre-solve and custom filter callbacks are not supported while recording. They carry user context
   and can change the simulation. Recording won't start while one is installed, and installing one
   during a recording asserts. However, these should work in a snapshot setup that uses identical
   callbacks.
-

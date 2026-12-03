@@ -98,12 +98,26 @@ bodies. A dynamic body needs a finite, non-zero mass.
 
 If you add many shapes to one body, set `b2ShapeDef::updateBodyMass` to false and call
 `b2Body_UpdateMassFromShapes()` once afterwards. You must do this, or call `b2Body_SetMassData()`,
-before the next step. This practice avoids expensive mass computation as shapes are added. See
-[Mass data](@ref mass-data).
+before the next step. Deferring the mass update avoids expensive mass computation as shapes are
+added in a loop. See [Mass data](@ref mass-data).
+
+```c
+b2ShapeDef shapeDef = b2DefaultShapeDef();
+shapeDef.updateBodyMass = false;
+
+for (int i = 0; i < 10; ++i)
+{
+    b2Vec2 center = {i * 1.0f, 0.0f};
+    b2Polygon box = b2MakeOffsetBox(0.5f, 0.5f, center, b2Rot_identity);
+    b2CreatePolygonShape(myBodyId, &shapeDef, &box);
+}
+
+b2Body_UpdateMassFromShapes(myBodyId);
+```
 
 Adding a shape away from the center of mass moves the center of mass. Box2D adjusts the linear
 velocity so the velocity at the old center doesn't change, so a body created spinning starts to
-drift. This practice is done so that breakable objects maintain their momentum correctly. Set the
+drift. This is done so that breakable objects maintain their momentum correctly. Set the
 initial velocity after adding the shapes.
 
 ![Body Origin and Center of Mass](images/center_of_mass.svg)

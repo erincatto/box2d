@@ -3,7 +3,7 @@
 A snapshot is a serialized image of a world's simulation state between world steps. It captures
 everything the engine needs to continue the simulation: bodies, shapes, joints, contacts with their
 warm-start impulses, the island and sleep partition, the broad-phase trees, and the id pools. It is
-a lot of data. It does not capture host wiring (worker count, task callbacks, user data, the
+a lot of data. It does not capture application hooks (worker count, task callbacks, user data, the
 friction and restitution mixers). That is rebuilt or reinstalled at restore.
 
 Snapshots are useful for save states and rollback. A [recording](@ref recording) also starts with a
@@ -22,11 +22,11 @@ b2World_GetSnapshot( worldId, image, size );
 
 // ... keep simulating ...
 
-// Restore the same world in place. Ids you held at the snapshot instant keep working.
+// Restore the same world in place. Ids that existed at snapshot creation keep working.
 b2World_RestoreFromSnapshot( worldId, image, size );
 
-// Or load the image into a brand new world. The new world has a fresh id, so origin ids
-// do not match it, and its host wiring is reset to defaults.
+// You can also load the image into a brand new world. The new world has a fresh id. All body,
+// shape, joint, ids are fresh as well. Application hooks are reset to default. User data is null.
 b2WorldId loaded = b2CreateWorldFromSnapshot( image, size, /*workerCount*/ 0 );
 ```
 
@@ -35,8 +35,8 @@ b2WorldId loaded = b2CreateWorldFromSnapshot( image, size, /*workerCount*/ 0 );
 `b2World_RestoreFromSnapshot` keeps the world's slot and generation, so the `b2WorldId` and every
 `b2BodyId` / `b2ShapeId` / `b2JointId` / `b2ChainId` you held at the snapshot instant resolve again.
 Ids created after the snapshot will fail validation after a restore rather than aliasing a different
-object (thanks to a generation number). Callbacks and the worker count are kept. User data on
-bodies, shapes, and joints is set to `NULL`, so reassign it after a restore.
+object. Callbacks and the worker count are kept. User data onbodies, shapes, and joints is set to
+`NULL`, so reassign it after a restore.
 
 `b2CreateWorldFromSnapshot` allocates a new world, so use it only when there is no existing world to
 restore into.

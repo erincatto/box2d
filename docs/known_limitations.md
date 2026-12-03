@@ -1,9 +1,7 @@
 # Known Limitations {#known-limitations}
 
 Box2D makes trade-offs for performance and stability. The behaviors on this page are known and
-intentional. Each section describes the symptom, why it happens, and what to do about it.
-
-Many problems come from setup rather than from the engine. Those are covered in
+intentional. Many problems can be fixed by adjusting the setup. Those are covered in
 [Best Practices](@ref best-practices).
 
 ## Symptom index
