@@ -2,9 +2,9 @@
 
 Box2D can handle worlds that extend up to 20 kilometers from the origin, depending on the shape
 sizes used. Optionally, you can build Box2D with double-precision world positions. With
-double-precision, worlds that extend to 1000 kilometers from the origin are feasible. The main
-limitation is the broad-phase bounding boxes remain single-precision, so they start to become
-excessively sized past 1000 kilometers.
+double-precision, worlds that extend to about 10,000 kilometers from the origin are feasible. The
+main limitation is the broad-phase bounding boxes remain single-precision, so they start to become
+excessively sized beyond that. See [Operating range](@ref operating-range).
 
 This trade-off works well and using double-precision body positions only costs a few percent in
 performance. All the heavy math is done in relative coordinates in single-precision. So the
@@ -28,8 +28,8 @@ determine what type the library was built with.
 
 Double-precision adds two types and leaves the existing math types alone:
 
-- `b2Pos` — a world position. Two doubles in large world mode, an alias for `b2Vec2` otherwise.
-- `b2WorldTransform` — a world transform: a `b2Pos` translation and a float `b2Rot` rotation. An
+- `b2Pos` is a world position. Two doubles in large world mode, an alias for `b2Vec2` otherwise.
+- `b2WorldTransform` is a world transform: a `b2Pos` translation and a float `b2Rot` rotation. An
   alias for `b2Transform` otherwise.
 
 `b2Vec2`, `b2Rot`, `b2Transform`, and `b2AABB` stay float in both modes. `b2Transform` remains the
@@ -41,9 +41,8 @@ The public API uses these types wherever it accepts or returns a world position 
 ray-cast, overlap, and shape casts also specify an origin in double-precision.
 
 With double-precision **on**, `b2Pos` and `b2Vec2` are distinct structs for type safety. Code that
-passed a `b2Vec2` where a world position is now required no longer compiles, which is the intended
-cost: enabling large world mode is a deliberate source migration, and the compiler points at every
-site that needs a `b2ToPos` / `b2ToVec2` conversion. Here are some helpers:
+passed a `b2Vec2` where a world position is now required no longer compiles. There are some
+functions provided to help implementing a double-precision `b2ToPos` / `b2ToVec2` conversion.
 
 ```c
 b2Vec2 v = {1.0f, 2.0f};
@@ -53,13 +52,13 @@ b2Vec2 c = b2SubPos( p, b2Pos_zero );
 float x = b2RoundDownFloat( p.x );
 ```
 
-## Operating range
+## Operating range {#operating-range}
 
-Full simulation correctness holds everywhere `b2Pos` can represent. The practical limit comes from
-the broad-phase, which stays float and stores conservative (outward-rounded) float bounds. Far from
-the origin the float bound quantization grows: about one meter at 1e7 and eight meters at 1e8.
+While double-precision can handle extremely large values, the practical limit comes from
+the broad-phase, which still uses single-precision and stores conservative bounds. Far from
+the origin the float bound quantization gets large: about one meter at 1e7 and eight meters at 1e8.
 Overlapping shapes always still produce a pair, so correctness is preserved, but beyond roughly 1e7
-to 1e8 meters the broad-phase reports extra false pairs. This makes performance dip.
+to 1e8 meters the broad-phase reports a lot of false pairs. This makes performance dip.
 
 ## Query origins
 
@@ -91,4 +90,4 @@ in double-precision.
 ## Recordings and snapshots
 
 Recordings and snapshots store world positions at the build precision. So precision type differences
-make recordings and snapshots incompatible. This is likely not a significant limitation in practice.
+make recordings and snapshots incompatible.

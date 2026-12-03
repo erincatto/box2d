@@ -1,4 +1,4 @@
-# Foundations
+# Foundations {#foundation}
 
 Box2D provides base functionality for hooks and vector math. The C interface allows most of the
 runtime data and types to be defined internally in the `src` folder.
@@ -55,13 +55,13 @@ The version is also available at compile time from these macros:
 #define B2_VERSION_MAJOR 3
 
 // API changes and features.
-#define B2_VERSION_MINOR 2
+#define B2_VERSION_MINOR 3
 
 // Bug fixes. No API changes.
 #define B2_VERSION_REVISION 0
 ```
 
-## Compile time configuration
+## Configuration
 
 Box2D can be configured in CMake and all the settings are shown using cmake-gui. If you vendor Box2D
 you can edit `box2d/config.h` to define compile time options. For example, you can enable double
@@ -186,7 +186,9 @@ lists it in `b2TaskBatch::joinTasks` and it must be complete before the continue
 batch. If you ignore the flag and run it with the rest of its batch, the step is still correct, it
 just loses the overlap.
 
-### Threading considerations
+@anchor threading
+
+### Thread safety
 
 The multithreading design for Box2D is focused on [data
 parallelism](https://en.wikipedia.org/wiki/Data_parallelism). The idea is to use multiple cores to
@@ -205,16 +207,14 @@ data from a Box2D world while it is simulating. Box2D may move data structures t
 performance. So it is very likely that you will read garbage data.
 
 > [!warning]
-> Do not perform read or write operations on a Box2D world during `b2World_Step()`
-
-> [!warning]
-> Do not write to the Box2D world from multiple threads
+> Do not perform read or write operations on a Box2D world during `b2World_Step()`.
+> Do not write to the Box2D world from multiple threads.
 
 It *is safe* to do ray-casts, shape-casts, and overlap tests from multiple threads outside of
 `b2World_Step()`. Generally, any read-only operation is safe to do multithreaded outside of
 `b2World_Step()`. This can be very useful if you have multithreaded game logic.
 
-## Multithreading multiple worlds
+### Multiple worlds
 
 Some applications may wish to create multiple Box2D worlds and simulate them on different threads.
 This works fine because Box2D has very limited use of globals.

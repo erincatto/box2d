@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="580" height="260" viewBox="0 0 580 260">
+  <defs>
+    <marker id="red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M 0,0 L 10,5 L 0,10 Z" fill="#e06c6c"/>
+    </marker>
+    <marker id="gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0,0 L 10,5 L 0,10 Z" fill="#555555"/>
+    </marker>
+  </defs>
+  <rect x="20" y="238" width="540" height="12" fill="#e0e0e0" stroke="#000000" stroke-width="1.2"/>
+  <path d="M 40.0,230.0 Q 282.0,-157.2 524.0,230.0" fill="none" stroke="#000000" stroke-width="1.5"/>
+  <path d="M 40.0,230.0 L 67.5,191.0 L 95.0,157.0 L 122.5,128.0 L 150.0,104.0 L 177.5,85.0 L 205.0,71.0 L 232.5,62.0 L 260.0,58.0 L 287.5,59.0 L 315.0,65.0 L 342.5,76.0 L 370.0,92.0 L 397.5,113.0 L 425.0,139.0 L 452.5,170.0 L 480.0,206.0 L 496.1,230.0" fill="none" stroke="#e06c6c" stroke-width="1"/>
+  <circle cx="40.0" cy="230.0" r="3.5" fill="#a8322a"/>
+  <circle cx="67.5" cy="191.0" r="3.5" fill="#a8322a"/>
+  <circle cx="95.0" cy="157.0" r="3.5" fill="#a8322a"/>
+  <circle cx="122.5" cy="128.0" r="3.5" fill="#a8322a"/>
+  <circle cx="150.0" cy="104.0" r="3.5" fill="#a8322a"/>
+  <circle cx="177.5" cy="85.0" r="3.5" fill="#a8322a"/>
+  <circle cx="205.0" cy="71.0" r="3.5" fill="#a8322a"/>
+  <circle cx="232.5" cy="62.0" r="3.5" fill="#a8322a"/>
+  <circle cx="260.0" cy="58.0" r="3.5" fill="#a8322a"/>
+  <circle cx="287.5" cy="59.0" r="3.5" fill="#a8322a"/>
+  <circle cx="315.0" cy="65.0" r="3.5" fill="#a8322a"/>
+  <circle cx="342.5" cy="76.0" r="3.5" fill="#a8322a"/>
+  <circle cx="370.0" cy="92.0" r="3.5" fill="#a8322a"/>
+  <circle cx="397.5" cy="113.0" r="3.5" fill="#a8322a"/>
+  <circle cx="425.0" cy="139.0" r="3.5" fill="#a8322a"/>
+  <circle cx="452.5" cy="170.0" r="3.5" fill="#a8322a"/>
+  <circle cx="480.0" cy="206.0" r="3.5" fill="#a8322a"/>
+  <text x="330" y="30" font-family="'Hack Nerd Font', 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="start" fill="#000000">exact</text>
+  <text x="282" y="90" font-family="'Hack Nerd Font', 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="middle" fill="#a8322a">simulated</text>
+</svg>

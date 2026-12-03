@@ -5,7 +5,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Bug reports must come from practical use.
+        Bug reports should come from practical use.
 
         An LLM may help you write the report. Please include context describing the scenario that triggered the bug.
 

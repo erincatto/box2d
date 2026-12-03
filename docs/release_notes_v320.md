@@ -1,4 +1,4 @@
-# v3.2 Release Notes
+# v3.2 Release Notes {#release-notes-v320}
 
 ## API changes
 

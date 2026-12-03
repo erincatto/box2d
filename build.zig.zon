@@ -1,6 +1,6 @@
 .{
     .name = .box2d,
-    .version = "3.2.0",
+    .version = "3.3.0",
     .dependencies = .{
         .translate_c = .{
             .url = "git+https://codeberg.org/ziglang/translate-c?ref=zig-0.17.x#cfac21f3199b2b02ce3fd7db652aa456421fe4ab",

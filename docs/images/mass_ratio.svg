@@ -1,0 +1,210 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="600"
+   height="290"
+   viewBox="0 0 600 290"
+   version="1.1"
+   id="svg24"
+   sodipodi:docname="mass_ratio.svg"
+   inkscape:version="1.4.3 (0d15f75, 2025-12-25)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs24" />
+  <sodipodi:namedview
+     id="namedview24"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="4.3451712"
+     inkscape:cx="387.55665"
+     inkscape:cy="125.31152"
+     inkscape:window-width="3840"
+     inkscape:window-height="2131"
+     inkscape:window-x="-9"
+     inkscape:window-y="-9"
+     inkscape:window-maximized="1"
+     inkscape:current-layer="svg24" />
+  <rect
+     x="60"
+     y="10"
+     width="80"
+     height="14"
+     fill="#e0e0e0"
+     id="rect1"
+     style="stroke:#000000;stroke-width:1.2;stroke-linejoin:round" />
+  <rect
+     x="94"
+     y="28"
+     width="12"
+     height="30"
+     rx="6"
+     fill="#d7e3f4"
+     id="rect2"
+     style="stroke:#000000;stroke-width:1.2;stroke-linejoin:round" />
+  <rect
+     x="94"
+     y="66"
+     width="12"
+     height="30"
+     rx="6"
+     fill="#d7e3f4"
+     id="rect3"
+     style="stroke:#000000;stroke-width:1.2;stroke-linejoin:round" />
+  <rect
+     x="94"
+     y="104"
+     width="12"
+     height="30"
+     rx="6"
+     fill="#d7e3f4"
+     id="rect4"
+     style="stroke:#000000;stroke-width:1.2;stroke-linejoin:round" />
+  <rect
+     x="94"
+     y="142"
+     width="12"
+     height="30"
+     rx="6"
+     fill="#d7e3f4"
+     id="rect5"
+     style="stroke:#000000;stroke-width:1.2;stroke-linejoin:round" />
+  <rect
+     x="55"
+     y="180"
+     width="90"
+     height="70"
+     fill="#8da9cf"
+     id="rect6"
+     style="stroke:#000000;stroke-width:1.2;stroke-linejoin:round" />
+  <rect
+     x="210"
+     y="236"
+     width="180"
+     height="14"
+     fill="#e0e0e0"
+     id="rect7"
+     style="stroke:#000000;stroke-width:1.2;stroke-linejoin:round" />
+  <rect
+     x="289.27628"
+     y="214.50323"
+     width="21.44746"
+     height="21.44746"
+     fill="#d7e3f4"
+     id="rect8"
+     style="stroke:#000000;stroke-width:1.2;stroke-linejoin:round" />
+  <rect
+     x="255"
+     y="124.2262"
+     width="90"
+     height="90"
+     fill="#8da9cf"
+     id="rect9"
+     style="stroke:#000000;stroke-width:1.2;stroke-linejoin:round" />
+  <rect
+     x="410"
+     y="236"
+     width="180"
+     height="14"
+     fill="#e0e0e0"
+     id="rect10"
+     style="stroke:#000000;stroke-width:1.2;stroke-linejoin:round" />
+  <rect
+     x="455"
+     y="146"
+     width="90"
+     height="90"
+     fill="#8da9cf"
+     id="rect11"
+     style="stroke:#000000;stroke-width:1.2;stroke-linejoin:round" />
+  <circle
+     cx="100"
+     cy="24"
+     r="2.5"
+     id="circle12"
+     style="fill:#a8322a" />
+  <circle
+     cx="100"
+     cy="62"
+     r="2.5"
+     id="circle13"
+     style="fill:#a8322a" />
+  <circle
+     cx="100"
+     cy="100"
+     r="2.5"
+     id="circle14"
+     style="fill:#a8322a" />
+  <circle
+     cx="100"
+     cy="138"
+     r="2.5"
+     id="circle15"
+     style="fill:#a8322a" />
+  <circle
+     cx="100"
+     cy="176"
+     r="2.5"
+     id="circle16"
+     style="fill:#a8322a" />
+  <text
+     x="100"
+     y="220"
+     id="text16"
+     style="font-size:14px;font-family:'Hack Nerd Font', 'DejaVu Sans Mono', monospace;text-anchor:middle;fill:#000000">10</text>
+  <text
+     x="122"
+     y="52"
+     text-anchor="start"
+     id="text17"
+     style="font-size:14px;font-family:'Hack Nerd Font', 'DejaVu Sans Mono', monospace;fill:#000000">1</text>
+  <text
+     x="300"
+     y="174.2262"
+     id="text18"
+     style="font-size:14px;font-family:'Hack Nerd Font', 'DejaVu Sans Mono', monospace;text-anchor:middle;fill:#000000">10</text>
+  <text
+     x="300"
+     y="230.22697"
+     id="text19"
+     style="font-size:14px;font-family:'Hack Nerd Font', 'DejaVu Sans Mono', monospace;text-anchor:middle;fill:#000000">1</text>
+  <text
+     x="500"
+     y="196"
+     id="text20"
+     style="font-size:14px;font-family:'Hack Nerd Font', 'DejaVu Sans Mono', monospace;text-anchor:middle;fill:#000000">10</text>
+  <text
+     x="100"
+     y="280"
+     id="text22"
+     style="font-size:14px;font-family:'Hack Nerd Font', 'DejaVu Sans Mono', monospace;text-anchor:middle;fill:#000000">bad</text>
+  <text
+     x="300"
+     y="280"
+     id="text23"
+     style="font-size:14px;font-family:'Hack Nerd Font', 'DejaVu Sans Mono', monospace;text-anchor:middle;fill:#000000">bad</text>
+  <text
+     x="500"
+     y="280"
+     id="text24"
+     style="font-size:14px;font-family:'Hack Nerd Font', 'DejaVu Sans Mono', monospace;text-anchor:middle;fill:#000000">fine</text>
+  <rect
+     x="489.62833"
+     y="124.60612"
+     width="21.44746"
+     height="21.44746"
+     fill="#d7e3f4"
+     id="rect8-9"
+     style="stroke:#000000;stroke-width:1.2;stroke-linejoin:round" />
+  <text
+     x="500.35205"
+     y="140.32986"
+     id="text19-4"
+     style="font-size:14px;font-family:'Hack Nerd Font', 'DejaVu Sans Mono', monospace;text-anchor:middle;fill:#000000">1</text>
+</svg>

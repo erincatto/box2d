@@ -1,7 +1,7 @@
 ﻿cmake_minimum_required(VERSION 3.22)
 
 project(box2d
-	VERSION 3.2.0
+	VERSION 3.3.0
 	DESCRIPTION "A 2D physics engine for games"
 	HOMEPAGE_URL "https://box2d.org"
 	LANGUAGES C CXX

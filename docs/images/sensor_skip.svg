@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="580" height="215" viewBox="0 0 580 215">
+  <defs>
+    <marker id="red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+      <path d="M 0,0 L 10,5 L 0,10 Z" fill="#e06c6c"/>
+    </marker>
+    <marker id="gray" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M 0,0 L 10,5 L 0,10 Z" fill="#555555"/>
+    </marker>
+  </defs>
+  <rect x="30" y="60" width="50" height="70" fill="#dff5c8" stroke="#4f8a2a" stroke-width="1.2" stroke-dasharray="4 3" fill-opacity="0.3"/>
+  <rect x="210" y="60" width="50" height="70" fill="#dff5c8" stroke="#4f8a2a" stroke-width="1.2" stroke-dasharray="4 3" fill-opacity="0.8"/>
+  <circle cx="145" cy="95" r="12" fill="#d7e3f4" stroke="#000000" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M 55,45 L 235,45" fill="none" stroke="#555555" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#gray)"/>
+  <text x="55" y="152" font-family="'Hack Nerd Font', 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="middle" fill="#000000">t = 0</text>
+  <text x="235" y="152" font-family="'Hack Nerd Font', 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="middle" fill="#000000">t = 1</text>
+  <text x="145" y="200" font-family="'Hack Nerd Font', 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="middle" fill="#000000">fast sensor</text>
+  <rect x="438" y="50" width="6" height="90" fill="#dff5c8" stroke="#4f8a2a" stroke-width="1.2" stroke-dasharray="4 3" fill-opacity="0.8"/>
+  <circle cx="400" cy="95" r="16" fill="#d7e3f4" fill-opacity="0.35" stroke="#555555" stroke-width="1.2" stroke-dasharray="4 3" stroke-linejoin="round"/>
+  <circle cx="482" cy="95" r="16" fill="#d7e3f4" stroke="#000000" stroke-width="1.2" stroke-linejoin="round"/>
+  <path d="M 400,35 L 482,35" fill="none" stroke="#555555" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#gray)"/>
+  <text x="400" y="152" font-family="'Hack Nerd Font', 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="middle" fill="#000000">t = 0</text>
+  <text x="482" y="152" font-family="'Hack Nerd Font', 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="middle" fill="#000000">t = 1</text>
+  <text x="441" y="200" font-family="'Hack Nerd Font', 'DejaVu Sans Mono', monospace" font-size="14" text-anchor="middle" fill="#000000">thin sensor</text>
+</svg>
