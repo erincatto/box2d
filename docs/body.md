@@ -424,6 +424,16 @@ consistent. For example, if you want to store an entity pointer on one body, you
 entity pointer on all bodies. Don't store a `GameEntity` pointer on one body, and a `ParticleSystem`
 pointer on another body. Casting a `GameEntity` to a `ParticleSystem` pointer may lead to a crash.
 
+Box2D never frees user data. Destroying a body, or the world, does not delete what user data points to. So don't allocate user data just for the body:
+
+```c
+// Leaks when the body is destroyed.
+bodyDef.userData = new MyBodyData;
+```
+
+Point user data at an object your game already owns and destroys, such as the entity. Or store an
+integer id with a cast, which needs no lifetime management.
+
 ## Forces and impulses
 
 You can apply forces, torques, and impulses to a body. When you apply a force or an impulse, you can

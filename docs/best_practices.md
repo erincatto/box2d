@@ -296,6 +296,12 @@ contacts. See [Events](@ref events).
 For effects such as impact sounds, use `b2ManifoldPoint::totalNormalImpulse`. The other impulses in
 the manifold are solver state from the last sub-step, not totals for the step.
 
+To sync game object transforms with bodies after a step, use body move events instead of looping over every body. The events only list bodies that moved, so sleeping bodies cost nothing. See [Body events](@ref body-events).
+
+Box2D has no function to iterate all bodies in a world. If you need that, keep your own list of
+body ids in your game. You can get the shapes and joints of a body with `b2Body_GetShapes()` and
+`b2Body_GetJoints()`.
+
 ## Callbacks and user data {#callbacks-practice}
 
 Don't create, destroy, or modify bodies, shapes, or joints inside a callback. This applies to the

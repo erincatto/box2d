@@ -42,10 +42,16 @@ between two dynamic bodies because it is too expensive to do for every pair. A s
 body can pass through another dynamic body in a single step.
 
 Mark the fast bodies that matter as bullets. Bullets use continuous collision against all body
-types, but _not against other bullets_. Use bullets sparingly. For gunfire and other projectiles that
-only need a hit result, a ray cast or shape cast is cheaper and more reliable. You can simulate a
-traveling bullet with multiple ray casts following a parabola with a straight segment for each time
-step in your game code.
+types, but _not against other bullets_. Use bullets sparingly.
+
+Bullets are not a general fix for tunneling. They cost a time of impact computation against every
+nearby body, so many bullets make the step slow. A bullet only stops at its first impact and loses
+the rest of its motion for that step, so it can look like it hits an invisible wall. Two bullets can
+still pass through each other. Before reaching for bullets, try making the thin shapes thicker,
+lowering `b2WorldDef::maximumLinearSpeed`, or using a smaller time step. For gunfire and other
+projectiles that only need a hit result, a ray cast or shape cast is cheaper and more reliable. You
+can simulate a traveling bullet with multiple ray casts following a parabola with a straight segment
+for each time step in your game code.
 
 See also: [Bullets](@ref bullets).
 
@@ -124,6 +130,20 @@ bounce at all. This prevents jitter in resting contact.
 
 More restitution iterations, set with `b2WorldDef::restitutionIterations`, can improve accuracy.
 Note that the default restitution is zero, so set it on the shape material if you want a bounce.
+
+Restitution is applied in a separate pass after the main solver. This pass has some limits:
+
+- Contacts without restitution are skipped. When a bouncy box lands on a box with zero
+  restitution resting on the ground, the contact between the bottom box and the ground is not part
+  of the pass. The bounce pushes the bottom box down instead of reflecting off the ground, so the
+  top box bounces less. Giving the bottom box restitution brings that contact into the pass.
+  `b2WorldDef::enableRestitutionPropagation` includes every contact in the pass whatever its
+  restitution. It is experimental and expensive.
+- Joints are not part of the pass. A bounce can pull against a joint and the joint removes
+  part of it on the next step. A body attached to a joint bounces less than a free body.
+- Bounces lose energy in most cases. Box2D never adds energy with restitution, so a restitution of
+  one does not give a perfectly elastic bounce in a pile or a chain of bodies. Expect bounces to
+  fade.
 
 See also: [Restitution](@ref restitution).
 
