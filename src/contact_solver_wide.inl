@@ -1234,9 +1234,7 @@ B2_FORCE_INLINE void b2ScatterBodies( b2BodyState* B2_RESTRICT states, int* B2_R
 #define b2GatherVelocities b2GatherBodies
 #endif
 
-// Prefetch the body states of a wide constraint. The indices are base 1. Index zero (null) prefetches
-// the slot before the array, which is harmless because prefetches do not fault. Integer math avoids
-// forming an out of bounds pointer.
+// Prefetch the body states of a wide constraint. The indices are base 1.
 static inline void b2PrefetchBodies( const b2BodyState* states, const int* indices )
 {
 	uintptr_t base = (uintptr_t)states - sizeof( b2BodyState );
@@ -1681,7 +1679,6 @@ void B2_WIDE( b2WarmStartContacts_Wide )( b2SolverBlock block, b2StepContext* co
 	{
 		b2ContactConstraintWide* c = constraints + i;
 
-		// Warm starting does little math per body, so hide the latency of the next gather.
 		if ( i + 1 < block.startIndex + block.count )
 		{
 			b2PrefetchBodies( states, c[1].indexA );
