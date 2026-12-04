@@ -4,13 +4,12 @@
 #include "sensor.h"
 
 #include "body.h"
-#include "contact.h"
-#include "platform.h"
-#include "parallel_for.h"
 #include "physics_world.h"
+#include "platform.h"
 #include "qsort.h"
 #include "shape.h"
 #include "solver_set.h"
+#include "task.h"
 
 #include "box2d/collision.h"
 
@@ -175,9 +174,12 @@ static void b2SensorTask( int startIndex, int endIndex, int threadIndex, void* c
 		b2AABB queryBounds = sensorShape->aabb;
 
 		// Query all trees
-		b2DynamicTree_OverlapAABB( trees + 0, queryBounds, sensorShape->filter.maskBits, b2SensorQueryCallback, &queryContext );
-		b2DynamicTree_OverlapAABB( trees + 1, queryBounds, sensorShape->filter.maskBits, b2SensorQueryCallback, &queryContext );
-		b2DynamicTree_OverlapAABB( trees + 2, queryBounds, sensorShape->filter.maskBits, b2SensorQueryCallback, &queryContext );
+		b2DynamicTree_OverlapAABB( trees + 0, queryBounds, sensorShape->filter.maskBits, b2SensorQueryCallback,
+								   &queryContext );
+		b2DynamicTree_OverlapAABB( trees + 1, queryBounds, sensorShape->filter.maskBits, b2SensorQueryCallback,
+								   &queryContext );
+		b2DynamicTree_OverlapAABB( trees + 2, queryBounds, sensorShape->filter.maskBits, b2SensorQueryCallback,
+								   &queryContext );
 
 		// Sort the overlaps to enable finding begin and end events.
 		{

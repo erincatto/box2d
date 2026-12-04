@@ -13,11 +13,11 @@
 #include "contact.h"
 #include "core.h"
 #include "dynamic_tree.h"
-#include "parallel_for.h"
 #include "physics_world.h"
 #include "platform.h"
 #include "shape.h"
 #include "simd.h"
+#include "task.h"
 
 #include <stdbool.h>
 #include <string.h>
@@ -53,8 +53,8 @@ void b2DestroyBroadPhase( b2BroadPhase* bp )
 	memset( bp, 0, sizeof( b2BroadPhase ) );
 }
 
-int b2BroadPhase_CreateProxy( b2BroadPhase* bp, b2BodyType proxyType, b2AABB aabb, uint64_t categoryBits, int shapeIndex,
-							  bool forcePairCreation )
+int b2BroadPhase_CreateProxy( b2BroadPhase* bp, b2BodyType proxyType, b2AABB aabb, uint64_t categoryBits,
+							  int shapeIndex, bool forcePairCreation )
 {
 	B2_ASSERT( 0 <= proxyType && proxyType < b2_bodyTypeCount );
 
@@ -269,7 +269,8 @@ B2_FORCE_INLINE bool b2TestPair( const b2TreeNode* a, const b2TreeNode* b )
 	return b2AABB_Overlaps( a->aabb, b->aabb );
 }
 
-static void b2CollideProxyAndSubtree( const b2TreeNode* proxy, const b2TreeNode* nodes, int pair, b2PairContext* context )
+static void b2CollideProxyAndSubtree( const b2TreeNode* proxy, const b2TreeNode* nodes, int pair,
+									  b2PairContext* context )
 {
 	uint32_t proxyMark = proxy->flagIndex & B2_MOVED_NODE;
 	b2AABBV boxv = b2LoadAABBV( &proxy->aabb );
@@ -317,7 +318,8 @@ static void b2CollideProxyAndSubtree( const b2TreeNode* proxy, const b2TreeNode*
 }
 
 B2_FORCE_INLINE void b2ExpandPair( const b2TreeNode* arrayA, const b2TreeNode* arrayB, const b2TreeNode* nodeA,
-								   const b2TreeNode* nodeB, b2IndexPair* stack, int* stackCount, b2PairContext* context )
+								   const b2TreeNode* nodeB, b2IndexPair* stack, int* stackCount,
+								   b2PairContext* context )
 {
 	bool leafA = b2IsLeaf( nodeA );
 	bool leafB = b2IsLeaf( nodeB );
@@ -634,7 +636,8 @@ bool b2BeginPairs( b2World* world )
 void b2StageSelfPairs( b2World* world )
 {
 	// Collide the dynamic body tree against itself.
-	b2StageParallelFor( world, b2_taskPairs, &b2SelfPairsTask, world->broadPhase.crossContext->dynamicMoveCount, 64, world );
+	b2StageParallelFor( world, b2_taskPairs, &b2SelfPairsTask, world->broadPhase.crossContext->dynamicMoveCount, 64,
+						world );
 }
 
 void b2EndPairs( b2World* world )

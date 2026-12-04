@@ -18,7 +18,6 @@
 #include "dynamic_tree.h"
 #include "island.h"
 #include "joint.h"
-#include "parallel_for.h"
 #include "platform.h"
 #include "recording.h"
 #include "scheduler.h"
@@ -27,6 +26,7 @@
 #include "simd.h"
 #include "solver.h"
 #include "solver_set.h"
+#include "task.h"
 
 #include "box2d/box2d.h"
 #include "box2d/constants.h"

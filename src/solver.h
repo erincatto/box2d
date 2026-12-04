@@ -49,7 +49,7 @@
 #pragma once
 
 #include "core.h"
-#include "parallel_for.h"
+#include "task.h"
 
 #include "box2d/constants.h"
 #include "box2d/math_functions.h"
