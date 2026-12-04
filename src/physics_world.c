@@ -18,7 +18,6 @@
 #include "dynamic_tree.h"
 #include "island.h"
 #include "joint.h"
-#include "parallel_for.h"
 #include "platform.h"
 #include "recording.h"
 #include "scheduler.h"
@@ -27,6 +26,7 @@
 #include "simd.h"
 #include "solver.h"
 #include "solver_set.h"
+#include "task.h"
 
 #include "box2d/box2d.h"
 #include "box2d/constants.h"
@@ -528,11 +528,14 @@ static void b2CollideTask( int startIndex, int endIndex, int workerIndex, void* 
 
 			bool wasTouching = ( contactSim->simFlags & b2_simTouchingFlag );
 
-			// Update contact respecting shape/body order (A,B)
+			// Use these encoded body sim indices to avoid cache misses.
 			int encodedA = contactSim->encodedBodySimA;
 			int encodedB = contactSim->encodedBodySimB;
+
+			// These only load the body id from the shape if the body is sleeping.
 			b2BodySim* bodySimA = b2ResolveContactBodySim( world, awakeSims, staticSims, encodedA, shapeA->bodyId );
 			b2BodySim* bodySimB = b2ResolveContactBodySim( world, awakeSims, staticSims, encodedB, shapeB->bodyId );
+
 			b2WorldTransform transformA = bodySimA->transform;
 			b2WorldTransform transformB = bodySimB->transform;
 
@@ -557,8 +560,9 @@ static void b2CollideTask( int startIndex, int endIndex, int workerIndex, void* 
 			// as PhysX. However, this allows larger relative motion and has fewer tuning parameters
 			// (just one).
 
-			// It is risky to recycle non-touching chain segment contact.
-			bool chainSegment = shapeA->type == b2_chainSegmentShape || shapeB->type == b2_chainSegmentShape;
+			// It is risky to recycle non-touching chain segment contact. Use a cached flag to avoid
+			// touching the shape data.
+			bool chainSegment = ( contactSim->simFlags & b2_simChainSegment ) != 0;
 
 			if ( ( hadTimeOfImpact == false || wasTouching ) && ( chainSegment == false || wasTouching ) &&
 				 recycleDistance > 0.0f && ( contactSim->simFlags & b2_simRelativeTransformValid ) &&

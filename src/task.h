@@ -7,8 +7,6 @@
 
 #include "box2d/types.h"
 
-// todo rename files to task.c and task.h
-
 typedef struct b2StepContext b2StepContext;
 typedef struct b2World b2World;
 typedef void b2TaskCallbackFcn( void* taskContext );

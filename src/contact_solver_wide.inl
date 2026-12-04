@@ -799,28 +799,26 @@ B2_FORCE_INLINE b2BodyStateW b2GatherBodies( const b2BodyState* B2_RESTRICT stat
 	return simdBody;
 }
 
-// This writes everything back to the solver bodies but only the velocities change
+// This writes back only the velocities (and the unchanged flags). The contact solver does not modify dp and dq,
+// so only the low 16 bytes of each b2BodyState are stored.
 B2_FORCE_INLINE void b2ScatterBodies( b2BodyState* B2_RESTRICT states, int* B2_RESTRICT indices,
 									  const b2BodyStateW* B2_RESTRICT simdBody )
 {
 	_Static_assert( sizeof( b2BodyState ) == 32, "b2BodyState not 32 bytes" );
+	_Static_assert( offsetof( b2BodyState, flags ) == 12, "b2BodyState layout" );
 	B2_ASSERT( ( (uintptr_t)states & 0x1F ) == 0 );
+
+	// 4x4 transpose within each 128-bit lane
 	b2FloatW t0 = _mm256_unpacklo_ps( simdBody->v.X, simdBody->v.Y );
 	b2FloatW t1 = _mm256_unpackhi_ps( simdBody->v.X, simdBody->v.Y );
 	b2FloatW t2 = _mm256_unpacklo_ps( simdBody->w, simdBody->flags );
 	b2FloatW t3 = _mm256_unpackhi_ps( simdBody->w, simdBody->flags );
-	b2FloatW t4 = _mm256_unpacklo_ps( simdBody->dp.X, simdBody->dp.Y );
-	b2FloatW t5 = _mm256_unpackhi_ps( simdBody->dp.X, simdBody->dp.Y );
-	b2FloatW t6 = _mm256_unpacklo_ps( simdBody->dq.C, simdBody->dq.S );
-	b2FloatW t7 = _mm256_unpackhi_ps( simdBody->dq.C, simdBody->dq.S );
-	b2FloatW tt0 = _mm256_shuffle_ps( t0, t2, _MM_SHUFFLE( 1, 0, 1, 0 ) );
-	b2FloatW tt1 = _mm256_shuffle_ps( t0, t2, _MM_SHUFFLE( 3, 2, 3, 2 ) );
-	b2FloatW tt2 = _mm256_shuffle_ps( t1, t3, _MM_SHUFFLE( 1, 0, 1, 0 ) );
-	b2FloatW tt3 = _mm256_shuffle_ps( t1, t3, _MM_SHUFFLE( 3, 2, 3, 2 ) );
-	b2FloatW tt4 = _mm256_shuffle_ps( t4, t6, _MM_SHUFFLE( 1, 0, 1, 0 ) );
-	b2FloatW tt5 = _mm256_shuffle_ps( t4, t6, _MM_SHUFFLE( 3, 2, 3, 2 ) );
-	b2FloatW tt6 = _mm256_shuffle_ps( t5, t7, _MM_SHUFFLE( 1, 0, 1, 0 ) );
-	b2FloatW tt7 = _mm256_shuffle_ps( t5, t7, _MM_SHUFFLE( 3, 2, 3, 2 ) );
+
+	// [body0 | body4], [body1 | body5], [body2 | body6], [body3 | body7]
+	b2FloatW b04 = _mm256_shuffle_ps( t0, t2, _MM_SHUFFLE( 1, 0, 1, 0 ) );
+	b2FloatW b15 = _mm256_shuffle_ps( t0, t2, _MM_SHUFFLE( 3, 2, 3, 2 ) );
+	b2FloatW b26 = _mm256_shuffle_ps( t1, t3, _MM_SHUFFLE( 1, 0, 1, 0 ) );
+	b2FloatW b37 = _mm256_shuffle_ps( t1, t3, _MM_SHUFFLE( 3, 2, 3, 2 ) );
 
 	_Static_assert( b2_dynamicFlag == ( 1 << 9 ), "dynamic flag must be bit 9" );
 	int dynamicMask =
@@ -830,54 +828,93 @@ B2_FORCE_INLINE void b2ScatterBodies( b2BodyState* B2_RESTRICT states, int* B2_R
 	// associated cache flushing.
 
 	// zero means null
-	int i1 = indices[0] - 1;
-	int i2 = indices[1] - 1;
-	int i3 = indices[2] - 1;
-	int i4 = indices[3] - 1;
-	int i5 = indices[4] - 1;
-	int i6 = indices[5] - 1;
-	int i7 = indices[6] - 1;
-	int i8 = indices[7] - 1;
-
 	if ( dynamicMask & 1 )
 	{
-		_mm256_store_ps( (float*)( states + i1 ), _mm256_permute2f128_ps( tt0, tt4, 0x20 ) );
+		_mm_store_ps( (float*)( states + indices[0] - 1 ), _mm256_castps256_ps128( b04 ) );
 	}
-	
+
 	if ( dynamicMask & 2 )
 	{
-		_mm256_store_ps( (float*)( states + i2 ), _mm256_permute2f128_ps( tt1, tt5, 0x20 ) );
+		_mm_store_ps( (float*)( states + indices[1] - 1 ), _mm256_castps256_ps128( b15 ) );
 	}
 
 	if ( dynamicMask & 4 )
 	{
-		_mm256_store_ps( (float*)( states + i3 ), _mm256_permute2f128_ps( tt2, tt6, 0x20 ) );
+		_mm_store_ps( (float*)( states + indices[2] - 1 ), _mm256_castps256_ps128( b26 ) );
 	}
 
 	if ( dynamicMask & 8 )
 	{
-		_mm256_store_ps( (float*)( states + i4 ), _mm256_permute2f128_ps( tt3, tt7, 0x20 ) );
+		_mm_store_ps( (float*)( states + indices[3] - 1 ), _mm256_castps256_ps128( b37 ) );
 	}
 
 	if ( dynamicMask & 16 )
 	{
-		_mm256_store_ps( (float*)( states + i5 ), _mm256_permute2f128_ps( tt0, tt4, 0x31 ) );
+		_mm_store_ps( (float*)( states + indices[4] - 1 ), _mm256_extractf128_ps( b04, 1 ) );
 	}
 
 	if ( dynamicMask & 32 )
 	{
-		_mm256_store_ps( (float*)( states + i6 ), _mm256_permute2f128_ps( tt1, tt5, 0x31 ) );
+		_mm_store_ps( (float*)( states + indices[5] - 1 ), _mm256_extractf128_ps( b15, 1 ) );
 	}
 
 	if ( dynamicMask & 64 )
 	{
-		_mm256_store_ps( (float*)( states + i7 ), _mm256_permute2f128_ps( tt2, tt6, 0x31 ) );
+		_mm_store_ps( (float*)( states + indices[6] - 1 ), _mm256_extractf128_ps( b26, 1 ) );
 	}
 
 	if ( dynamicMask & 128 )
 	{
-		_mm256_store_ps( (float*)( states + i8 ), _mm256_permute2f128_ps( tt3, tt7, 0x31 ) );
+		_mm_store_ps( (float*)( states + indices[7] - 1 ), _mm256_extractf128_ps( b37, 1 ) );
 	}
+}
+
+// Gather only the velocities and flags (low 16 bytes of b2BodyState). Used where dp and dq are not needed.
+B2_FORCE_INLINE b2BodyStateW b2GatherVelocities( const b2BodyState* B2_RESTRICT states, int* B2_RESTRICT indices )
+{
+	B2_ASSERT( ( (uintptr_t)states & 0x1F ) == 0 );
+
+	// b2_identityBodyState velocity part: v = 0, w = 0, flags = 0
+	__m128 zero = _mm_setzero_ps();
+
+	// zero means null
+	int i0 = indices[0] - 1;
+	int i1 = indices[1] - 1;
+	int i2 = indices[2] - 1;
+	int i3 = indices[3] - 1;
+	int i4 = indices[4] - 1;
+	int i5 = indices[5] - 1;
+	int i6 = indices[6] - 1;
+	int i7 = indices[7] - 1;
+
+	__m128 a0 = i0 == B2_NULL_INDEX ? zero : _mm_load_ps( (float*)( states + i0 ) );
+	__m128 a1 = i1 == B2_NULL_INDEX ? zero : _mm_load_ps( (float*)( states + i1 ) );
+	__m128 a2 = i2 == B2_NULL_INDEX ? zero : _mm_load_ps( (float*)( states + i2 ) );
+	__m128 a3 = i3 == B2_NULL_INDEX ? zero : _mm_load_ps( (float*)( states + i3 ) );
+	__m128 a4 = i4 == B2_NULL_INDEX ? zero : _mm_load_ps( (float*)( states + i4 ) );
+	__m128 a5 = i5 == B2_NULL_INDEX ? zero : _mm_load_ps( (float*)( states + i5 ) );
+	__m128 a6 = i6 == B2_NULL_INDEX ? zero : _mm_load_ps( (float*)( states + i6 ) );
+	__m128 a7 = i7 == B2_NULL_INDEX ? zero : _mm_load_ps( (float*)( states + i7 ) );
+
+	b2FloatW b04 = _mm256_insertf128_ps( _mm256_castps128_ps256( a0 ), a4, 1 );
+	b2FloatW b15 = _mm256_insertf128_ps( _mm256_castps128_ps256( a1 ), a5, 1 );
+	b2FloatW b26 = _mm256_insertf128_ps( _mm256_castps128_ps256( a2 ), a6, 1 );
+	b2FloatW b37 = _mm256_insertf128_ps( _mm256_castps128_ps256( a3 ), a7, 1 );
+
+	// 4x4 transpose within each 128-bit lane
+	b2FloatW t0 = _mm256_unpacklo_ps( b04, b15 ); // vx0 vx1 vy0 vy1
+	b2FloatW t1 = _mm256_unpackhi_ps( b04, b15 ); // w0 w1 f0 f1
+	b2FloatW t2 = _mm256_unpacklo_ps( b26, b37 ); // vx2 vx3 vy2 vy3
+	b2FloatW t3 = _mm256_unpackhi_ps( b26, b37 ); // w2 w3 f2 f3
+
+	b2BodyStateW simdBody;
+	simdBody.v.X = _mm256_shuffle_ps( t0, t2, _MM_SHUFFLE( 1, 0, 1, 0 ) );
+	simdBody.v.Y = _mm256_shuffle_ps( t0, t2, _MM_SHUFFLE( 3, 2, 3, 2 ) );
+	simdBody.w = _mm256_shuffle_ps( t1, t3, _MM_SHUFFLE( 1, 0, 1, 0 ) );
+	simdBody.flags = _mm256_shuffle_ps( t1, t3, _MM_SHUFFLE( 3, 2, 3, 2 ) );
+	simdBody.dp = ( b2Vec2W ){ _mm256_setzero_ps(), _mm256_setzero_ps() };
+	simdBody.dq = ( b2RotW ){ _mm256_set1_ps( 1.0f ), _mm256_setzero_ps() };
+	return simdBody;
 }
 
 #elif defined( B2_SIMD_NEON )
@@ -1191,6 +1228,21 @@ B2_FORCE_INLINE void b2ScatterBodies( b2BodyState* B2_RESTRICT states, int* B2_R
 }
 
 #endif
+
+#if B2_SIMD_WIDTH != 8
+// Other SIMD widths gather the full body state
+#define b2GatherVelocities b2GatherBodies
+#endif
+
+// Prefetch the body states of a wide constraint. The indices are base 1.
+static inline void b2PrefetchBodies( const b2BodyState* states, const int* indices )
+{
+	uintptr_t base = (uintptr_t)states - sizeof( b2BodyState );
+	for ( int k = 0; k < B2_SIMD_WIDTH; ++k )
+	{
+		b2Prefetch( base + (uintptr_t)indices[k] * sizeof( b2BodyState ) );
+	}
+}
 
 static b2ContactSim b2_zeroContactSim = { 0 };
 
@@ -1626,8 +1678,16 @@ void B2_WIDE( b2WarmStartContacts_Wide )( b2SolverBlock block, b2StepContext* co
 	for ( int i = block.startIndex; i < block.startIndex + block.count; ++i )
 	{
 		b2ContactConstraintWide* c = constraints + i;
-		b2BodyStateW bA = b2GatherBodies( states, c->indexA );
-		b2BodyStateW bB = b2GatherBodies( states, c->indexB );
+
+		if ( i + 1 < block.startIndex + block.count )
+		{
+			b2PrefetchBodies( states, c[1].indexA );
+			b2PrefetchBodies( states, c[1].indexB );
+		}
+
+		// Warm starting only needs the velocities
+		b2BodyStateW bA = b2GatherVelocities( states, c->indexA );
+		b2BodyStateW bB = b2GatherVelocities( states, c->indexB );
 
 		b2FloatW tangentX = c->normal.Y;
 		b2FloatW tangentY = b2SubW( b2ZeroW(), c->normal.X );

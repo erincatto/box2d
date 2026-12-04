@@ -392,6 +392,11 @@ void b2CreateContact( b2World* world, b2Shape* shapeA, b2Shape* shapeB )
 	{
 		contactSim->simFlags |= b2_simEnablePreSolveEvents;
 	}
+
+	if ( shapeA->type == b2_chainSegmentShape || shapeB->type == b2_chainSegmentShape )
+	{
+		contactSim->simFlags |= b2_simChainSegment;
+	}
 }
 
 // A contact is destroyed when:

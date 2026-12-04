@@ -43,8 +43,6 @@ set(BOX2D_SOURCE_FILES
 	motor_joint.c
 	mover_joint.c
 	mover.c
-	parallel_for.c
-	parallel_for.h
 	physics_world.c
 	physics_world.h
 	platform.h
@@ -73,6 +71,8 @@ set(BOX2D_SOURCE_FILES
 	solver.h
 	table.c
 	table.h
+	task.c
+	task.h
 	timer.c
 	types.c
 	verstable.h
