@@ -145,7 +145,7 @@ fn compileBox2d(b: *Build, target: ResolvedTarget, optimize: OptimizeMode, optio
         "src/solver_set.c",
         "src/solver.c",
         "src/table.c",
-        "src/task.c",        
+        "src/task.c",
         "src/timer.c",
         "src/types.c",
         "src/weld_joint.c",
