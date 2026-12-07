@@ -232,6 +232,12 @@ void b2RecW_MASSDATA( b2RecBuffer* buf, b2MassData v )
 	b2RecW_F32( buf, v.rotationalInertia );
 }
 
+void b2RecW_PLANE( b2RecBuffer* buf, b2Plane v )
+{
+	b2RecW_VEC2( buf, v.normal );
+	b2RecW_F32( buf, v.offset );
+}
+
 void b2RecW_STR( b2RecBuffer* buf, const char* s )
 {
 	if ( s == NULL )

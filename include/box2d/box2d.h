@@ -907,6 +907,17 @@ B2_API b2Pos b2Shape_GetClosestPoint( b2ShapeId shapeId, b2Pos target );
 /// @param wake should this wake the body
 B2_API void b2Shape_ApplyWind( b2ShapeId shapeId, b2Vec2 wind, float drag, float lift, bool wake );
 
+/// Apply a buoyancy force to the body for this shape using the density of water.
+/// @param shapeId the shape id
+/// @param waterPlane the water surface plane where the normal points up out of the water.
+/// @param density the density of water, you can tweak this to make the shape porous.
+/// @param waterVelocity the water velocity used to simulate a current.
+/// @param linearDrag linear drag force coefficient, in units of 1/s.
+/// @param angularDrag angular drag torque coefficient, in units of 1/s.
+/// @param wake should this wake the body
+B2_API void b2Shape_ApplyBuoyancy( b2ShapeId shapeId, b2Plane waterPlane, float density, b2Vec2 waterVelocity,
+								   float linearDrag, float angularDrag, bool wake );
+
 /** @} */
 
 /**

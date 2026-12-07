@@ -41,6 +41,12 @@ b2Capacity GetSleepCapacity( void );
 void CreateSleep( b2WorldId worldId );
 float StepSleep( b2WorldId worldId, int stepCount );
 
+b2Capacity GetBuoyancyCapacity( void );
+void CreateBuoyancy( b2WorldId worldId );
+float StepBuoyancy( b2WorldId worldId, int stepCount );
+b2Plane GetBuoyancyWaterPlane( void );
+float GetBuoyancyHalfWidth( void );
+
 b2Capacity GetCompoundsCapacity( void );
 void CreateCompounds( b2WorldId worldId );
 

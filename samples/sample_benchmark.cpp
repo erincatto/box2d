@@ -906,6 +906,46 @@ public:
 
 static int benchmarkSleep = RegisterSampleWithCapacity( "Benchmark", "Sleep", BenchmarkSleep::Create, GetSleepCapacity );
 
+class BenchmarkBuoyancy : public Sample
+{
+public:
+	explicit BenchmarkBuoyancy( SampleContext* context )
+		: Sample( context )
+	{
+		if ( m_context->restart == false )
+		{
+			m_context->camera.center = { 0.0f, 30.0f };
+			m_context->camera.zoom = 60.0f;
+		}
+
+		CreateBuoyancy( m_worldId );
+	}
+
+	void Step() override
+	{
+		if ( m_context->pause == false || m_context->singleStep > 0 )
+		{
+			StepBuoyancy( m_worldId, m_stepCount );
+		}
+
+		Sample::Step();
+
+		b2Plane plane = GetBuoyancyWaterPlane();
+		float halfWidth = GetBuoyancyHalfWidth();
+		float leftHeight = ( plane.offset + plane.normal.x * halfWidth ) / plane.normal.y;
+		float rightHeight = ( plane.offset - plane.normal.x * halfWidth ) / plane.normal.y;
+		DrawLine( m_draw, { -halfWidth, leftHeight }, { halfWidth, rightHeight }, b2_colorAqua );
+	}
+
+	static Sample* Create( SampleContext* context )
+	{
+		return new BenchmarkBuoyancy( context );
+	}
+};
+
+static int benchmarkBuoyancy =
+	RegisterSampleWithCapacity( "Benchmark", "Buoyancy", BenchmarkBuoyancy::Create, GetBuoyancyCapacity );
+
 class BenchmarkJointGrid : public Sample
 {
 public:

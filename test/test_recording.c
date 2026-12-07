@@ -243,6 +243,7 @@ int RecordingTest( void )
 	b2Shape_EnableHitEvents( boxShapeId, true );
 	b2Shape_EnablePreSolveEvents( boxShapeId, true );
 	b2Shape_ApplyWind( capsuleShapeId, (b2Vec2){ 1.0f, 0.0f }, 0.1f, 0.0f, true );
+	b2Shape_ApplyBuoyancy( capsuleShapeId, (b2Plane){ { 0.0f, 1.0f }, 100.0f }, 2.0f, (b2Vec2){ 0.5f, 0.0f }, 1.0f, 0.5f, true );
 
 	// Change geometry in place
 	b2Circle newCircle = { { 0.0f, 0.0f }, 0.4f };

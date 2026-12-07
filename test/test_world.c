@@ -2126,6 +2126,155 @@ static int ShapeApplyWindWakeTest( void )
 	return 0;
 }
 
+// Half density bodies settle half submerged
+static int ShapeApplyBuoyancyTest( void )
+{
+	b2WorldDef worldDef = b2DefaultWorldDef();
+	b2WorldId worldId = b2CreateWorld( &worldDef );
+
+	b2BodyDef bodyDef = b2DefaultBodyDef();
+	bodyDef.type = b2_dynamicBody;
+	b2ShapeDef shapeDef = b2DefaultShapeDef();
+	shapeDef.density = 1.0f;
+
+	bodyDef.position = (b2Pos){ -4.0f, 2.0f };
+	b2BodyId circleBodyId = b2CreateBody( worldId, &bodyDef );
+	b2Circle circle = { { 0.0f, 0.0f }, 0.5f };
+	b2ShapeId circleShapeId = b2CreateCircleShape( circleBodyId, &shapeDef, &circle );
+
+	bodyDef.position = (b2Pos){ 0.0f, 2.0f };
+	b2BodyId boxBodyId = b2CreateBody( worldId, &bodyDef );
+	b2Polygon box = b2MakeBox( 1.0f, 0.5f );
+	b2ShapeId boxShapeId = b2CreatePolygonShape( boxBodyId, &shapeDef, &box );
+
+	bodyDef.position = (b2Pos){ 4.0f, 2.0f };
+	b2BodyId capsuleBodyId = b2CreateBody( worldId, &bodyDef );
+	b2Capsule capsule = { { -0.5f, 0.0f }, { 0.5f, 0.0f }, 0.25f };
+	b2ShapeId capsuleShapeId = b2CreateCapsuleShape( capsuleBodyId, &shapeDef, &capsule );
+
+	bodyDef.position = (b2Pos){ 8.0f, 2.0f };
+	b2BodyId roundedBodyId = b2CreateBody( worldId, &bodyDef );
+	b2Polygon roundedBox = b2MakeRoundedBox( 0.5f, 0.25f, 0.25f );
+	b2ShapeId roundedShapeId = b2CreatePolygonShape( roundedBodyId, &shapeDef, &roundedBox );
+
+	b2Plane waterPlane = { { 0.0f, 1.0f }, 0.0f };
+	b2ShapeId shapeIds[] = { circleShapeId, boxShapeId, capsuleShapeId, roundedShapeId };
+	b2BodyId bodyIds[] = { circleBodyId, boxBodyId, capsuleBodyId, roundedBodyId };
+
+	for ( int i = 0; i < 600; ++i )
+	{
+		for ( int j = 0; j < 4; ++j )
+		{
+			b2Shape_ApplyBuoyancy( shapeIds[j], waterPlane, 2.0f, b2Vec2_zero, 2.0f, 1.0f, true );
+		}
+
+		b2World_Step( worldId, 1.0f / 60.0f, 4 );
+	}
+
+	// Rounded polygon mass treats the corners as square, so that body is heavier than its true area
+	float trueArea = 1.0f * 0.5f + 2.0f * 0.25f * ( 1.0f + 0.5f ) + B2_PI * 0.25f * 0.25f;
+	float roundedDepth = ( b2Body_GetMass( roundedBodyId ) / 2.0f - 0.5f * trueArea ) / 1.5f;
+	float expectedHeights[] = { 0.0f, 0.0f, 0.0f, -roundedDepth };
+
+	for ( int j = 0; j < 4; ++j )
+	{
+		b2Pos p = b2Body_GetPosition( bodyIds[j] );
+		ENSURE_SMALL( (float)p.y - expectedHeights[j], 0.002f );
+		ENSURE_SMALL( b2Length( b2Body_GetLinearVelocity( bodyIds[j] ) ), 0.01f );
+	}
+
+	// Out of the water, a sleeping body stays asleep
+	b2Body_SetAwake( boxBodyId, false );
+	b2Plane lowPlane = { { 0.0f, 1.0f }, -10.0f };
+	b2Shape_ApplyBuoyancy( boxShapeId, lowPlane, 2.0f, b2Vec2_zero, 2.0f, 1.0f, true );
+	ENSURE( b2Body_IsAwake( boxBodyId ) == false );
+
+	b2Shape_ApplyBuoyancy( boxShapeId, waterPlane, 2.0f, b2Vec2_zero, 2.0f, 1.0f, false );
+	ENSURE( b2Body_IsAwake( boxBodyId ) == false );
+
+	b2Shape_ApplyBuoyancy( boxShapeId, waterPlane, 2.0f, b2Vec2_zero, 2.0f, 1.0f, true );
+	ENSURE( b2Body_IsAwake( boxBodyId ) );
+
+	b2DestroyWorld( worldId );
+	return 0;
+}
+
+// Buoyancy just past full submersion must match the clipped result just short of it
+static int ShapeBuoyancyContinuityTest( void )
+{
+	b2WorldDef worldDef = b2DefaultWorldDef();
+	b2WorldId worldId = b2CreateWorld( &worldDef );
+
+	b2Capsule capsule = { { -0.5f, 0.1f }, { 0.4f, -0.2f }, 0.3f };
+	b2Polygon roundedBox = b2MakeOffsetRoundedBox( 0.6f, 0.2f, (b2Vec2){ 0.1f, 0.2f }, b2MakeRot( 0.4f ), 0.15f );
+	b2Polygon box = b2MakeOffsetBox( 0.6f, 0.2f, (b2Vec2){ 0.1f, 0.2f }, b2MakeRot( 0.4f ) );
+
+	for ( int type = 0; type < 3; ++type )
+	{
+		float velocities[2];
+		float angularDeltas[2];
+		for ( int pass = 0; pass < 2; ++pass )
+		{
+			b2BodyDef bodyDef = b2DefaultBodyDef();
+			bodyDef.type = b2_dynamicBody;
+			bodyDef.gravityScale = 0.0f;
+			bodyDef.position = (b2Pos){ 3.0f * type, 0.0f };
+			bodyDef.rotation = b2MakeRot( 0.7f );
+			bodyDef.angularVelocity = 2.0f;
+			b2BodyId bodyId = b2CreateBody( worldId, &bodyDef );
+
+			b2ShapeDef shapeDef = b2DefaultShapeDef();
+			b2ShapeId shapeId;
+			if ( type == 0 )
+			{
+				shapeId = b2CreateCapsuleShape( bodyId, &shapeDef, &capsule );
+			}
+			else if ( type == 1 )
+			{
+				shapeId = b2CreatePolygonShape( bodyId, &shapeDef, &roundedBox );
+			}
+			else
+			{
+				shapeId = b2CreatePolygonShape( bodyId, &shapeDef, &box );
+			}
+
+			b2Transform xf = { { 3.0f * type, 0.0f }, b2MakeRot( 0.7f ) };
+			float top;
+			if ( type == 0 )
+			{
+				top = b2MaxFloat( b2TransformPoint( xf, capsule.center1 ).y, b2TransformPoint( xf, capsule.center2 ).y ) +
+					  capsule.radius;
+			}
+			else
+			{
+				const b2Polygon* polygon = type == 1 ? &roundedBox : &box;
+				top = -FLT_MAX;
+				for ( int i = 0; i < polygon->count; ++i )
+				{
+					top = b2MaxFloat( top, b2TransformPoint( xf, polygon->vertices[i] ).y );
+				}
+				top += polygon->radius;
+			}
+			float offset = pass == 0 ? top + 0.01f : top - 0.0001f;
+			b2Plane plane = { { 0.0f, 1.0f }, offset };
+			b2Shape_ApplyBuoyancy( shapeId, plane, 2.0f, b2Vec2_zero, 0.0f, 1.0f, true );
+
+			b2World_Step( worldId, 1.0f / 60.0f, 1 );
+			velocities[pass] = b2Body_GetLinearVelocity( bodyId ).y;
+			angularDeltas[pass] = b2Body_GetAngularVelocity( bodyId ) - 2.0f;
+			b2DestroyBody( bodyId );
+		}
+
+		ENSURE( velocities[0] > 0.0f );
+		ENSURE_SMALL( velocities[1] / velocities[0] - 1.0f, 0.0001f );
+		ENSURE( angularDeltas[0] != 0.0f );
+		ENSURE_SMALL( angularDeltas[1] / angularDeltas[0] - 1.0f, 0.0001f );
+	}
+
+	b2DestroyWorld( worldId );
+	return 0;
+}
+
 static int CheckShapeCentroid( b2ShapeId shapeId, b2Vec2 expected )
 {
 	b2World* world = b2GetWorld( shapeId.world0 );
@@ -2240,6 +2389,8 @@ int WorldTest( void )
 	RUN_SUBTEST( SleepAfterRestoreTest );
 	RUN_SUBTEST( JointReleasesLoadTest );
 	RUN_SUBTEST( ShapeApplyWindWakeTest );
+	RUN_SUBTEST( ShapeApplyBuoyancyTest );
+	RUN_SUBTEST( ShapeBuoyancyContinuityTest );
 	RUN_SUBTEST( ShapeSetGeometryCentroidTest );
 	RUN_SUBTEST( ShapeMaterialRecycleTest );
 

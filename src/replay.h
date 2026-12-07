@@ -169,6 +169,7 @@ b2ChainSegment b2RecR_CHAINSEG( b2RecReader* rdr );
 b2Filter b2RecR_FILTER( b2RecReader* rdr );
 b2SurfaceMaterial b2RecR_MATERIAL( b2RecReader* rdr );
 b2MassData b2RecR_MASSDATA( b2RecReader* rdr );
+b2Plane b2RecR_PLANE( b2RecReader* rdr );
 const char* b2RecR_STR( b2RecReader* rdr );
 b2ExplosionDef b2RecR_EXPLOSIONDEF( b2RecReader* rdr );
 b2BodyDef b2RecR_BODYDEF( b2RecReader* rdr );

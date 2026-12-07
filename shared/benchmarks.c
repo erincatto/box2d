@@ -1026,6 +1026,179 @@ float StepSleep( b2WorldId worldId, int stepCount )
 	return 0.0f;
 }
 
+#define BUOYANCY_COLUMN_COUNT 200
+#define BUOYANCY_ROW_COUNT ( BENCHMARK_DEBUG ? 2 : 40 )
+#define BUOYANCY_MAX_COUNT ( BUOYANCY_COLUMN_COUNT * 40 )
+
+typedef struct
+{
+	b2ShapeId shapeIds[BUOYANCY_MAX_COUNT];
+	int shapeCount;
+	b2Plane waterPlane;
+} BuoyancyData;
+
+static BuoyancyData g_buoyancyData;
+
+static const float g_buoyancyHalfWidth = 100.0f;
+static const float g_buoyancyWaterLevel = 25.0f;
+
+// Same tuning as the Buoyancy sample
+static const float g_buoyancyWaterDensity = 2.0f;
+static const float g_buoyancyLinearDrag = 4.0f;
+static const float g_buoyancyAngularDrag = 4.0f;
+
+static float BuoyancyRandom( uint32_t* state, float lower, float upper )
+{
+	*state = 1664525u * *state + 1013904223u;
+	float unit = (float)( *state >> 8 ) * ( 1.0f / 16777216.0f );
+	return lower + ( upper - lower ) * unit;
+}
+
+static b2Plane MakeBuoyancyWaterPlane( int stepCount )
+{
+	// Slow sloshing keeps the floaters moving so the clip cases vary
+	float time = stepCount / 60.0f;
+	b2CosSin wave = b2ComputeCosSin( 0.5f * time );
+	b2CosSin tilt = b2ComputeCosSin( 0.04f * wave.sine );
+	b2Vec2 normal = { -tilt.sine, tilt.cosine };
+	return (b2Plane){ normal, normal.y * g_buoyancyWaterLevel };
+}
+
+b2Capacity GetBuoyancyCapacity( void )
+{
+	b2Capacity c = {
+		.staticShapeCount = 3,
+		.dynamicShapeCount = BENCHMARK_DEBUG ? 400 : 8000,
+		.staticBodyCount = 1,
+		.dynamicBodyCount = BENCHMARK_DEBUG ? 400 : 8000,
+		.contactCount = BENCHMARK_DEBUG ? 1500 : 32000,
+		.arenaByteCount = ( BENCHMARK_DEBUG ? 170 : 3700 ) * 1024,
+	};
+
+	return c;
+}
+
+// A wide tank of mixed shapes and densities in water. Floaters and sinkers both pile up, and every
+// shape gets buoyancy every step.
+void CreateBuoyancy( b2WorldId worldId )
+{
+	b2World_EnableSleeping( worldId, false );
+
+	g_buoyancyData.shapeCount = 0;
+	g_buoyancyData.waterPlane = MakeBuoyancyWaterPlane( 0 );
+
+	float halfWidth = g_buoyancyHalfWidth;
+	float height = 100.0f;
+
+	{
+		b2BodyDef bodyDef = b2DefaultBodyDef();
+		b2BodyId groundId = b2CreateBody( worldId, &bodyDef );
+
+		b2ShapeDef shapeDef = b2DefaultShapeDef();
+		b2Segment floor = { { -halfWidth, 0.0f }, { halfWidth, 0.0f } };
+		b2CreateSegmentShape( groundId, &shapeDef, &floor );
+
+		b2Segment leftWall = { { -halfWidth, 0.0f }, { -halfWidth, height } };
+		b2CreateSegmentShape( groundId, &shapeDef, &leftWall );
+
+		b2Segment rightWall = { { halfWidth, 0.0f }, { halfWidth, height } };
+		b2CreateSegmentShape( groundId, &shapeDef, &rightWall );
+	}
+
+	uint32_t state = 12345u;
+
+	// Relative to the water density, so some float high, some float low, and some sink
+	const float densities[] = { 0.5f, 1.0f, 1.5f, 3.0f };
+
+	b2BodyDef bodyDef = b2DefaultBodyDef();
+	bodyDef.type = b2_dynamicBody;
+	b2ShapeDef shapeDef = b2DefaultShapeDef();
+
+	float spacing = 0.98f * halfWidth / BUOYANCY_COLUMN_COUNT * 2.0f;
+	float yStart = 32.0f;
+
+	for ( int i = 0; i < BUOYANCY_COLUMN_COUNT; ++i )
+	{
+		float x = -halfWidth + ( i + 0.5f ) * spacing + 0.01f * halfWidth;
+
+		for ( int j = 0; j < BUOYANCY_ROW_COUNT; ++j )
+		{
+			bodyDef.position = (b2Pos){ x, yStart + j * spacing };
+			bodyDef.rotation = b2MakeRot( BuoyancyRandom( &state, -B2_PI, B2_PI ) );
+			b2BodyId bodyId = b2CreateBody( worldId, &bodyDef );
+
+			shapeDef.density = densities[(int)BuoyancyRandom( &state, 0.0f, 3.999f )];
+
+			float scale = BuoyancyRandom( &state, 0.15f, 0.3f );
+			int type = (int)BuoyancyRandom( &state, 0.0f, 4.999f );
+
+			b2ShapeId shapeId;
+			if ( type == 0 )
+			{
+				b2Circle circle = { { 0.0f, 0.0f }, scale };
+				shapeId = b2CreateCircleShape( bodyId, &shapeDef, &circle );
+			}
+			else if ( type == 1 )
+			{
+				b2Capsule capsule = { { -scale, 0.0f }, { scale, 0.0f }, 0.5f * scale };
+				shapeId = b2CreateCapsuleShape( bodyId, &shapeDef, &capsule );
+			}
+			else if ( type == 2 )
+			{
+				b2Polygon box = b2MakeBox( 1.5f * scale, 0.5f * scale );
+				shapeId = b2CreatePolygonShape( bodyId, &shapeDef, &box );
+			}
+			else if ( type == 3 )
+			{
+				b2Polygon box = b2MakeRoundedBox( scale, 0.5f * scale, 0.25f * scale );
+				shapeId = b2CreatePolygonShape( bodyId, &shapeDef, &box );
+			}
+			else
+			{
+				b2Vec2 points[6];
+				for ( int k = 0; k < 6; ++k )
+				{
+					b2CosSin cs = b2ComputeCosSin( k * ( B2_PI / 3.0f ) );
+					float r = scale * BuoyancyRandom( &state, 0.8f, 1.2f );
+					points[k] = (b2Vec2){ r * cs.cosine, r * cs.sine };
+				}
+
+				b2Hull hull = b2ComputeHull( points, 6 );
+				b2Polygon polygon = b2MakePolygon( &hull, 0.0f );
+				shapeId = b2CreatePolygonShape( bodyId, &shapeDef, &polygon );
+			}
+
+			g_buoyancyData.shapeIds[g_buoyancyData.shapeCount++] = shapeId;
+		}
+	}
+}
+
+float StepBuoyancy( b2WorldId worldId, int stepCount )
+{
+	(void)worldId;
+
+	b2Plane plane = MakeBuoyancyWaterPlane( stepCount );
+	g_buoyancyData.waterPlane = plane;
+
+	for ( int i = 0; i < g_buoyancyData.shapeCount; ++i )
+	{
+		b2Shape_ApplyBuoyancy( g_buoyancyData.shapeIds[i], plane, g_buoyancyWaterDensity, b2Vec2_zero,
+							   g_buoyancyLinearDrag, g_buoyancyAngularDrag, true );
+	}
+
+	return 0.0f;
+}
+
+b2Plane GetBuoyancyWaterPlane( void )
+{
+	return g_buoyancyData.waterPlane;
+}
+
+float GetBuoyancyHalfWidth( void )
+{
+	return g_buoyancyHalfWidth;
+}
+
 b2Capacity GetCompoundsCapacity( void )
 {
 	b2Capacity c = {
