@@ -236,12 +236,14 @@ static int ShapeInputTest( void )
 		REJECTS( b2Shape_ApplyWind( shapeId, badVec, 1.0f, 1.0f, true ) );
 		REJECTS( b2Shape_ApplyWind( shapeId, b2Vec2_zero, bad, 1.0f, true ) );
 		REJECTS( b2Shape_ApplyWind( shapeId, b2Vec2_zero, 1.0f, bad, true ) );
-		REJECTS( b2Shape_ApplyBuoyancy( shapeId, (b2Plane){ badVec, 0.0f }, 1.0f, b2Vec2_zero, 1.0f, 1.0f, true ) );
-		REJECTS( b2Shape_ApplyBuoyancy( shapeId, (b2Plane){ { 0.0f, 1.0f }, bad }, 1.0f, b2Vec2_zero, 1.0f, 1.0f, true ) );
-		REJECTS( b2Shape_ApplyBuoyancy( shapeId, (b2Plane){ { 0.0f, 1.0f }, 0.0f }, bad, b2Vec2_zero, 1.0f, 1.0f, true ) );
-		REJECTS( b2Shape_ApplyBuoyancy( shapeId, (b2Plane){ { 0.0f, 1.0f }, 0.0f }, 1.0f, badVec, 1.0f, 1.0f, true ) );
-		REJECTS( b2Shape_ApplyBuoyancy( shapeId, (b2Plane){ { 0.0f, 1.0f }, 0.0f }, 1.0f, b2Vec2_zero, bad, 1.0f, true ) );
-		REJECTS( b2Shape_ApplyBuoyancy( shapeId, (b2Plane){ { 0.0f, 1.0f }, 0.0f }, 1.0f, b2Vec2_zero, 1.0f, bad, true ) );
+		REJECTS( b2Shape_ApplyBuoyancy( shapeId, badVec, (b2Pos){ 0.0f, 0.0f }, 1.0f, b2Vec2_zero, 1.0f, 1.0f, true ) );
+		REJECTS( b2Shape_ApplyBuoyancy( shapeId, (b2Vec2){ 0.0f, 2.0f }, (b2Pos){ 0.0f, 0.0f }, 1.0f, b2Vec2_zero, 1.0f, 1.0f,
+										true ) );
+		REJECTS( b2Shape_ApplyBuoyancy( shapeId, (b2Vec2){ 0.0f, 1.0f }, (b2Pos){ 0.0f, bad }, 1.0f, b2Vec2_zero, 1.0f, 1.0f, true ) );
+		REJECTS( b2Shape_ApplyBuoyancy( shapeId, (b2Vec2){ 0.0f, 1.0f }, (b2Pos){ 0.0f, 0.0f }, bad, b2Vec2_zero, 1.0f, 1.0f, true ) );
+		REJECTS( b2Shape_ApplyBuoyancy( shapeId, (b2Vec2){ 0.0f, 1.0f }, (b2Pos){ 0.0f, 0.0f }, 1.0f, badVec, 1.0f, 1.0f, true ) );
+		REJECTS( b2Shape_ApplyBuoyancy( shapeId, (b2Vec2){ 0.0f, 1.0f }, (b2Pos){ 0.0f, 0.0f }, 1.0f, b2Vec2_zero, bad, 1.0f, true ) );
+		REJECTS( b2Shape_ApplyBuoyancy( shapeId, (b2Vec2){ 0.0f, 1.0f }, (b2Pos){ 0.0f, 0.0f }, 1.0f, b2Vec2_zero, 1.0f, bad, true ) );
 		REJECTS( b2Shape_SetCircle( shapeId, &badCircle ) );
 		REJECTS( b2Shape_SetCapsule( shapeId, &badCapsule ) );
 		REJECTS( b2Shape_SetSegment( shapeId, &badSegment ) );

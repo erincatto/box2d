@@ -2179,6 +2179,7 @@ public:
 		if ( m_context->pause == false || m_context->singleStep > 0 )
 		{
 			b2Plane plane = GetWaterPlane();
+			b2Pos waterPosition = { 0.0f, m_waterLevel };
 			b2Vec2 current = { m_current, 0.0f };
 
 			for ( int i = 0; i < m_bodyCount; ++i )
@@ -2187,8 +2188,8 @@ public:
 				int count = b2Body_GetShapes( m_bodyIds[i], shapeIds, 1 );
 				for ( int j = 0; j < count; ++j )
 				{
-					b2Shape_ApplyBuoyancy( shapeIds[j], plane, m_waterDensity, current, m_linearDrag, m_angularDrag,
-										   m_wake );
+					b2Shape_ApplyBuoyancy( shapeIds[j], plane.normal, waterPosition, m_waterDensity, current, m_linearDrag,
+										   m_angularDrag, m_wake );
 				}
 			}
 

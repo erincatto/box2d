@@ -1198,8 +1198,8 @@ static void b2RecDispatch_ShapeApplyWind( const b2RecArgs_ShapeApplyWind* a, b2R
 
 static void b2RecDispatch_ShapeApplyBuoyancy( const b2RecArgs_ShapeApplyBuoyancy* a, b2RecReader* rdr )
 {
-	b2Shape_ApplyBuoyancy( b2RecMakeShapeId( rdr, a->shape ), a->waterPlane, a->density, a->waterVelocity, a->linearDrag,
-						   a->angularDrag, a->wake );
+	b2Shape_ApplyBuoyancy( b2RecMakeShapeId( rdr, a->shape ), a->waterNormal, a->waterPosition, a->density,
+						   a->waterVelocity, a->linearDrag, a->angularDrag, a->wake );
 }
 
 static void b2RecDispatch_CreateChain( const b2RecArgs_CreateChain* a, b2RecReader* rdr )

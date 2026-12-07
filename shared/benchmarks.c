@@ -1179,10 +1179,11 @@ float StepBuoyancy( b2WorldId worldId, int stepCount )
 
 	b2Plane plane = MakeBuoyancyWaterPlane( stepCount );
 	g_buoyancyData.waterPlane = plane;
+	b2Pos waterPosition = { 0.0f, g_buoyancyWaterLevel };
 
 	for ( int i = 0; i < g_buoyancyData.shapeCount; ++i )
 	{
-		b2Shape_ApplyBuoyancy( g_buoyancyData.shapeIds[i], plane, g_buoyancyWaterDensity, b2Vec2_zero,
+		b2Shape_ApplyBuoyancy( g_buoyancyData.shapeIds[i], plane.normal, waterPosition, g_buoyancyWaterDensity, b2Vec2_zero,
 							   g_buoyancyLinearDrag, g_buoyancyAngularDrag, true );
 	}
 

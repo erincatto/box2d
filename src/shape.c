@@ -41,8 +41,7 @@ static float b2ComputeShapeMargin( b2Shape* shape )
 	{
 		case b2_capsuleShape:
 		{
-			margin = 0.5f * b2Distance( shape->capsule.center2, shape->capsule.center1 ) +
-					 shape->capsule.radius;
+			margin = 0.5f * b2Distance( shape->capsule.center2, shape->capsule.center1 ) + shape->capsule.radius;
 		}
 		break;
 
@@ -75,8 +74,7 @@ static float b2ComputeShapeMargin( b2Shape* shape )
 
 		case b2_chainSegmentShape:
 		{
-			margin = 0.5f * b2Distance( shape->chainSegment.segment.point1,
-										shape->chainSegment.segment.point2 );
+			margin = 0.5f * b2Distance( shape->chainSegment.segment.point1, shape->chainSegment.segment.point2 );
 		}
 		break;
 
@@ -88,8 +86,7 @@ static float b2ComputeShapeMargin( b2Shape* shape )
 	return b2MinFloat( B2_MAX_AABB_MARGIN, B2_AABB_MARGIN_FRACTION * margin );
 }
 
-static void b2UpdateShapeAABBs( b2Shape* shape, b2AABB* fatAABB, b2WorldTransform transform,
-								b2BodyType proxyType )
+static void b2UpdateShapeAABBs( b2Shape* shape, b2AABB* fatAABB, b2WorldTransform transform, b2BodyType proxyType )
 {
 	// Compute a bounding box with a speculative margin
 	const float speculativeDistance = B2_SPECULATIVE_DISTANCE;
@@ -106,9 +103,8 @@ static void b2UpdateShapeAABBs( b2Shape* shape, b2AABB* fatAABB, b2WorldTransfor
 	fatAABB->upperBound.y = aabb.upperBound.y + margin;
 }
 
-static b2Shape* b2CreateShapeInternal( b2World* world, b2Body* body, b2WorldTransform transform,
-									   const b2ShapeDef* def, const void* geometry,
-									   b2ShapeType shapeType )
+static b2Shape* b2CreateShapeInternal( b2World* world, b2Body* body, b2WorldTransform transform, const b2ShapeDef* def,
+									   const void* geometry, b2ShapeType shapeType )
 {
 	int shapeId = b2AllocId( &world->shapeIdPool );
 
@@ -175,8 +171,7 @@ static b2Shape* b2CreateShapeInternal( b2World* world, b2Body* body, b2WorldTran
 	if ( body->setIndex != b2_disabledSet )
 	{
 		b2BodyType proxyType = body->type;
-		b2CreateShapeProxy( world, shape, proxyType, transform,
-							def->invokeContactCreation || def->isSensor );
+		b2CreateShapeProxy( world, shape, proxyType, transform, def->invokeContactCreation || def->isSensor );
 	}
 
 	// Add to shape doubly linked list
@@ -221,8 +216,7 @@ static bool b2IsValidMaterial( const b2SurfaceMaterial* material )
 
 static bool b2IsValidCircle( const b2Circle* circle )
 {
-	return b2IsValidVec2( circle->center ) && b2IsValidFloat( circle->radius ) &&
-		   circle->radius >= 0.0f;
+	return b2IsValidVec2( circle->center ) && b2IsValidFloat( circle->radius ) && circle->radius >= 0.0f;
 }
 
 static bool b2IsValidCapsule( const b2Capsule* capsule )
@@ -283,8 +277,7 @@ static bool b2IsValidPolygon( const b2Polygon* polygon )
 
 	for ( int i = 0; i < polygon->count; ++i )
 	{
-		if ( b2IsValidVec2( polygon->vertices[i] ) == false ||
-			 b2IsValidVec2( polygon->normals[i] ) == false )
+		if ( b2IsValidVec2( polygon->vertices[i] ) == false || b2IsValidVec2( polygon->normals[i] ) == false )
 		{
 			return false;
 		}
@@ -293,12 +286,10 @@ static bool b2IsValidPolygon( const b2Polygon* polygon )
 	return true;
 }
 
-static b2ShapeId b2CreateShape( b2BodyId bodyId, const b2ShapeDef* def, const void* geometry,
-								b2ShapeType shapeType )
+static b2ShapeId b2CreateShape( b2BodyId bodyId, const b2ShapeDef* def, const void* geometry, b2ShapeType shapeType )
 {
 	B2_CHECK_DEF( def );
-	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->density ) && def->density >= 0.0f,
-						   (b2ShapeId){ 0 } );
+	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->density ) && def->density >= 0.0f, (b2ShapeId){ 0 } );
 	B2_CHECK_INPUT_RETURN( b2IsValidMaterial( &def->material ), (b2ShapeId){ 0 } );
 
 	b2World* world = b2GetWorldLocked( bodyId.world0 );
@@ -389,13 +380,11 @@ b2ShapeId b2CreateSegmentShape( b2BodyId bodyId, const b2ShapeDef* def, const b2
 	return id;
 }
 
-b2ShapeId b2CreateChainSegmentShape( b2BodyId bodyId, const b2ShapeDef* def,
-									 const b2ChainSegment* chainSegment )
+b2ShapeId b2CreateChainSegmentShape( b2BodyId bodyId, const b2ShapeDef* def, const b2ChainSegment* chainSegment )
 {
 	B2_CHECK_INPUT_RETURN( b2IsValidChainSegment( chainSegment ), b2_nullShapeId );
 
-	float lengthSqr =
-		b2DistanceSquared( chainSegment->segment.point1, chainSegment->segment.point2 );
+	float lengthSqr = b2DistanceSquared( chainSegment->segment.point1, chainSegment->segment.point2 );
 	if ( lengthSqr <= B2_LINEAR_SLOP * B2_LINEAR_SLOP )
 	{
 		B2_ASSERT( false );
@@ -536,13 +525,11 @@ void b2DestroyShape( b2ShapeId shapeId, bool updateBodyMass )
 b2ChainId b2CreateChain( b2BodyId bodyId, const b2ChainDef* def )
 {
 	B2_CHECK_DEF( def );
-	B2_CHECK_INPUT_RETURN( def->isLoop ? def->pointCount >= 3 : def->pointCount >= 2,
-						   (b2ChainId){ 0 } );
+	B2_CHECK_INPUT_RETURN( def->isLoop ? def->pointCount >= 3 : def->pointCount >= 2, (b2ChainId){ 0 } );
 
 	int segmentCount = def->isLoop ? def->pointCount : def->pointCount - 1;
 
-	B2_CHECK_INPUT_RETURN( def->materialCount == 1 || def->materialCount == segmentCount,
-						   (b2ChainId){ 0 } );
+	B2_CHECK_INPUT_RETURN( def->materialCount == 1 || def->materialCount == segmentCount, (b2ChainId){ 0 } );
 
 	for ( int i = 0; i < def->pointCount; ++i )
 	{
@@ -619,10 +606,8 @@ b2ChainId b2CreateChain( b2BodyId bodyId, const b2ChainDef* def )
 			chainSegment.segment.point2 = points[( i + 1 ) % n];
 			chainSegment.ghost2 = points[( i + 2 ) % n];
 
-			B2_ASSERT( b2DistanceSquared( chainSegment.ghost1, chainSegment.segment.point1 ) >
-					   tolSqr );
-			B2_ASSERT( b2DistanceSquared( chainSegment.segment.point1,
-										  chainSegment.segment.point2 ) > tolSqr );
+			B2_ASSERT( b2DistanceSquared( chainSegment.ghost1, chainSegment.segment.point1 ) > tolSqr );
+			B2_ASSERT( b2DistanceSquared( chainSegment.segment.point1, chainSegment.segment.point2 ) > tolSqr );
 
 			chainSegment.chainId = chainId;
 			prevIndex = i;
@@ -630,8 +615,8 @@ b2ChainId b2CreateChain( b2BodyId bodyId, const b2ChainDef* def )
 			int materialIndex = materialCount == 1 ? 0 : i;
 			shapeDef.material = def->materials[materialIndex];
 
-			b2Shape* shape = b2CreateShapeInternal( world, body, transform, &shapeDef,
-													&chainSegment, b2_chainSegmentShape );
+			b2Shape* shape =
+				b2CreateShapeInternal( world, body, transform, &shapeDef, &chainSegment, b2_chainSegmentShape );
 			chainShape->shapeIndices[i] = shape->id;
 		}
 	}
@@ -647,20 +632,17 @@ b2ChainId b2CreateChain( b2BodyId bodyId, const b2ChainDef* def )
 			chainSegment.segment.point2 = points[i + 1];
 			chainSegment.ghost2 = i == n - 1 ? def->ghost2 : points[i + 2];
 
-			B2_ASSERT( b2DistanceSquared( chainSegment.ghost1, chainSegment.segment.point1 ) >
-					   tolSqr );
-			B2_ASSERT( b2DistanceSquared( chainSegment.segment.point1,
-										  chainSegment.segment.point2 ) > tolSqr );
-			B2_ASSERT( b2DistanceSquared( chainSegment.segment.point2, chainSegment.ghost2 ) >
-					   tolSqr );
+			B2_ASSERT( b2DistanceSquared( chainSegment.ghost1, chainSegment.segment.point1 ) > tolSqr );
+			B2_ASSERT( b2DistanceSquared( chainSegment.segment.point1, chainSegment.segment.point2 ) > tolSqr );
+			B2_ASSERT( b2DistanceSquared( chainSegment.segment.point2, chainSegment.ghost2 ) > tolSqr );
 
 			chainSegment.chainId = chainId;
 
 			int materialIndex = materialCount == 1 ? 0 : i;
 			shapeDef.material = def->materials[materialIndex];
 
-			b2Shape* shape = b2CreateShapeInternal( world, body, transform, &shapeDef,
-													&chainSegment, b2_chainSegmentShape );
+			b2Shape* shape =
+				b2CreateShapeInternal( world, body, transform, &shapeDef, &chainSegment, b2_chainSegmentShape );
 			chainShape->shapeIndices[i] = shape->id;
 		}
 	}
@@ -769,8 +751,7 @@ int b2Chain_GetSegments( b2ChainId chainId, b2ShapeId* segmentArray, int capacit
 	return count;
 }
 
-void b2Chain_SetSurfaceMaterial( b2ChainId chainId, const b2SurfaceMaterial* material,
-								 int segmentIndex )
+void b2Chain_SetSurfaceMaterial( b2ChainId chainId, const b2SurfaceMaterial* material, int segmentIndex )
 {
 	B2_CHECK_INPUT( b2IsValidMaterial( material ) );
 
@@ -857,8 +838,7 @@ b2Vec2 b2GetShapeCentroid( const b2Shape* shape )
 		case b2_segmentShape:
 			return b2Lerp( shape->segment.point1, shape->segment.point2, 0.5f );
 		case b2_chainSegmentShape:
-			return b2Lerp( shape->chainSegment.segment.point1, shape->chainSegment.segment.point2,
-						   0.5f );
+			return b2Lerp( shape->chainSegment.segment.point1, shape->chainSegment.segment.point2, 0.5f );
 		default:
 			return b2Vec2_zero;
 	}
@@ -893,8 +873,7 @@ float b2GetShapePerimeter( const b2Shape* shape )
 		case b2_segmentShape:
 			return 2.0f * b2Length( b2Sub( shape->segment.point1, shape->segment.point2 ) );
 		case b2_chainSegmentShape:
-			return 2.0f * b2Length( b2Sub( shape->chainSegment.segment.point1,
-										   shape->chainSegment.segment.point2 ) );
+			return 2.0f * b2Length( b2Sub( shape->chainSegment.segment.point1, shape->chainSegment.segment.point2 ) );
 		default:
 			return 0.0f;
 	}
@@ -979,8 +958,7 @@ b2ShapeExtent b2ComputeShapeExtent( const b2Shape* shape, b2Vec2 localCenter )
 			extent.minExtent = radius;
 			b2Vec2 c1 = b2Sub( shape->capsule.center1, localCenter );
 			b2Vec2 c2 = b2Sub( shape->capsule.center2, localCenter );
-			extent.maxExtent =
-				sqrtf( b2MaxFloat( b2LengthSquared( c1 ), b2LengthSquared( c2 ) ) ) + radius;
+			extent.maxExtent = sqrtf( b2MaxFloat( b2LengthSquared( c1 ), b2LengthSquared( c2 ) ) ) + radius;
 		}
 		break;
 
@@ -1038,8 +1016,7 @@ b2ShapeExtent b2ComputeShapeExtent( const b2Shape* shape, b2Vec2 localCenter )
 	return extent;
 }
 
-b2CastOutput b2RayCastShape( const b2RayCastInput* input, const b2Shape* shape,
-							 b2Transform transform )
+b2CastOutput b2RayCastShape( const b2RayCastInput* input, const b2Shape* shape, b2Transform transform )
 {
 	b2RayCastInput localInput = *input;
 	localInput.origin = b2InvTransformPoint( transform, input->origin );
@@ -1074,8 +1051,7 @@ b2CastOutput b2RayCastShape( const b2RayCastInput* input, const b2Shape* shape,
 	return output;
 }
 
-b2CastOutput b2ShapeCastShape( const b2ShapeCastInput* input, const b2Shape* shape,
-							   b2Transform transform )
+b2CastOutput b2ShapeCastShape( const b2ShapeCastInput* input, const b2Shape* shape, b2Transform transform )
 {
 	b2CastOutput output = { 0 };
 
@@ -1118,8 +1094,7 @@ b2CastOutput b2ShapeCastShape( const b2ShapeCastInput* input, const b2Shape* sha
 
 			approximateCentroid = b2MulSV( 1.0f / localInput.proxy.count, approximateCentroid );
 
-			b2Vec2 edge =
-				b2Sub( shape->chainSegment.segment.point2, shape->chainSegment.segment.point1 );
+			b2Vec2 edge = b2Sub( shape->chainSegment.segment.point2, shape->chainSegment.segment.point1 );
 			b2Vec2 r = b2Sub( approximateCentroid, shape->chainSegment.segment.point1 );
 
 			if ( b2Cross( r, edge ) < 0.0f )
@@ -1166,8 +1141,7 @@ b2PlaneResult b2CollideMover( const b2Capsule* mover, const b2Shape* shape, b2Tr
 		case b2_chainSegmentShape:
 		{
 			b2Vec2 centroid = b2Lerp( localMover.center1, localMover.center2, 0.5f );
-			b2Vec2 edge =
-				b2Sub( shape->chainSegment.segment.point2, shape->chainSegment.segment.point1 );
+			b2Vec2 edge = b2Sub( shape->chainSegment.segment.point2, shape->chainSegment.segment.point1 );
 			b2Vec2 r = b2Sub( centroid, shape->chainSegment.segment.point1 );
 
 			// Skip backside collision.
@@ -1192,8 +1166,8 @@ b2PlaneResult b2CollideMover( const b2Capsule* mover, const b2Shape* shape, b2Tr
 	return result;
 }
 
-void b2CreateShapeProxy( b2World* world, b2Shape* shape, b2BodyType type,
-						 b2WorldTransform transform, bool forcePairCreation )
+void b2CreateShapeProxy( b2World* world, b2Shape* shape, b2BodyType type, b2WorldTransform transform,
+						 bool forcePairCreation )
 {
 	B2_ASSERT( shape->proxyKey == B2_NULL_INDEX );
 
@@ -1201,9 +1175,8 @@ void b2CreateShapeProxy( b2World* world, b2Shape* shape, b2BodyType type,
 	b2UpdateShapeAABBs( shape, fatAABB, transform, type );
 
 	// Create proxies in the broad-phase.
-	shape->proxyKey =
-		b2BroadPhase_CreateProxy( &world->broadPhase, type, *fatAABB, shape->filter.categoryBits,
-								  shape->id, forcePairCreation );
+	shape->proxyKey = b2BroadPhase_CreateProxy( &world->broadPhase, type, *fatAABB, shape->filter.categoryBits,
+												shape->id, forcePairCreation );
 	B2_ASSERT( B2_PROXY_TYPE( shape->proxyKey ) < b2_bodyTypeCount );
 }
 
@@ -1225,8 +1198,7 @@ b2ShapeProxy b2MakeShapeDistanceProxy( const b2Shape* shape )
 		case b2_circleShape:
 			return b2MakeProxy( &shape->circle.center, 1, shape->circle.radius );
 		case b2_polygonShape:
-			return b2MakeProxy( shape->polygon.vertices, shape->polygon.count,
-								shape->polygon.radius );
+			return b2MakeProxy( shape->polygon.vertices, shape->polygon.count, shape->polygon.radius );
 		case b2_segmentShape:
 			return b2MakeProxy( &shape->segment.point1, 2, 0.0f );
 		case b2_chainSegmentShape:
@@ -1314,8 +1286,7 @@ b2WorldCastOutput b2Shape_CastRay( b2ShapeId shapeId, b2Pos origin, b2Vec2 trans
 	b2Shape* shape = b2GetShape( world, shapeId );
 
 	// Re-center on the origin so the cast runs in float precision
-	b2Transform transform =
-		b2ToRelativeTransform( b2GetBodyTransform( world, shape->bodyId ), origin );
+	b2Transform transform = b2ToRelativeTransform( b2GetBodyTransform( world, shape->bodyId ), origin );
 
 	// The ray starts at the origin, so its origin in the re-centered frame is zero
 	b2RayCastInput input = { b2Vec2_zero, translation, 1.0f };
@@ -1519,9 +1490,8 @@ static void b2ResetProxy( b2World* world, b2Shape* shape, bool destroyProxy )
 			b2BroadPhase_DestroyProxy( &world->broadPhase, shape->proxyKey );
 
 			bool forcePairCreation = true;
-			shape->proxyKey =
-				b2BroadPhase_CreateProxy( &world->broadPhase, proxyType, *fatAABB,
-										  shape->filter.categoryBits, shapeId, forcePairCreation );
+			shape->proxyKey = b2BroadPhase_CreateProxy( &world->broadPhase, proxyType, *fatAABB,
+														shape->filter.categoryBits, shapeId, forcePairCreation );
 		}
 		else
 		{
@@ -1548,8 +1518,7 @@ void b2Shape_SetFilter( b2ShapeId shapeId, b2Filter filter )
 	B2_REC( world, ShapeSetFilter, shapeId, filter );
 
 	b2Shape* shape = b2GetShape( world, shapeId );
-	if ( filter.maskBits == shape->filter.maskBits &&
-		 filter.categoryBits == shape->filter.categoryBits &&
+	if ( filter.maskBits == shape->filter.maskBits && filter.categoryBits == shape->filter.categoryBits &&
 		 filter.groupIndex == shape->filter.groupIndex )
 	{
 		return;
@@ -1645,8 +1614,7 @@ void b2Shape_EnablePreSolveEvents( b2ShapeId shapeId, bool flag )
 
 			bool recycle = ( bodyA->flags & b2_bodyEnableContactRecycling ) != 0 &&
 						   ( bodyB->flags & b2_bodyEnableContactRecycling ) != 0 &&
-						   shapeA->enablePreSolveEvents == false &&
-						   shapeB->enablePreSolveEvents == false;
+						   shapeA->enablePreSolveEvents == false && shapeB->enablePreSolveEvents == false;
 
 			if ( recycle )
 			{
@@ -1871,8 +1839,7 @@ void b2Shape_SetChainSegment( b2ShapeId shapeId, const b2ChainSegment* chainSegm
 		return;
 	}
 
-	float lengthSqr =
-		b2DistanceSquared( chainSegment->segment.point1, chainSegment->segment.point2 );
+	float lengthSqr = b2DistanceSquared( chainSegment->segment.point1, chainSegment->segment.point2 );
 	if ( lengthSqr <= B2_LINEAR_SLOP * B2_LINEAR_SLOP )
 	{
 		return;
@@ -1954,8 +1921,7 @@ int b2Shape_GetContactData( b2ShapeId shapeId, b2ContactData* contactData, int c
 		b2Contact* contact = b2Array_Get( world->contacts, contactId );
 
 		// Does contact involve this shape and is it touching?
-		if ( ( contact->shapeIdA == shapeId.index1 - 1 ||
-			   contact->shapeIdB == shapeId.index1 - 1 ) &&
+		if ( ( contact->shapeIdA == shapeId.index1 - 1 || contact->shapeIdB == shapeId.index1 - 1 ) &&
 			 ( contact->flags & b2_contactTouchingFlag ) != 0 )
 		{
 			b2Shape* shapeA = world->shapes.data + contact->shapeIdA;
@@ -1963,10 +1929,8 @@ int b2Shape_GetContactData( b2ShapeId shapeId, b2ContactData* contactData, int c
 
 			contactData[index].contactId =
 				(b2ContactId){ contact->contactId + 1, shapeId.world0, 0, contact->generation };
-			contactData[index].shapeIdA =
-				(b2ShapeId){ shapeA->id + 1, shapeId.world0, shapeA->generation };
-			contactData[index].shapeIdB =
-				(b2ShapeId){ shapeB->id + 1, shapeId.world0, shapeB->generation };
+			contactData[index].shapeIdA = (b2ShapeId){ shapeA->id + 1, shapeId.world0, shapeA->generation };
+			contactData[index].shapeIdB = (b2ShapeId){ shapeB->id + 1, shapeId.world0, shapeB->generation };
 
 			b2ContactSim* contactSim = b2GetContactSim( world, contact );
 			contactData[index].manifold = contactSim->manifold;
@@ -2095,7 +2059,9 @@ void b2Shape_ApplyWind( b2ShapeId shapeId, b2Vec2 wind, float drag, float lift, 
 	B2_CHECK_INPUT( b2IsValidFloat( lift ) );
 
 	b2World* world = b2GetWorld( shapeId.world0 );
-	if ( world == NULL )
+
+	// Don't apply a force if there is a zero time step. This may delay the force for one time step.
+	if ( world == NULL || world->inv_dt == 0.0f )
 	{
 		return;
 	}
@@ -2105,15 +2071,14 @@ void b2Shape_ApplyWind( b2ShapeId shapeId, b2Vec2 wind, float drag, float lift, 
 	b2Shape* shape = b2GetShape( world, shapeId );
 
 	b2ShapeType shapeType = shape->type;
-	if ( shapeType != b2_circleShape && shapeType != b2_capsuleShape &&
-		 shapeType != b2_polygonShape )
+	if ( shapeType != b2_circleShape && shapeType != b2_capsuleShape && shapeType != b2_polygonShape )
 	{
 		return;
 	}
 
 	b2Body* body = b2Array_Get( world->bodies, shape->bodyId );
 
-	if ( body->type != b2_dynamicBody )
+	if ( body->type != b2_dynamicBody || body->setIndex == b2_disabledSet )
 	{
 		return;
 	}
@@ -2141,6 +2106,13 @@ void b2Shape_ApplyWind( b2ShapeId shapeId, b2Vec2 wind, float drag, float lift, 
 	// In 2D I'm assuming unit depth
 	float airDensity = 1.2250f / ( volumeUnits );
 
+	b2Vec2 centroid = shape->localCentroid;
+	b2Vec2 lever = b2RotateVector( transform.q, b2Sub( centroid, sim->localCenter ) );
+	b2Vec2 shapeVelocity = b2Add( state->linearVelocity, b2CrossSV( state->angularVelocity, lever ) );
+	b2Vec2 relativeVelocity = b2MulSub( wind, drag, shapeVelocity );
+	float speed;
+	b2Vec2 direction = b2GetLengthAndNormalize( &speed, relativeVelocity );
+
 	b2Vec2 force = { 0 };
 	float torque = 0.0f;
 
@@ -2149,13 +2121,6 @@ void b2Shape_ApplyWind( b2ShapeId shapeId, b2Vec2 wind, float drag, float lift, 
 		case b2_circleShape:
 		{
 			float radius = shape->circle.radius;
-			b2Vec2 centroid = shape->localCentroid;
-			b2Vec2 lever = b2RotateVector( transform.q, b2Sub( centroid, sim->localCenter ) );
-			b2Vec2 shapeVelocity =
-				b2Add( state->linearVelocity, b2CrossSV( state->angularVelocity, lever ) );
-			b2Vec2 relativeVelocity = b2MulSub( wind, drag, shapeVelocity );
-			float speed;
-			b2Vec2 direction = b2GetLengthAndNormalize( &speed, relativeVelocity );
 			float projectedArea = 2.0f * radius;
 			force = b2MulSV( 0.5f * airDensity * projectedArea * speed * speed, direction );
 			torque = b2Cross( lever, force );
@@ -2164,14 +2129,6 @@ void b2Shape_ApplyWind( b2ShapeId shapeId, b2Vec2 wind, float drag, float lift, 
 
 		case b2_capsuleShape:
 		{
-			b2Vec2 centroid = shape->localCentroid;
-			b2Vec2 lever = b2RotateVector( transform.q, b2Sub( centroid, sim->localCenter ) );
-			b2Vec2 shapeVelocity =
-				b2Add( state->linearVelocity, b2CrossSV( state->angularVelocity, lever ) );
-			b2Vec2 relativeVelocity = b2MulSub( wind, drag, shapeVelocity );
-			float speed;
-			b2Vec2 direction = b2GetLengthAndNormalize( &speed, relativeVelocity );
-
 			b2Vec2 d = b2Sub( shape->capsule.center2, shape->capsule.center1 );
 			d = b2RotateVector( transform.q, d );
 
@@ -2195,14 +2152,6 @@ void b2Shape_ApplyWind( b2ShapeId shapeId, b2Vec2 wind, float drag, float lift, 
 
 		case b2_polygonShape:
 		{
-			b2Vec2 centroid = shape->localCentroid;
-			b2Vec2 lever = b2RotateVector( transform.q, b2Sub( centroid, sim->localCenter ) );
-			b2Vec2 shapeVelocity =
-				b2Add( state->linearVelocity, b2CrossSV( state->angularVelocity, lever ) );
-			b2Vec2 relativeVelocity = b2MulSub( wind, drag, shapeVelocity );
-			float speed;
-			b2Vec2 direction = b2GetLengthAndNormalize( &speed, relativeVelocity );
-
 			// polygon radius is ignored for simplicity
 			int count = shape->polygon.count;
 			b2Vec2* vertices = shape->polygon.vertices;
@@ -2232,8 +2181,7 @@ void b2Shape_ApplyWind( b2ShapeId shapeId, b2Vec2 wind, float drag, float lift, 
 				float forceMagnitude = 0.5f * airDensity * projectedArea * speed * speed;
 				b2Vec2 f = b2MulSV( forceMagnitude, b2MulAdd( direction, lift, liftDirection ) );
 
-				b2Vec2 edgeLever =
-					b2RotateVector( transform.q, b2Sub( edgeCenter, sim->localCenter ) );
+				b2Vec2 edgeLever = b2RotateVector( transform.q, b2Sub( edgeCenter, sim->localCenter ) );
 
 				force = b2Add( force, f );
 				torque += b2Cross( edgeLever, f );
@@ -2243,6 +2191,20 @@ void b2Shape_ApplyWind( b2ShapeId shapeId, b2Vec2 wind, float drag, float lift, 
 
 		default:
 			break;
+	}
+
+	// Clamp wind for stability. Don't let it stop the velocity in one step.
+	if ( drag > 0.0f && speed > 0.0f )
+	{
+		float k = sim->invMass + sim->invInertia * b2LengthSquared( lever );
+		float push = drag * k * b2Dot( force, direction );
+		float limit = speed * world->inv_dt;
+		if ( push > limit )
+		{
+			float scale = limit / push;
+			force = b2MulSV( scale, force );
+			torque *= scale;
+		}
 	}
 
 	sim->force = b2Add( sim->force, force );
@@ -2263,7 +2225,8 @@ static const b2Rot b2_arcRotations[B2_BUOYANCY_ARC_COUNT + 1] = {
 };
 
 // Approximate a rounded shape as a polygon.
-static int b2MakeRoundedOutline( b2Vec2* points, const b2Vec2* vertices, const b2Vec2* normals, int count, float radius )
+static int b2MakeRoundedOutline( b2Vec2* points, const b2Vec2* vertices, const b2Vec2* normals, int count,
+								 float radius )
 {
 	// Sine of a quarter step, drops a direction that nearly lands on the end normal
 	const float minSine = 0.049067674f;
@@ -2533,22 +2496,26 @@ static b2MassData b2ComputeSubmergedRoundedPolygon( const b2Polygon* polygon, b2
 	return b2ComputeSubmergedPolygon( points, pointCount, plane );
 }
 
-void b2Shape_ApplyBuoyancy( b2ShapeId shapeId, b2Plane waterPlane, float density, b2Vec2 waterVelocity, float linearDrag,
-							float angularDrag, bool wake )
+void b2Shape_ApplyBuoyancy( b2ShapeId shapeId, b2Vec2 waterNormal, b2Pos waterPosition, float density,
+							b2Vec2 waterVelocity, float linearDrag, float angularDrag, bool wake )
 {
-	B2_CHECK_INPUT( b2IsValidPlane( waterPlane ) );
+	B2_CHECK_INPUT( b2IsValidVec2( waterNormal ) && b2IsNormalized( waterNormal ) );
+	B2_CHECK_INPUT( b2IsValidPos( waterPosition ) );
 	B2_CHECK_INPUT( b2IsValidFloat( density ) && density >= 0.0f );
 	B2_CHECK_INPUT( b2IsValidVec2( waterVelocity ) );
 	B2_CHECK_INPUT( b2IsValidFloat( linearDrag ) && linearDrag >= 0.0f );
 	B2_CHECK_INPUT( b2IsValidFloat( angularDrag ) && angularDrag >= 0.0f );
 
 	b2World* world = b2GetWorld( shapeId.world0 );
-	if ( world == NULL )
+
+	// Don't apply a force if there is a zero time step. This may delay the force for one time step.
+	if ( world == NULL || world->inv_dt == 0.0f )
 	{
 		return;
 	}
 
-	B2_REC( world, ShapeApplyBuoyancy, shapeId, waterPlane, density, waterVelocity, linearDrag, angularDrag, wake );
+	B2_REC( world, ShapeApplyBuoyancy, shapeId, waterNormal, waterPosition, density, waterVelocity, linearDrag,
+			angularDrag, wake );
 
 	b2Shape* shape = b2GetShape( world, shapeId );
 
@@ -2560,7 +2527,7 @@ void b2Shape_ApplyBuoyancy( b2ShapeId shapeId, b2Plane waterPlane, float density
 
 	b2Body* body = b2Array_Get( world->bodies, shape->bodyId );
 
-	if ( body->type != b2_dynamicBody )
+	if ( body->type != b2_dynamicBody || body->setIndex == b2_disabledSet )
 	{
 		return;
 	}
@@ -2572,11 +2539,9 @@ void b2Shape_ApplyBuoyancy( b2ShapeId shapeId, b2Plane waterPlane, float density
 
 	b2WorldTransform transform = b2GetBodyTransformQuick( world, body );
 
-	b2Vec2 normal = waterPlane.normal;
-	b2Pos origin = transform.p;
 	b2Plane localPlane = {
-		.normal = b2InvRotateVector( transform.q, normal ),
-		.offset = (float)( waterPlane.offset - ( normal.x * origin.x + normal.y * origin.y ) ),
+		.normal = b2InvRotateVector( transform.q, waterNormal ),
+		.offset = b2Dot( waterNormal, b2SubPos( waterPosition, transform.p ) ),
 	};
 
 	b2MassData submerged;
@@ -2621,13 +2586,32 @@ void b2Shape_ApplyBuoyancy( b2ShapeId shapeId, b2Plane waterPlane, float density
 	// Linear drag scaled by displaced mass.
 	// https://en.wikipedia.org/wiki/Drag_(physics)#Low_Reynolds_numbers:_Stokes'_drag
 	b2Vec2 pointVelocity = b2Add( state->linearVelocity, b2CrossSV( state->angularVelocity, lever ) );
-	b2Vec2 dragForce = b2MulSV( linearDrag * displacedMass, b2Sub( waterVelocity, pointVelocity ) );
+	float linearDragCoefficient = linearDrag * displacedMass;
+	float angularDragCoefficient = angularDrag * density * submerged.rotationalInertia;
+
+	// Clamp the drag for stability. It should not bring velocity to zero in one step.
+	{
+		float leverSquared = b2LengthSquared( lever );
+		float k = sim->invMass + sim->invInertia * leverSquared;
+		if ( k > 0.0f )
+		{
+			linearDragCoefficient = b2MinFloat( linearDragCoefficient, world->inv_dt / k );
+		}
+
+		if ( sim->invInertia > 0.0f )
+		{
+			float maxAngular = world->inv_dt / sim->invInertia - linearDragCoefficient * leverSquared;
+			angularDragCoefficient = b2MinFloat( angularDragCoefficient, b2MaxFloat( 0.0f, maxAngular ) );
+		}
+	}
+
+	b2Vec2 dragForce = b2MulSV( linearDragCoefficient, b2Sub( waterVelocity, pointVelocity ) );
 
 	b2Vec2 force = b2Add( buoyancyForce, dragForce );
 	float torque = b2Cross( lever, force );
 
 	// Heuristic rotational damping using the inertia of the displaced fluid.
-	torque -= angularDrag * density * submerged.rotationalInertia * state->angularVelocity;
+	torque -= angularDragCoefficient * state->angularVelocity;
 
 	sim->force = b2Add( sim->force, force );
 	sim->torque += torque;
