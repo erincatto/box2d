@@ -278,6 +278,14 @@ b2MassData b2RecR_MASSDATA( b2RecReader* rdr )
 	return md;
 }
 
+b2Plane b2RecR_PLANE( b2RecReader* rdr )
+{
+	b2Plane plane;
+	plane.normal = b2RecR_VEC2( rdr );
+	plane.offset = b2RecR_F32( rdr );
+	return plane;
+}
+
 // Returns a pointer into a rotating set of static buffers, valid until the next several
 // STR reads. Only used to pass a name straight into a create/setter call during dispatch.
 const char* b2RecR_STR( b2RecReader* rdr )
@@ -1186,6 +1194,12 @@ static void b2RecDispatch_ShapeSetChainSegment( const b2RecArgs_ShapeSetChainSeg
 static void b2RecDispatch_ShapeApplyWind( const b2RecArgs_ShapeApplyWind* a, b2RecReader* rdr )
 {
 	b2Shape_ApplyWind( b2RecMakeShapeId( rdr, a->shape ), a->wind, a->drag, a->lift, a->wake );
+}
+
+static void b2RecDispatch_ShapeApplyBuoyancy( const b2RecArgs_ShapeApplyBuoyancy* a, b2RecReader* rdr )
+{
+	b2Shape_ApplyBuoyancy( b2RecMakeShapeId( rdr, a->shape ), a->waterNormal, a->waterPosition, a->density,
+						   a->waterVelocity, a->linearDrag, a->angularDrag, a->wake );
 }
 
 static void b2RecDispatch_CreateChain( const b2RecArgs_CreateChain* a, b2RecReader* rdr )

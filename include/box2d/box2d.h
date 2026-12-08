@@ -899,13 +899,28 @@ B2_API b2Pos b2Shape_GetClosestPoint( b2ShapeId shapeId, b2Pos target );
 
 /// Apply a wind force to the body for this shape using the density of air. This considers the
 /// projected area of the shape in the wind direction. This also considers the relative velocity of
-/// the shape.
+/// the shape. This function returns early if the world has not been stepped or it has been
+/// stepped with a zero time step. The wind is clamped internally for stability.
 /// @param shapeId the shape id
 /// @param wind the wind velocity in world space
 /// @param drag the drag coefficient, the force that opposes the relative velocity
 /// @param lift the lift coefficient, the force that is perpendicular to the relative velocity
 /// @param wake should this wake the body
 B2_API void b2Shape_ApplyWind( b2ShapeId shapeId, b2Vec2 wind, float drag, float lift, bool wake );
+
+/// Apply a buoyancy force to the body for this shape using the density of water. This function returns early if the
+/// world has not been stepped or it has been stepped with a zero time step. The wind is clamped internally for
+/// stability.
+/// @param shapeId the shape id
+/// @param waterNormal the unit normal of the water surface, pointing up out of the water.
+/// @param waterPosition a world position on the water surface.
+/// @param density the density of water, you can tweak this to make the shape porous.
+/// @param waterVelocity the water velocity used to simulate a current.
+/// @param linearDrag linear drag force coefficient, in units of 1/s.
+/// @param angularDrag angular drag torque coefficient, in units of 1/s.
+/// @param wake should this wake the body
+B2_API void b2Shape_ApplyBuoyancy( b2ShapeId shapeId, b2Vec2 waterNormal, b2Pos waterPosition, float density,
+								   b2Vec2 waterVelocity, float linearDrag, float angularDrag, bool wake );
 
 /** @} */
 

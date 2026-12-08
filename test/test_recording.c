@@ -242,7 +242,6 @@ int RecordingTest( void )
 	b2Shape_EnableSensorEvents( capsuleShapeId, true );
 	b2Shape_EnableHitEvents( boxShapeId, true );
 	b2Shape_EnablePreSolveEvents( boxShapeId, true );
-	b2Shape_ApplyWind( capsuleShapeId, (b2Vec2){ 1.0f, 0.0f }, 0.1f, 0.0f, true );
 
 	// Change geometry in place
 	b2Circle newCircle = { { 0.0f, 0.0f }, 0.4f };
@@ -515,6 +514,8 @@ int RecordingTest( void )
 			b2Body_ClearForces( bodyId );
 			b2Body_SetGravityScale( bodyId, 1.0f );
 			b2Body_SetSafetyFactor( fastId, 0.4f );
+			b2Shape_ApplyWind( capsuleShapeId, (b2Vec2){ 1.0f, 0.0f }, 0.1f, 0.0f, true );
+			b2Shape_ApplyBuoyancy( capsuleShapeId, (b2Vec2){ 0.0f, 1.0f }, (b2Pos){ 0.0f, 100.0f }, 2.0f, (b2Vec2){ 0.5f, 0.0f }, 1.0f, 0.5f, true );
 		}
 
 		// Also issue queries mid-loop to exercise recording across steps

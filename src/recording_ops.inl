@@ -101,6 +101,9 @@ B2_REC_OP( 0x5D, ShapeSetPolygon, RET_NONE, ARG( SHAPEID, shape ) ARG( POLYGON, 
 B2_REC_OP( 0x5E, ShapeSetChainSegment, RET_NONE, ARG( SHAPEID, shape ) ARG( CHAINSEG, chainSegment ) )
 B2_REC_OP( 0x5F, ShapeApplyWind, RET_NONE,
 		   ARG( SHAPEID, shape ) ARG( VEC2, wind ) ARG( F32, drag ) ARG( F32, lift ) ARG( BOOL, wake ) )
+B2_REC_OP( 0x60, ShapeApplyBuoyancy, RET_NONE,
+		   ARG( SHAPEID, shape ) ARG( VEC2, waterNormal ) ARG( POSITION, waterPosition ) ARG( F32, density ) ARG( VEC2, waterVelocity ) ARG( F32, linearDrag )
+			   ARG( F32, angularDrag ) ARG( BOOL, wake ) )
 
 // Chain
 B2_REC_OP( 0x70, CreateChain, RET_CHAINID, ARG( BODYID, body ) ARG( CHAINDEF, def ) )

@@ -69,11 +69,13 @@ public:
 		//				   {-13.96875, 11.89575}, {-15.29175, 14.54175},	 {-19.2605, 14.54175}};
 
 		b2Vec2 points[] = {
-			{ -56.885498, 12.8985004 },	  { -56.885498, 16.2057495 },	{ 56.885498, 16.2057495 },	 { 56.885498, -16.2057514 },
-			{ 51.5935059, -16.2057514 },  { 43.6559982, -10.9139996 },	{ 35.7184982, -10.9139996 }, { 27.7809982, -10.9139996 },
-			{ 21.1664963, -14.2212505 },  { 11.9059982, -16.2057514 },	{ 0, -16.2057514 },			 { -10.5835037, -14.8827496 },
-			{ -17.1980019, -13.5597477 }, { -21.1665001, -12.2370014 }, { -25.1355019, -9.5909977 }, { -31.75, -3.63799858 },
-			{ -38.3644981, 6.2840004 },	  { -42.3334999, 9.59125137 },	{ -47.625, 11.5755005 },
+			{ -56.885498, 12.8985004 },	  { -56.885498, 16.2057495 },	{ 56.885498, 16.2057495 },
+			{ 56.885498, -16.2057514 },	  { 51.5935059, -16.2057514 },	{ 43.6559982, -10.9139996 },
+			{ 35.7184982, -10.9139996 },  { 27.7809982, -10.9139996 },	{ 21.1664963, -14.2212505 },
+			{ 11.9059982, -16.2057514 },  { 0, -16.2057514 },			{ -10.5835037, -14.8827496 },
+			{ -17.1980019, -13.5597477 }, { -21.1665001, -12.2370014 }, { -25.1355019, -9.5909977 },
+			{ -31.75, -3.63799858 },	  { -38.3644981, 6.2840004 },	{ -42.3334999, 9.59125137 },
+			{ -47.625, 11.5755005 },
 		};
 
 		int count = sizeof( points ) / sizeof( points[0] );
@@ -1149,13 +1151,15 @@ public:
 			b2BodyDef bodyDef = b2DefaultBodyDef();
 			b2BodyId groundId = b2CreateBody( m_worldId, &bodyDef );
 
-			// const char* path = "M 613.8334,185.20833 H 500.06255 L 470.95838,182.5625 444.50004,174.625 418.04171,161.39583 "
+			// const char* path = "M 613.8334,185.20833 H 500.06255 L 470.95838,182.5625 444.50004,174.625
+			// 418.04171,161.39583 "
 			//				   "394.2292,140.22917 h "
 			//				   "-13.22916 v 44.97916 H 68.791712 V 0 h -21.16671 v 206.375 l 566.208398,-1e-5 z";
 
-			const char* path = "m 613.8334,185.20833 -42.33338,0 h -37.04166 l -34.39581,0 -29.10417,-2.64583 -26.45834,-7.9375 "
-							   "-26.45833,-13.22917 -23.81251,-21.16666 h -13.22916 v 44.97916 H 68.791712 V 0 h -21.16671 v "
-							   "206.375 l 566.208398,-1e-5 z";
+			const char* path =
+				"m 613.8334,185.20833 -42.33338,0 h -37.04166 l -34.39581,0 -29.10417,-2.64583 -26.45834,-7.9375 "
+				"-26.45833,-13.22917 -23.81251,-21.16666 h -13.22916 v 44.97916 H 68.791712 V 0 h -21.16671 v "
+				"206.375 l 566.208398,-1e-5 z";
 
 			b2Vec2 offset = { -47.375002f, 0.25f };
 
@@ -1425,7 +1429,8 @@ public:
 
 static int sampleModifyGeometry = RegisterSample( "Shapes", "Modify Geometry", ModifyGeometry::Create );
 
-// Shows how to link to chain shapes together. This is a useful technique for building large game levels with smooth collision.
+// Shows how to link to chain shapes together. This is a useful technique for building large game levels with smooth
+// collision.
 class ChainLink : public Sample
 {
 public:
@@ -1608,7 +1613,8 @@ public:
 		}
 
 		b2Vec2 points[6] = {
-			{ 0.0f, -0.25f }, { 0.0f, 0.25f }, { 0.05f, 0.075f }, { -0.05f, 0.075f }, { 0.05f, -0.075f }, { -0.05f, -0.075f },
+			{ 0.0f, -0.25f },	{ 0.0f, 0.25f },	{ 0.05f, 0.075f },
+			{ -0.05f, 0.075f }, { 0.05f, -0.075f }, { -0.05f, -0.075f },
 		};
 		b2Hull diamondHull = b2ComputeHull( points, 6 );
 		b2Polygon poly = b2MakePolygon( &diamondHull, 0.2f );
@@ -2037,3 +2043,197 @@ public:
 };
 
 static int sampleWind = RegisterSample( "Shapes", "Wind", Wind::Create );
+
+// Shapes of mixed density dropped into a tank. Each step applies buoyancy and drag from a water
+// plane that can be raised, tilted, and given a current. Bodies denser than the water sink.
+class Buoyancy : public Sample
+{
+public:
+	explicit Buoyancy( SampleContext* context )
+		: Sample( context )
+	{
+		if ( m_context->restart == false )
+		{
+			m_context->camera.center = { 0.0f, 6.0f };
+			m_context->camera.zoom = 9.0f;
+		}
+
+		{
+			b2BodyDef bodyDef = b2DefaultBodyDef();
+			b2BodyId groundId = b2CreateBody( m_worldId, &bodyDef );
+
+			b2ShapeDef shapeDef = b2DefaultShapeDef();
+			b2Segment floor = { { -m_halfWidth, 0.0f }, { m_halfWidth, 0.0f } };
+			b2CreateSegmentShape( groundId, &shapeDef, &floor );
+
+			b2Segment leftWall = { { -m_halfWidth, 0.0f }, { -m_halfWidth, m_height } };
+			b2CreateSegmentShape( groundId, &shapeDef, &leftWall );
+
+			b2Segment rightWall = { { m_halfWidth, 0.0f }, { m_halfWidth, m_height } };
+			b2CreateSegmentShape( groundId, &shapeDef, &rightWall );
+		}
+
+		m_waterLevel = 6.0f;
+		m_waterDensity = 2.0f;
+		m_current = 0.0f;
+		m_linearDrag = 4.0f;
+		m_angularDrag = 4.0f;
+		m_wake = true;
+		m_bodyCount = 0;
+
+		Drop();
+	}
+
+	void Drop()
+	{
+		b2BodyDef bodyDef = b2DefaultBodyDef();
+		bodyDef.type = b2_dynamicBody;
+
+		b2ShapeDef shapeDef = b2DefaultShapeDef();
+
+		// Relative to the default water density, so some float high, some float low, and some sink
+		const float densities[] = { 0.5f, 1.0f, 1.5f, 3.0f };
+
+		for ( int i = 0; i < m_dropCount && m_bodyCount < m_maxCount; ++i )
+		{
+			bodyDef.position = { RandomFloatRange( -0.8f * m_halfWidth, 0.8f * m_halfWidth ),
+								 RandomFloatRange( 12.0f, 16.0f ) };
+			bodyDef.rotation = b2MakeRot( RandomFloatRange( -B2_PI, B2_PI ) );
+			b2BodyId bodyId = b2CreateBody( m_worldId, &bodyDef );
+
+			shapeDef.density = densities[RandomIntRange( 0, 3 )];
+
+			int type = RandomIntRange( 0, 4 );
+			float scale = RandomFloatRange( 0.25f, 0.6f );
+			if ( type == 0 )
+			{
+				b2Circle circle = { { 0.0f, 0.0f }, scale };
+				b2CreateCircleShape( bodyId, &shapeDef, &circle );
+			}
+			else if ( type == 1 )
+			{
+				b2Capsule capsule = { { -scale, 0.0f }, { scale, 0.0f }, 0.5f * scale };
+				b2CreateCapsuleShape( bodyId, &shapeDef, &capsule );
+			}
+			else if ( type == 2 )
+			{
+				b2Polygon box = b2MakeBox( 2.0f * scale, 0.5f * scale );
+				b2CreatePolygonShape( bodyId, &shapeDef, &box );
+			}
+			else if ( type == 3 )
+			{
+				b2Polygon box = b2MakeRoundedBox( scale, 0.5f * scale, 0.25f * scale );
+				b2CreatePolygonShape( bodyId, &shapeDef, &box );
+			}
+			else
+			{
+				b2Polygon polygon = RandomPolygon( 1.5f * scale );
+				b2CreatePolygonShape( bodyId, &shapeDef, &polygon );
+			}
+
+			m_bodyIds[m_bodyCount++] = bodyId;
+		}
+	}
+
+	b2Plane GetWaterPlane() const
+	{
+		b2Vec2 normal = { 0.0f, 1.0f };
+		return { normal, normal.y * m_waterLevel };
+	}
+
+	bool DrawControls() override
+	{
+		ImGui::PushItemWidth( 6.0f * ImGui::GetFontSize() );
+
+		// Calm water lets bodies sleep, so changing the water wakes them
+		if ( ImGui::SliderFloat( "Level", &m_waterLevel, 0.0f, 12.0f, "%.1f" ) )
+		{
+			m_wake = true;
+		}
+
+		if ( ImGui::SliderFloat( "Density", &m_waterDensity, 0.0f, 5.0f, "%.2f" ) )
+		{
+			m_wake = true;
+		}
+
+		if ( ImGui::SliderFloat( "Current", &m_current, -5.0f, 5.0f, "%.1f" ) )
+		{
+			m_wake = true;
+		}
+
+		ImGui::SliderFloat( "Linear Drag", &m_linearDrag, 0.0f, 5.0f, "%.2f" );
+		ImGui::SliderFloat( "Angular Drag", &m_angularDrag, 0.0f, 5.0f, "%.2f" );
+
+		if ( ImGui::Button( "Drop" ) )
+		{
+			Drop();
+		}
+
+		ImGui::PopItemWidth();
+
+		return true;
+	}
+
+	void Step() override
+	{
+		if ( m_context->pause == false || m_context->singleStep > 0 )
+		{
+			b2Plane plane = GetWaterPlane();
+			b2Pos waterPosition = { 0.0f, m_waterLevel };
+			b2Vec2 current = { m_current, 0.0f };
+
+			for ( int i = 0; i < m_bodyCount; ++i )
+			{
+				b2ShapeId shapeIds[1];
+				int count = b2Body_GetShapes( m_bodyIds[i], shapeIds, 1 );
+				for ( int j = 0; j < count; ++j )
+				{
+					b2Shape_ApplyBuoyancy( shapeIds[j], plane.normal, waterPosition, m_waterDensity, current, m_linearDrag,
+										   m_angularDrag, m_wake );
+				}
+			}
+
+			m_wake = false;
+		}
+
+		Sample::Step();
+
+		b2Plane plane = GetWaterPlane();
+		float leftHeight = ( plane.offset + plane.normal.x * m_halfWidth ) / plane.normal.y;
+		float rightHeight = ( plane.offset - plane.normal.x * m_halfWidth ) / plane.normal.y;
+		leftHeight = b2ClampFloat( leftHeight, 0.0f, m_height );
+		rightHeight = b2ClampFloat( rightHeight, 0.0f, m_height );
+
+		b2Vec2 water[4] = {
+			{ -m_halfWidth, 0.0f },
+			{ m_halfWidth, 0.0f },
+			{ m_halfWidth, rightHeight },
+			{ -m_halfWidth, leftHeight },
+		};
+		DrawSolidPolygon( m_draw, b2WorldTransform_identity, water, 4, 0.0f, b2_colorDodgerBlue );
+		DrawLine( m_draw, { -m_halfWidth, leftHeight }, { m_halfWidth, rightHeight }, b2_colorAqua );
+
+		DrawScreenTextLine( "bodies %d / %d", m_bodyCount, m_maxCount );
+	}
+
+	static Sample* Create( SampleContext* context )
+	{
+		return new Buoyancy( context );
+	}
+
+	static constexpr int m_maxCount = 200;
+	static constexpr int m_dropCount = 20;
+	static constexpr float m_halfWidth = 10.0f;
+	static constexpr float m_height = 14.0f;
+
+	b2BodyId m_bodyIds[m_maxCount] = {};
+	int m_bodyCount;
+	float m_waterLevel;
+	float m_waterDensity;
+	float m_current;
+	float m_linearDrag;
+	float m_angularDrag;
+	bool m_wake;
+};
+
+static int sampleBuoyancy = RegisterSample( "Shapes", "Buoyancy", Buoyancy::Create );
