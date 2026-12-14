@@ -27,6 +27,7 @@
 #define b2RotW B2_WIDE( b2Rot )
 #define b2BodyStateW B2_WIDE( b2BodyState )
 #define b2ContactConstraintWide B2_WIDE( b2ContactConstraint )
+#define b2ContactRestitutionWide B2_WIDE( b2ContactRestitution )
 
 #if B2_SIMD_WIDTH == 8
 
@@ -199,11 +200,11 @@ static inline void b2StoreW( float* data, b2FloatW a )
 	_mm256_store_ps( data, a );
 }
 
-static inline b2FloatW b2SoftMaskW( const int* indexA, const int* indexB )
+static inline b2FloatW b2SoftMaskW( const int* indexA, const int* indexB, int identityStateIndex )
 {
-	__m256i zero = _mm256_setzero_si256();
-	__m256i a = _mm256_cmpeq_epi32( _mm256_load_si256( (const __m256i*)indexA ), zero );
-	__m256i b = _mm256_cmpeq_epi32( _mm256_load_si256( (const __m256i*)indexB ), zero );
+	__m256i identity = _mm256_set1_epi32( identityStateIndex );
+	__m256i a = _mm256_cmpeq_epi32( _mm256_load_si256( (const __m256i*)indexA ), identity );
+	__m256i b = _mm256_cmpeq_epi32( _mm256_load_si256( (const __m256i*)indexB ), identity );
 	return _mm256_castsi256_ps( _mm256_or_si256( a, b ) );
 }
 
@@ -336,11 +337,11 @@ static inline b2FloatW b2UnpackHiW( b2FloatW a, b2FloatW b )
 	return vzip2q_f32( a, b );
 }
 
-static inline b2FloatW b2SoftMaskW( const int* indexA, const int* indexB )
+static inline b2FloatW b2SoftMaskW( const int* indexA, const int* indexB, int identityStateIndex )
 {
-	int32x4_t zero = vdupq_n_s32( 0 );
-	uint32x4_t a = vceqq_s32( vld1q_s32( indexA ), zero );
-	uint32x4_t b = vceqq_s32( vld1q_s32( indexB ), zero );
+	int32x4_t identity = vdupq_n_s32( identityStateIndex );
+	uint32x4_t a = vceqq_s32( vld1q_s32( indexA ), identity );
+	uint32x4_t b = vceqq_s32( vld1q_s32( indexB ), identity );
 	return vreinterpretq_f32_u32( vorrq_u32( a, b ) );
 }
 
@@ -481,11 +482,11 @@ static inline b2FloatW b2UnpackHiW( b2FloatW a, b2FloatW b )
 	return _mm_unpackhi_ps( a, b );
 }
 
-static inline b2FloatW b2SoftMaskW( const int* indexA, const int* indexB )
+static inline b2FloatW b2SoftMaskW( const int* indexA, const int* indexB, int identityStateIndex )
 {
-	__m128i zero = _mm_setzero_si128();
-	__m128i a = _mm_cmpeq_epi32( _mm_load_si128( (const __m128i*)indexA ), zero );
-	__m128i b = _mm_cmpeq_epi32( _mm_load_si128( (const __m128i*)indexB ), zero );
+	__m128i identity = _mm_set1_epi32( identityStateIndex );
+	__m128i a = _mm_cmpeq_epi32( _mm_load_si128( (const __m128i*)indexA ), identity );
+	__m128i b = _mm_cmpeq_epi32( _mm_load_si128( (const __m128i*)indexB ), identity );
 	return _mm_castsi128_ps( _mm_or_si128( a, b ) );
 }
 
@@ -646,13 +647,13 @@ static inline b2FloatW b2UnpackHiW( b2FloatW a, b2FloatW b )
 	return (b2FloatW){ a.z, b.z, a.w, b.w };
 }
 
-static inline b2FloatW b2SoftMaskW( const int* indexA, const int* indexB )
+static inline b2FloatW b2SoftMaskW( const int* indexA, const int* indexB, int identityStateIndex )
 {
 	b2FloatW r;
-	r.x = indexA[0] == 0 || indexB[0] == 0 ? 1.0f : 0.0f;
-	r.y = indexA[1] == 0 || indexB[1] == 0 ? 1.0f : 0.0f;
-	r.z = indexA[2] == 0 || indexB[2] == 0 ? 1.0f : 0.0f;
-	r.w = indexA[3] == 0 || indexB[3] == 0 ? 1.0f : 0.0f;
+	r.x = indexA[0] == identityStateIndex || indexB[0] == identityStateIndex ? 1.0f : 0.0f;
+	r.y = indexA[1] == identityStateIndex || indexB[1] == identityStateIndex ? 1.0f : 0.0f;
+	r.z = indexA[2] == identityStateIndex || indexB[2] == identityStateIndex ? 1.0f : 0.0f;
+	r.w = indexA[3] == identityStateIndex || indexB[3] == identityStateIndex ? 1.0f : 0.0f;
 	return r;
 }
 #endif
@@ -719,15 +720,24 @@ typedef struct b2ContactConstraintWide
 	b2FloatW tangentSpeed;
 	b2FloatW rollingResistance;
 	b2FloatW tangentMass1, tangentMass2;
+
+} b2ContactConstraintWide;
+
+typedef struct b2ContactRestitutionWide
+{
 	b2FloatW restitution;
 	b2FloatW relativeVelocity1, relativeVelocity2;
 	b2FloatW restitutionImpulse1, restitutionImpulse2;
-
-} b2ContactConstraintWide;
+} b2ContactRestitutionWide;
 
 int B2_WIDE( b2GetWideContactConstraintByteCount )( void )
 {
 	return sizeof( b2ContactConstraintWide );
+}
+
+int B2_WIDE( b2GetWideRestitutionConstraintByteCount )( void )
+{
+	return sizeof( b2ContactRestitutionWide );
 }
 
 // Wide version of b2BodyState.
@@ -743,32 +753,20 @@ typedef struct b2BodyStateW
 // Custom gather/scatter for each SIMD type.
 #if B2_SIMD_WIDTH == 8
 
-// This is a load and 8x8 transpose
-B2_FORCE_INLINE b2BodyStateW b2GatherBodies( const b2BodyState* B2_RESTRICT states, int* B2_RESTRICT indices )
+// This is a load and 8x8 transpose. Static/padding lanes point to the read-only identity sentinel.
+B2_FORCE_INLINE b2BodyStateW b2GatherBodies( const b2BodyState* B2_RESTRICT states, const int* B2_RESTRICT indices )
 {
 	_Static_assert( sizeof( b2BodyState ) == 32, "b2BodyState not 32 bytes" );
 	B2_ASSERT( ( (uintptr_t)states & 0x1F ) == 0 );
 
-	// zero means null
-	int i1 = indices[0] - 1;
-	int i2 = indices[1] - 1;
-	int i3 = indices[2] - 1;
-	int i4 = indices[3] - 1;
-	int i5 = indices[4] - 1;
-	int i6 = indices[5] - 1;
-	int i7 = indices[6] - 1;
-	int i8 = indices[7] - 1;
-
-	// b2BodyState b2_identityBodyState = {{0.0f, 0.0f}, 0.0f, 0, {0.0f, 0.0f}, {1.0f, 0.0f}};
-	b2FloatW identity = _mm256_setr_ps( 0.0f, 0.0f, 0.0f, 0, 0.0f, 0.0f, 1.0f, 0.0f );
-	b2FloatW b0 = i1 == B2_NULL_INDEX ? identity : _mm256_load_ps( (float*)( states + i1 ) );
-	b2FloatW b1 = i2 == B2_NULL_INDEX ? identity : _mm256_load_ps( (float*)( states + i2 ) );
-	b2FloatW b2 = i3 == B2_NULL_INDEX ? identity : _mm256_load_ps( (float*)( states + i3 ) );
-	b2FloatW b3 = i4 == B2_NULL_INDEX ? identity : _mm256_load_ps( (float*)( states + i4 ) );
-	b2FloatW b4 = i5 == B2_NULL_INDEX ? identity : _mm256_load_ps( (float*)( states + i5 ) );
-	b2FloatW b5 = i6 == B2_NULL_INDEX ? identity : _mm256_load_ps( (float*)( states + i6 ) );
-	b2FloatW b6 = i7 == B2_NULL_INDEX ? identity : _mm256_load_ps( (float*)( states + i7 ) );
-	b2FloatW b7 = i8 == B2_NULL_INDEX ? identity : _mm256_load_ps( (float*)( states + i8 ) );
+	b2FloatW b0 = _mm256_load_ps( (const float*)( states + indices[0] ) );
+	b2FloatW b1 = _mm256_load_ps( (const float*)( states + indices[1] ) );
+	b2FloatW b2 = _mm256_load_ps( (const float*)( states + indices[2] ) );
+	b2FloatW b3 = _mm256_load_ps( (const float*)( states + indices[3] ) );
+	b2FloatW b4 = _mm256_load_ps( (const float*)( states + indices[4] ) );
+	b2FloatW b5 = _mm256_load_ps( (const float*)( states + indices[5] ) );
+	b2FloatW b6 = _mm256_load_ps( (const float*)( states + indices[6] ) );
+	b2FloatW b7 = _mm256_load_ps( (const float*)( states + indices[7] ) );
 
 	b2FloatW t0 = _mm256_unpacklo_ps( b0, b1 );
 	b2FloatW t1 = _mm256_unpackhi_ps( b0, b1 );
@@ -801,7 +799,7 @@ B2_FORCE_INLINE b2BodyStateW b2GatherBodies( const b2BodyState* B2_RESTRICT stat
 
 // This writes back only the velocities (and the unchanged flags). The contact solver does not modify dp and dq,
 // so only the low 16 bytes of each b2BodyState are stored.
-B2_FORCE_INLINE void b2ScatterBodies( b2BodyState* B2_RESTRICT states, int* B2_RESTRICT indices,
+B2_FORCE_INLINE void b2ScatterBodies( b2BodyState* B2_RESTRICT states, const int* B2_RESTRICT indices,
 									  const b2BodyStateW* B2_RESTRICT simdBody )
 {
 	_Static_assert( sizeof( b2BodyState ) == 32, "b2BodyState not 32 bytes" );
@@ -824,77 +822,61 @@ B2_FORCE_INLINE void b2ScatterBodies( b2BodyState* B2_RESTRICT states, int* B2_R
 	int dynamicMask =
 		_mm256_movemask_ps( _mm256_castsi256_ps( _mm256_slli_epi32( _mm256_castps_si256( simdBody->flags ), 31 - 9 ) ) );
 
-	// I don't use any dummy body in the body array because this will lead to multithreaded sharing and the
-	// associated cache flushing.
-
-	// zero means null
+	// The identity sentinel has flags == 0, so dynamicMask never writes to it.
 	if ( dynamicMask & 1 )
 	{
-		_mm_store_ps( (float*)( states + indices[0] - 1 ), _mm256_castps256_ps128( b04 ) );
+		_mm_store_ps( (float*)( states + indices[0] ), _mm256_castps256_ps128( b04 ) );
 	}
 
 	if ( dynamicMask & 2 )
 	{
-		_mm_store_ps( (float*)( states + indices[1] - 1 ), _mm256_castps256_ps128( b15 ) );
+		_mm_store_ps( (float*)( states + indices[1] ), _mm256_castps256_ps128( b15 ) );
 	}
 
 	if ( dynamicMask & 4 )
 	{
-		_mm_store_ps( (float*)( states + indices[2] - 1 ), _mm256_castps256_ps128( b26 ) );
+		_mm_store_ps( (float*)( states + indices[2] ), _mm256_castps256_ps128( b26 ) );
 	}
 
 	if ( dynamicMask & 8 )
 	{
-		_mm_store_ps( (float*)( states + indices[3] - 1 ), _mm256_castps256_ps128( b37 ) );
+		_mm_store_ps( (float*)( states + indices[3] ), _mm256_castps256_ps128( b37 ) );
 	}
 
 	if ( dynamicMask & 16 )
 	{
-		_mm_store_ps( (float*)( states + indices[4] - 1 ), _mm256_extractf128_ps( b04, 1 ) );
+		_mm_store_ps( (float*)( states + indices[4] ), _mm256_extractf128_ps( b04, 1 ) );
 	}
 
 	if ( dynamicMask & 32 )
 	{
-		_mm_store_ps( (float*)( states + indices[5] - 1 ), _mm256_extractf128_ps( b15, 1 ) );
+		_mm_store_ps( (float*)( states + indices[5] ), _mm256_extractf128_ps( b15, 1 ) );
 	}
 
 	if ( dynamicMask & 64 )
 	{
-		_mm_store_ps( (float*)( states + indices[6] - 1 ), _mm256_extractf128_ps( b26, 1 ) );
+		_mm_store_ps( (float*)( states + indices[6] ), _mm256_extractf128_ps( b26, 1 ) );
 	}
 
 	if ( dynamicMask & 128 )
 	{
-		_mm_store_ps( (float*)( states + indices[7] - 1 ), _mm256_extractf128_ps( b37, 1 ) );
+		_mm_store_ps( (float*)( states + indices[7] ), _mm256_extractf128_ps( b37, 1 ) );
 	}
 }
 
 // Gather only the velocities and flags (low 16 bytes of b2BodyState). Used where dp and dq are not needed.
-B2_FORCE_INLINE b2BodyStateW b2GatherVelocities( const b2BodyState* B2_RESTRICT states, int* B2_RESTRICT indices )
+B2_FORCE_INLINE b2BodyStateW b2GatherVelocities( const b2BodyState* B2_RESTRICT states, const int* B2_RESTRICT indices )
 {
 	B2_ASSERT( ( (uintptr_t)states & 0x1F ) == 0 );
 
-	// b2_identityBodyState velocity part: v = 0, w = 0, flags = 0
-	__m128 zero = _mm_setzero_ps();
-
-	// zero means null
-	int i0 = indices[0] - 1;
-	int i1 = indices[1] - 1;
-	int i2 = indices[2] - 1;
-	int i3 = indices[3] - 1;
-	int i4 = indices[4] - 1;
-	int i5 = indices[5] - 1;
-	int i6 = indices[6] - 1;
-	int i7 = indices[7] - 1;
-
-	__m128 a0 = i0 == B2_NULL_INDEX ? zero : _mm_load_ps( (float*)( states + i0 ) );
-	__m128 a1 = i1 == B2_NULL_INDEX ? zero : _mm_load_ps( (float*)( states + i1 ) );
-	__m128 a2 = i2 == B2_NULL_INDEX ? zero : _mm_load_ps( (float*)( states + i2 ) );
-	__m128 a3 = i3 == B2_NULL_INDEX ? zero : _mm_load_ps( (float*)( states + i3 ) );
-	__m128 a4 = i4 == B2_NULL_INDEX ? zero : _mm_load_ps( (float*)( states + i4 ) );
-	__m128 a5 = i5 == B2_NULL_INDEX ? zero : _mm_load_ps( (float*)( states + i5 ) );
-	__m128 a6 = i6 == B2_NULL_INDEX ? zero : _mm_load_ps( (float*)( states + i6 ) );
-	__m128 a7 = i7 == B2_NULL_INDEX ? zero : _mm_load_ps( (float*)( states + i7 ) );
+	__m128 a0 = _mm_load_ps( (const float*)( states + indices[0] ) );
+	__m128 a1 = _mm_load_ps( (const float*)( states + indices[1] ) );
+	__m128 a2 = _mm_load_ps( (const float*)( states + indices[2] ) );
+	__m128 a3 = _mm_load_ps( (const float*)( states + indices[3] ) );
+	__m128 a4 = _mm_load_ps( (const float*)( states + indices[4] ) );
+	__m128 a5 = _mm_load_ps( (const float*)( states + indices[5] ) );
+	__m128 a6 = _mm_load_ps( (const float*)( states + indices[6] ) );
+	__m128 a7 = _mm_load_ps( (const float*)( states + indices[7] ) );
 
 	b2FloatW b04 = _mm256_insertf128_ps( _mm256_castps128_ps256( a0 ), a4, 1 );
 	b2FloatW b15 = _mm256_insertf128_ps( _mm256_castps128_ps256( a1 ), a5, 1 );
@@ -920,32 +902,19 @@ B2_FORCE_INLINE b2BodyStateW b2GatherVelocities( const b2BodyState* B2_RESTRICT 
 #elif defined( B2_SIMD_NEON )
 
 // This is a load and transpose
-B2_FORCE_INLINE b2BodyStateW b2GatherBodies( const b2BodyState* B2_RESTRICT states, int* B2_RESTRICT indices )
+B2_FORCE_INLINE b2BodyStateW b2GatherBodies( const b2BodyState* B2_RESTRICT states, const int* B2_RESTRICT indices )
 {
 	_Static_assert( sizeof( b2BodyState ) == 32, "b2BodyState not 32 bytes" );
 	B2_ASSERT( ( (uintptr_t)states & 0x1F ) == 0 );
 
-	// [vx vy w flags]
-	b2FloatW identityA = b2ZeroW();
-
-	// [dpx dpy dqc dqs]
-
-	b2FloatW identityB = b2SetW( 0.0f, 0.0f, 1.0f, 0.0f );
-
-	// zero means null
-	int i1 = indices[0] - 1;
-	int i2 = indices[1] - 1;
-	int i3 = indices[2] - 1;
-	int i4 = indices[3] - 1;
-
-	b2FloatW b1a = i1 == B2_NULL_INDEX ? identityA : vld1q_f32( (float*)( states + i1 ) + 0 );
-	b2FloatW b1b = i1 == B2_NULL_INDEX ? identityB : vld1q_f32( (float*)( states + i1 ) + 4 );
-	b2FloatW b2a = i2 == B2_NULL_INDEX ? identityA : vld1q_f32( (float*)( states + i2 ) + 0 );
-	b2FloatW b2b = i2 == B2_NULL_INDEX ? identityB : vld1q_f32( (float*)( states + i2 ) + 4 );
-	b2FloatW b3a = i3 == B2_NULL_INDEX ? identityA : vld1q_f32( (float*)( states + i3 ) + 0 );
-	b2FloatW b3b = i3 == B2_NULL_INDEX ? identityB : vld1q_f32( (float*)( states + i3 ) + 4 );
-	b2FloatW b4a = i4 == B2_NULL_INDEX ? identityA : vld1q_f32( (float*)( states + i4 ) + 0 );
-	b2FloatW b4b = i4 == B2_NULL_INDEX ? identityB : vld1q_f32( (float*)( states + i4 ) + 4 );
+	b2FloatW b1a = vld1q_f32( (const float*)( states + indices[0] ) + 0 );
+	b2FloatW b1b = vld1q_f32( (const float*)( states + indices[0] ) + 4 );
+	b2FloatW b2a = vld1q_f32( (const float*)( states + indices[1] ) + 0 );
+	b2FloatW b2b = vld1q_f32( (const float*)( states + indices[1] ) + 4 );
+	b2FloatW b3a = vld1q_f32( (const float*)( states + indices[2] ) + 0 );
+	b2FloatW b3b = vld1q_f32( (const float*)( states + indices[2] ) + 4 );
+	b2FloatW b4a = vld1q_f32( (const float*)( states + indices[3] ) + 0 );
+	b2FloatW b4b = vld1q_f32( (const float*)( states + indices[3] ) + 4 );
 
 	// [vx1 vx3 vy1 vy3]
 	b2FloatW t1a = b2UnpackLoW( b1a, b3a );
@@ -980,56 +949,40 @@ B2_FORCE_INLINE b2BodyStateW b2GatherBodies( const b2BodyState* B2_RESTRICT stat
 
 // This writes only the velocities back to the solver bodies
 // https://developer.arm.com/documentation/102107a/0100/Floating-point-4x4-matrix-transposition
-B2_FORCE_INLINE void b2ScatterBodies( b2BodyState* B2_RESTRICT states, int* B2_RESTRICT indices,
+B2_FORCE_INLINE void b2ScatterBodies( b2BodyState* B2_RESTRICT states, const int* B2_RESTRICT indices,
 									  const b2BodyStateW* B2_RESTRICT simdBody )
 {
 	_Static_assert( sizeof( b2BodyState ) == 32, "b2BodyState not 32 bytes" );
 	B2_ASSERT( ( (uintptr_t)states & 0x1F ) == 0 );
 
-	//	b2FloatW x = b2SetW(0.0f, 1.0f, 2.0f, 3.0f);
-	//	b2FloatW y = b2SetW(4.0f, 5.0f, 6.0f, 7.0f);
-	//	b2FloatW z = b2SetW(8.0f, 9.0f, 10.0f, 11.0f);
-	//	b2FloatW w = b2SetW(12.0f, 13.0f, 14.0f, 15.0f);
-	//
-	//	float32x4x2_t rr1 = vtrnq_f32( x, y );
-	//	float32x4x2_t rr2 = vtrnq_f32( z, w );
-	//
-	//	float32x4_t b1 = vcombine_f32(vget_low_f32(rr1.val[0]), vget_low_f32(rr2.val[0]));
-	//	float32x4_t b2 = vcombine_f32(vget_low_f32(rr1.val[1]), vget_low_f32(rr2.val[1]));
-	//	float32x4_t b3 = vcombine_f32(vget_high_f32(rr1.val[0]), vget_high_f32(rr2.val[0]));
-	//	float32x4_t b4 = vcombine_f32(vget_high_f32(rr1.val[1]), vget_high_f32(rr2.val[1]));
-
 	// transpose
 	float32x4x2_t r1 = vtrnq_f32( simdBody->v.X, simdBody->v.Y );
 	float32x4x2_t r2 = vtrnq_f32( simdBody->w, simdBody->flags );
 
-	// zero means null
-	int i1 = indices[0] - 1;
-	int i2 = indices[1] - 1;
-	int i3 = indices[2] - 1;
-	int i4 = indices[3] - 1;
+	int i1 = indices[0];
+	int i2 = indices[1];
+	int i3 = indices[2];
+	int i4 = indices[3];
 
-	// I don't use any dummy body in the body array because this will lead to multithreaded sharing and the
-	// associated cache flushing.
-	if ( i1 != B2_NULL_INDEX && ( states[i1].flags & b2_dynamicFlag ) != 0 )
+	if ( ( states[i1].flags & b2_dynamicFlag ) != 0 )
 	{
 		float32x4_t body1 = vcombine_f32( vget_low_f32( r1.val[0] ), vget_low_f32( r2.val[0] ) );
 		b2StoreW( (float*)( states + i1 ), body1 );
 	}
 
-	if ( i2 != B2_NULL_INDEX && ( states[i2].flags & b2_dynamicFlag ) != 0 )
+	if ( ( states[i2].flags & b2_dynamicFlag ) != 0 )
 	{
 		float32x4_t body2 = vcombine_f32( vget_low_f32( r1.val[1] ), vget_low_f32( r2.val[1] ) );
 		b2StoreW( (float*)( states + i2 ), body2 );
 	}
 
-	if ( i3 != B2_NULL_INDEX && ( states[i3].flags & b2_dynamicFlag ) != 0 )
+	if ( ( states[i3].flags & b2_dynamicFlag ) != 0 )
 	{
 		float32x4_t body3 = vcombine_f32( vget_high_f32( r1.val[0] ), vget_high_f32( r2.val[0] ) );
 		b2StoreW( (float*)( states + i3 ), body3 );
 	}
 
-	if ( i4 != B2_NULL_INDEX && ( states[i4].flags & b2_dynamicFlag ) != 0 )
+	if ( ( states[i4].flags & b2_dynamicFlag ) != 0 )
 	{
 		float32x4_t body4 = vcombine_f32( vget_high_f32( r1.val[1] ), vget_high_f32( r2.val[1] ) );
 		b2StoreW( (float*)( states + i4 ), body4 );
@@ -1039,32 +992,20 @@ B2_FORCE_INLINE void b2ScatterBodies( b2BodyState* B2_RESTRICT states, int* B2_R
 #elif defined( B2_SIMD_SSE2 )
 
 // This is a load and transpose. Force inline is a big win on MSVC, but Clang already inlined it.
-B2_FORCE_INLINE b2BodyStateW b2GatherBodies( const b2BodyState* B2_RESTRICT states, int* B2_RESTRICT indices )
+B2_FORCE_INLINE b2BodyStateW b2GatherBodies( const b2BodyState* B2_RESTRICT states, const int* B2_RESTRICT indices )
 {
 	_Static_assert( sizeof( b2BodyState ) == 32, "b2BodyState not 32 bytes" );
 	B2_ASSERT( ( (uintptr_t)states & 0x1F ) == 0 );
 	B2_VALIDATE( indices[0] >= 0 && indices[1] >= 0 && indices[2] >= 0 && indices[3] >= 0 );
 
-	// [vx vy w flags]
-	b2FloatW identityA = b2ZeroW();
-
-	// [dpx dpy dqc dqs]
-	b2FloatW identityB = b2SetW( 0.0f, 0.0f, 1.0f, 0.0f );
-
-	// zero means null
-	int i1 = indices[0] - 1;
-	int i2 = indices[1] - 1;
-	int i3 = indices[2] - 1;
-	int i4 = indices[3] - 1;
-
-	b2FloatW b1a = i1 == B2_NULL_INDEX ? identityA : _mm_load_ps( (float*)( states + i1 ) + 0 );
-	b2FloatW b1b = i1 == B2_NULL_INDEX ? identityB : _mm_load_ps( (float*)( states + i1 ) + 4 );
-	b2FloatW b2a = i2 == B2_NULL_INDEX ? identityA : _mm_load_ps( (float*)( states + i2 ) + 0 );
-	b2FloatW b2b = i2 == B2_NULL_INDEX ? identityB : _mm_load_ps( (float*)( states + i2 ) + 4 );
-	b2FloatW b3a = i3 == B2_NULL_INDEX ? identityA : _mm_load_ps( (float*)( states + i3 ) + 0 );
-	b2FloatW b3b = i3 == B2_NULL_INDEX ? identityB : _mm_load_ps( (float*)( states + i3 ) + 4 );
-	b2FloatW b4a = i4 == B2_NULL_INDEX ? identityA : _mm_load_ps( (float*)( states + i4 ) + 0 );
-	b2FloatW b4b = i4 == B2_NULL_INDEX ? identityB : _mm_load_ps( (float*)( states + i4 ) + 4 );
+	b2FloatW b1a = _mm_load_ps( (const float*)( states + indices[0] ) + 0 );
+	b2FloatW b1b = _mm_load_ps( (const float*)( states + indices[0] ) + 4 );
+	b2FloatW b2a = _mm_load_ps( (const float*)( states + indices[1] ) + 0 );
+	b2FloatW b2b = _mm_load_ps( (const float*)( states + indices[1] ) + 4 );
+	b2FloatW b3a = _mm_load_ps( (const float*)( states + indices[2] ) + 0 );
+	b2FloatW b3b = _mm_load_ps( (const float*)( states + indices[2] ) + 4 );
+	b2FloatW b4a = _mm_load_ps( (const float*)( states + indices[3] ) + 0 );
+	b2FloatW b4b = _mm_load_ps( (const float*)( states + indices[3] ) + 4 );
 
 	// [vx1 vx3 vy1 vy3]
 	b2FloatW t1a = b2UnpackLoW( b1a, b3a );
@@ -1098,7 +1039,7 @@ B2_FORCE_INLINE b2BodyStateW b2GatherBodies( const b2BodyState* B2_RESTRICT stat
 }
 
 // This writes only the velocities back to the solver bodies. Force inline is a big win on MSVC, but Clang already inlined it.
-B2_FORCE_INLINE void b2ScatterBodies( b2BodyState* B2_RESTRICT states, int* B2_RESTRICT indices,
+B2_FORCE_INLINE void b2ScatterBodies( b2BodyState* B2_RESTRICT states, const int* B2_RESTRICT indices,
 									  const b2BodyStateW* B2_RESTRICT simdBody )
 {
 	_Static_assert( sizeof( b2BodyState ) == 32, "b2BodyState not 32 bytes" );
@@ -1117,57 +1058,42 @@ B2_FORCE_INLINE void b2ScatterBodies( b2BodyState* B2_RESTRICT states, int* B2_R
 	_Static_assert( b2_dynamicFlag == ( 1 << 9 ), "dynamic flag must be bit 9" );
 	int dynamicMask = _mm_movemask_ps( _mm_castsi128_ps( _mm_slli_epi32( _mm_castps_si128( simdBody->flags ), 31 - 9 ) ) );
 
-	// zero means null
-	int i1 = indices[0] - 1;
-	int i2 = indices[1] - 1;
-	int i3 = indices[2] - 1;
-	int i4 = indices[3] - 1;
-
-	// I don't use any dummy body in the body array because this will lead to multithreaded cache coherence problems.
 	if ( dynamicMask & 1 )
 	{
 		// [t1.x t1.y t3.x t3.y]
-		b2StoreW( (float*)( states + i1 ), _mm_shuffle_ps( t1, t3, _MM_SHUFFLE( 1, 0, 1, 0 ) ) );
+		b2StoreW( (float*)( states + indices[0] ), _mm_shuffle_ps( t1, t3, _MM_SHUFFLE( 1, 0, 1, 0 ) ) );
 	}
 
 	if ( dynamicMask & 2 )
 	{
 		// [t1.z t1.w t3.z t3.w]
-		b2StoreW( (float*)( states + i2 ), _mm_shuffle_ps( t1, t3, _MM_SHUFFLE( 3, 2, 3, 2 ) ) );
+		b2StoreW( (float*)( states + indices[1] ), _mm_shuffle_ps( t1, t3, _MM_SHUFFLE( 3, 2, 3, 2 ) ) );
 	}
 
 	if ( dynamicMask & 4 )
 	{
 		// [t2.x t2.y t4.x t4.y]
-		b2StoreW( (float*)( states + i3 ), _mm_shuffle_ps( t2, t4, _MM_SHUFFLE( 1, 0, 1, 0 ) ) );
+		b2StoreW( (float*)( states + indices[2] ), _mm_shuffle_ps( t2, t4, _MM_SHUFFLE( 1, 0, 1, 0 ) ) );
 	}
 
 	if ( dynamicMask & 8 )
 	{
 		// [t2.z t2.w t4.z t4.w]
-		b2StoreW( (float*)( states + i4 ), _mm_shuffle_ps( t2, t4, _MM_SHUFFLE( 3, 2, 3, 2 ) ) );
+		b2StoreW( (float*)( states + indices[3] ), _mm_shuffle_ps( t2, t4, _MM_SHUFFLE( 3, 2, 3, 2 ) ) );
 	}
 }
 
 #else
 
 // This is a load and transpose
-B2_FORCE_INLINE b2BodyStateW b2GatherBodies( const b2BodyState* B2_RESTRICT states, int* B2_RESTRICT indices )
+B2_FORCE_INLINE b2BodyStateW b2GatherBodies( const b2BodyState* B2_RESTRICT states, const int* B2_RESTRICT indices )
 {
 	B2_VALIDATE( indices[0] >= 0 && indices[1] >= 0 && indices[2] >= 0 && indices[3] >= 0 );
 
-	b2BodyState identity = b2_identityBodyState;
-
-	// zero means null
-	int i1 = indices[0] - 1;
-	int i2 = indices[1] - 1;
-	int i3 = indices[2] - 1;
-	int i4 = indices[3] - 1;
-
-	b2BodyState s1 = i1 == B2_NULL_INDEX ? identity : states[i1];
-	b2BodyState s2 = i2 == B2_NULL_INDEX ? identity : states[i2];
-	b2BodyState s3 = i3 == B2_NULL_INDEX ? identity : states[i3];
-	b2BodyState s4 = i4 == B2_NULL_INDEX ? identity : states[i4];
+	b2BodyState s1 = states[indices[0]];
+	b2BodyState s2 = states[indices[1]];
+	b2BodyState s3 = states[indices[2]];
+	b2BodyState s4 = states[indices[3]];
 
 	b2BodyStateW simdBody;
 	simdBody.v.X = (b2FloatW){ s1.linearVelocity.x, s2.linearVelocity.x, s3.linearVelocity.x, s4.linearVelocity.x };
@@ -1183,18 +1109,17 @@ B2_FORCE_INLINE b2BodyStateW b2GatherBodies( const b2BodyState* B2_RESTRICT stat
 }
 
 // This writes only the velocities back to the solver bodies
-B2_FORCE_INLINE void b2ScatterBodies( b2BodyState* B2_RESTRICT states, int* B2_RESTRICT indices,
+B2_FORCE_INLINE void b2ScatterBodies( b2BodyState* B2_RESTRICT states, const int* B2_RESTRICT indices,
 									  const b2BodyStateW* B2_RESTRICT simdBody )
 {
 	B2_VALIDATE( indices[0] >= 0 && indices[1] >= 0 && indices[2] >= 0 && indices[3] >= 0 );
 
-	// zero means null
-	int i1 = indices[0] - 1;
-	int i2 = indices[1] - 1;
-	int i3 = indices[2] - 1;
-	int i4 = indices[3] - 1;
+	int i1 = indices[0];
+	int i2 = indices[1];
+	int i3 = indices[2];
+	int i4 = indices[3];
 
-	if ( i1 != B2_NULL_INDEX && ( states[i1].flags & b2_dynamicFlag ) != 0 )
+	if ( ( states[i1].flags & b2_dynamicFlag ) != 0 )
 	{
 		b2BodyState* state = states + i1;
 		state->linearVelocity.x = simdBody->v.X.x;
@@ -1202,7 +1127,7 @@ B2_FORCE_INLINE void b2ScatterBodies( b2BodyState* B2_RESTRICT states, int* B2_R
 		state->angularVelocity = simdBody->w.x;
 	}
 
-	if ( i2 != B2_NULL_INDEX && ( states[i2].flags & b2_dynamicFlag ) != 0 )
+	if ( ( states[i2].flags & b2_dynamicFlag ) != 0 )
 	{
 		b2BodyState* state = states + i2;
 		state->linearVelocity.x = simdBody->v.X.y;
@@ -1210,7 +1135,7 @@ B2_FORCE_INLINE void b2ScatterBodies( b2BodyState* B2_RESTRICT states, int* B2_R
 		state->angularVelocity = simdBody->w.y;
 	}
 
-	if ( i3 != B2_NULL_INDEX && ( states[i3].flags & b2_dynamicFlag ) != 0 )
+	if ( ( states[i3].flags & b2_dynamicFlag ) != 0 )
 	{
 		b2BodyState* state = states + i3;
 		state->linearVelocity.x = simdBody->v.X.z;
@@ -1218,7 +1143,7 @@ B2_FORCE_INLINE void b2ScatterBodies( b2BodyState* B2_RESTRICT states, int* B2_R
 		state->angularVelocity = simdBody->w.z;
 	}
 
-	if ( i4 != B2_NULL_INDEX && ( states[i4].flags & b2_dynamicFlag ) != 0 )
+	if ( ( states[i4].flags & b2_dynamicFlag ) != 0 )
 	{
 		b2BodyState* state = states + i4;
 		state->linearVelocity.x = simdBody->v.X.w;
@@ -1234,13 +1159,12 @@ B2_FORCE_INLINE void b2ScatterBodies( b2BodyState* B2_RESTRICT states, int* B2_R
 #define b2GatherVelocities b2GatherBodies
 #endif
 
-// Prefetch the body states of a wide constraint. The indices are base 1.
+// Prefetch the body states of a wide constraint.
 static inline void b2PrefetchBodies( const b2BodyState* states, const int* indices )
 {
-	uintptr_t base = (uintptr_t)states - sizeof( b2BodyState );
 	for ( int k = 0; k < B2_SIMD_WIDTH; ++k )
 	{
-		b2Prefetch( base + (uintptr_t)indices[k] * sizeof( b2BodyState ) );
+		b2Prefetch( states + indices[k] );
 	}
 }
 
@@ -1266,6 +1190,55 @@ _Static_assert( offsetof( b2ManifoldPoint, normalImpulse ) == 20, "manifold poin
 _Static_assert( offsetof( b2ManifoldPoint, tangentImpulse ) == 24, "manifold point layout" );
 _Static_assert( sizeof( b2ManifoldPoint ) >= 32, "manifold point layout" );
 
+// Map a Prepare/Store chunk index onto the same per-color wide slice that each worker owns
+// in graphColorBlocks during WarmStart/Push/Solve so wide constraints stay hot in private L2.
+static inline bool b2GetContactChunkRange( int chunkIndex, int chunkCount, int workerCount, int blockSize, int blockCount,
+										   int wideCount, int* startOut, int* endOut )
+{
+	if ( wideCount == 0 )
+	{
+		return false;
+	}
+
+	if ( chunkCount == 1 )
+	{
+		*startOut = 0;
+		*endOut = wideCount;
+		return true;
+	}
+
+	int chunksPerWorker = chunkCount / workerCount;
+	int workerIndex = chunkIndex / chunksPerWorker;
+	int localChunk = chunkIndex - workerIndex * chunksPerWorker;
+
+	int b0, b1;
+	if ( blockCount <= workerCount )
+	{
+		b0 = workerIndex < blockCount ? workerIndex : blockCount;
+		b1 = workerIndex < blockCount ? workerIndex + 1 : blockCount;
+	}
+	else
+	{
+		int blocksPerWorker = blockCount / workerCount;
+		int remainder = blockCount - blocksPerWorker * workerCount;
+		b0 = blocksPerWorker * workerIndex + b2MinInt( remainder, workerIndex );
+		b1 = workerIndex + 1 < workerCount ? blocksPerWorker * ( workerIndex + 1 ) + b2MinInt( remainder, workerIndex + 1 )
+										   : blockCount;
+	}
+
+	int b = b0 + localChunk;
+	if ( b >= b1 )
+	{
+		return false;
+	}
+
+	int start = b * blockSize;
+	int end = b2MinInt( start + blockSize, wideCount );
+	*startOut = start;
+	*endOut = end;
+	return start < end;
+}
+
 // Prepare wide contact constraints.
 // Potential optimization: for SSE2 load 4 manifold points and transpose, like the body gather/scatter.
 // I would need to reorder the manifold point so that constraint data comes first.
@@ -1274,8 +1247,8 @@ void B2_WIDE( b2PrepareContacts_Wide )( b2SolverBlock block, b2StepContext* cont
 	b2TracyCZoneNC( prepare_contact, "Prepare Contact", b2_colorYellow, true );
 	b2World* world = context->world;
 	b2BodyState* states = context->states;
+	int identityStateIndex = context->identityStateIndex;
 	b2ContactPrepareSpan* spans = context->contactPrepareSpans;
-	b2ContactConstraintWide* wideBase = context->wideContactConstraints;
 
 #if B2_ENABLE_VALIDATION
 	b2Body* bodies = world->bodies.data;
@@ -1285,35 +1258,36 @@ void B2_WIDE( b2PrepareContacts_Wide )( b2SolverBlock block, b2StepContext* cont
 	b2FloatW oneW = b2SplatW( 1.0f );
 	b2FloatW warmStartScale = world->enableWarmStarting ? oneW : zeroW;
 	bool anyRestitution = false;
+	bool anyHitEvents = false;
+	bool anyRollingResistance = false;
+	bool anyTangentSpeed = false;
+	bool propagateRestitution = world->enableRestitutionPropagation;
 
-	int wideIndex = block.startIndex;
-	int endWideIndex = block.startIndex + block.count;
+	int chunkIndex = block.startIndex;
+	int chunkCount = context->contactChunkCount;
+	int workerCount = context->workerCount;
+	int activeColorCount = context->activeColorCount;
 
-	// Find color for start index. Linear search but fast.
-	int colorIndex = 0;
-	while ( spans[colorIndex + 1].start <= wideIndex )
+	for ( int colorIndex = 0; colorIndex < activeColorCount; ++colorIndex )
 	{
-		colorIndex += 1;
-	}
+		int localStart, localEnd;
+		if ( b2GetContactChunkRange( chunkIndex, chunkCount, workerCount, spans[colorIndex].blockSize,
+									 spans[colorIndex].blockCount, spans[colorIndex].wideCount, &localStart,
+									 &localEnd ) == false )
+		{
+			continue;
+		}
 
-	// Loop over block
-	while ( wideIndex < endWideIndex )
-	{
-		int colorWideStart = spans[colorIndex].start;
-		int colorWideEndIndex = b2MinInt( spans[colorIndex + 1].start, endWideIndex );
 		int colorContactCount = spans[colorIndex].count;
 		b2ContactSim* contactSims = spans[colorIndex].contacts;
+		b2ContactConstraintWide* colorWide = spans[colorIndex].wideConstraints;
+		b2ContactRestitutionWide* colorRestitution = spans[colorIndex].wideRestitution;
 
-#if B2_ENABLE_VALIDATION
-		int expectedWide = colorContactCount > 0 ? ( ( colorContactCount - 1 ) >> B2_SIMD_SHIFT ) + 1 : 0;
-		B2_ASSERT( spans[colorIndex + 1].start - spans[colorIndex].start == expectedWide );
-#endif
-
-		// Loop over color
-		for ( ; wideIndex < colorWideEndIndex; ++wideIndex )
+		// Loop over this worker's slice of the color
+		for ( int localWideIndex = localStart; localWideIndex < localEnd; ++localWideIndex )
 		{
-			b2ContactConstraintWide* cw = wideBase + wideIndex;
-			int localWideIndex = wideIndex - colorWideStart;
+			b2ContactConstraintWide* cw = colorWide + localWideIndex;
+			b2ContactRestitutionWide* rw = colorRestitution + localWideIndex;
 
 			b2ContactSim* contactLanes[B2_SIMD_WIDTH];
 			uint32_t hitEvents = 0;
@@ -1327,9 +1301,11 @@ void B2_WIDE( b2PrepareContacts_Wide )( b2SolverBlock block, b2StepContext* cont
 					b2ContactSim* c = contactSims + contactIndex;
 					contactLanes[laneIndex] = c;
 
-					// index base-1
-					cw->indexA[laneIndex] = b2DecodeAwakeIndex( c->encodedBodySimA ) + 1;
-					cw->indexB[laneIndex] = b2DecodeAwakeIndex( c->encodedBodySimB ) + 1;
+					// Direct index into states; static/null bodies point to the read-only identity sentinel
+					int indexA = b2DecodeAwakeIndex( c->encodedBodySimA );
+					int indexB = b2DecodeAwakeIndex( c->encodedBodySimB );
+					cw->indexA[laneIndex] = indexA >= 0 ? indexA : identityStateIndex;
+					cw->indexB[laneIndex] = indexB >= 0 ? indexB : identityStateIndex;
 					hitEvents |= ( c->simFlags & b2_simEnableHitEvent );
 					toiFlags |= ( c->simFlags & b2_simHadTimeOfImpact );
 
@@ -1343,24 +1319,41 @@ void B2_WIDE( b2PrepareContacts_Wide )( b2SolverBlock block, b2StepContext* cont
 				else
 				{
 					contactLanes[laneIndex] = &b2_zeroContactSim;
+					cw->indexA[laneIndex] = identityStateIndex;
+					cw->indexB[laneIndex] = identityStateIndex;
 				}
 			}
 
-			B2_GATHER_LANES( cw->invMassA, invMassA );
-			B2_GATHER_LANES( cw->invMassB, invMassB );
-			B2_GATHER_LANES( cw->invIA, invIA );
-			B2_GATHER_LANES( cw->invIB, invIB );
-			B2_GATHER_LANES( cw->normal.X, manifold.normal.x );
-			B2_GATHER_LANES( cw->normal.Y, manifold.normal.y );
+			b2FloatW invMassA, invMassB, invIA, invIB;
+			b2Vec2W normal;
+			B2_GATHER_LANES( invMassA, invMassA );
+			B2_GATHER_LANES( invMassB, invMassB );
+			B2_GATHER_LANES( invIA, invIA );
+			B2_GATHER_LANES( invIB, invIB );
+			B2_GATHER_LANES( normal.X, manifold.normal.x );
+			B2_GATHER_LANES( normal.Y, manifold.normal.y );
+			cw->invMassA = invMassA;
+			cw->invMassB = invMassB;
+			cw->invIA = invIA;
+			cw->invIB = invIB;
+			cw->normal = normal;
+			b2FloatW invMassSum = b2AddW( invMassA, invMassB );
+
 			B2_GATHER_LANES( cw->friction, friction );
-			B2_GATHER_LANES( cw->tangentSpeed, tangentSpeed );
-			B2_GATHER_LANES( cw->rollingResistance, rollingResistance );
-			B2_GATHER_LANES( cw->rollingImpulse, manifold.rollingImpulse );
-			cw->rollingImpulse = b2MulW( warmStartScale, cw->rollingImpulse );
+			b2FloatW tangentSpeed, rollingResistance, rollingImpulse;
+			B2_GATHER_LANES( tangentSpeed, tangentSpeed );
+			B2_GATHER_LANES( rollingResistance, rollingResistance );
+			B2_GATHER_LANES( rollingImpulse, manifold.rollingImpulse );
+			cw->tangentSpeed = tangentSpeed;
+			cw->rollingResistance = rollingResistance;
+			cw->rollingImpulse = b2MulW( warmStartScale, rollingImpulse );
+			anyTangentSpeed = anyTangentSpeed || ( b2AllZeroW( tangentSpeed ) == false );
+			anyRollingResistance = anyRollingResistance || ( b2AllZeroW( rollingResistance ) == false );
 
-			B2_GATHER_LANES( cw->restitution, restitution );
+			b2FloatW restitution;
+			B2_GATHER_LANES( restitution, restitution );
 
-			b2Vec2W tangent = b2RightPerpW( cw->normal );
+			b2Vec2W tangent = b2RightPerpW( normal );
 
 			b2FloatW pointCounts;
 #if B2_SIMD_WIDTH == 4
@@ -1392,7 +1385,9 @@ void B2_WIDE( b2PrepareContacts_Wide )( b2SolverBlock block, b2StepContext* cont
 #endif
 			}
 
+			b2Vec2W anchorA1, anchorB1;
 			{
+				b2FloatW baseSeparation1, normalImpulse1, tangentImpulse1;
 				// Optimized transpose gather. Similar to b2GatherBodies.
 #if B2_SIMD_WIDTH == 4
 				b2FloatW m1a = b2LoadU( (float*)( contactLanes[0]->manifold.points + 0 ) + 0 );
@@ -1413,13 +1408,13 @@ void B2_WIDE( b2PrepareContacts_Wide )( b2SolverBlock block, b2StepContext* cont
 				b2FloatW t3b = b2UnpackHiW( m1b, m3b );
 				b2FloatW t4b = b2UnpackHiW( m2b, m4b );
 
-				cw->anchorA1.X = b2UnpackLoW( t1a, t2a );
-				cw->anchorA1.Y = b2UnpackHiW( t1a, t2a );
-				cw->anchorB1.X = b2UnpackLoW( t3a, t4a );
-				cw->anchorB1.Y = b2UnpackHiW( t3a, t4a );
-				cw->baseSeparation1 = b2UnpackLoW( t1b, t2b );
-				cw->normalImpulse1 = b2UnpackHiW( t1b, t2b );
-				cw->tangentImpulse1 = b2UnpackLoW( t3b, t4b );
+				anchorA1.X = b2UnpackLoW( t1a, t2a );
+				anchorA1.Y = b2UnpackHiW( t1a, t2a );
+				anchorB1.X = b2UnpackLoW( t3a, t4a );
+				anchorB1.Y = b2UnpackHiW( t3a, t4a );
+				baseSeparation1 = b2UnpackLoW( t1b, t2b );
+				normalImpulse1 = b2UnpackHiW( t1b, t2b );
+				tangentImpulse1 = b2UnpackLoW( t3b, t4b );
 #elif B2_SIMD_WIDTH == 8
 				b2FloatW m1 = b2LoadU( (float*)( contactLanes[0]->manifold.points + 0 ) );
 				b2FloatW m2 = b2LoadU( (float*)( contactLanes[1]->manifold.points + 0 ) );
@@ -1447,54 +1442,53 @@ void B2_WIDE( b2PrepareContacts_Wide )( b2SolverBlock block, b2StepContext* cont
 				b2FloatW tt7 = _mm256_shuffle_ps( t6, t8, _MM_SHUFFLE( 1, 0, 1, 0 ) );
 				b2FloatW tt8 = _mm256_shuffle_ps( t6, t8, _MM_SHUFFLE( 3, 2, 3, 2 ) );
 
-				cw->anchorA1.X = _mm256_permute2f128_ps( tt1, tt5, 0x20 );
-				cw->anchorA1.Y = _mm256_permute2f128_ps( tt2, tt6, 0x20 );
-				cw->anchorB1.X = _mm256_permute2f128_ps( tt3, tt7, 0x20 );
-				cw->anchorB1.Y = _mm256_permute2f128_ps( tt4, tt8, 0x20 );
-				cw->baseSeparation1 = _mm256_permute2f128_ps( tt1, tt5, 0x31 );
-				cw->normalImpulse1 = _mm256_permute2f128_ps( tt2, tt6, 0x31 );
-				cw->tangentImpulse1 = _mm256_permute2f128_ps( tt3, tt7, 0x31 );
+				anchorA1.X = _mm256_permute2f128_ps( tt1, tt5, 0x20 );
+				anchorA1.Y = _mm256_permute2f128_ps( tt2, tt6, 0x20 );
+				anchorB1.X = _mm256_permute2f128_ps( tt3, tt7, 0x20 );
+				anchorB1.Y = _mm256_permute2f128_ps( tt4, tt8, 0x20 );
+				baseSeparation1 = _mm256_permute2f128_ps( tt1, tt5, 0x31 );
+				normalImpulse1 = _mm256_permute2f128_ps( tt2, tt6, 0x31 );
+				tangentImpulse1 = _mm256_permute2f128_ps( tt3, tt7, 0x31 );
 #endif
+				cw->anchorA1 = anchorA1;
+				cw->anchorB1 = anchorB1;
 
 				if ( toiFlags != 0 )
 				{
-					b2FloatW separation = cw->baseSeparation1;
-					b2FloatW liftMask = b2GreaterThanW( separation, b2SplatW( B2_TOI_RIGID_SEPARATION_LIMIT ) );
-					cw->baseSeparation1 = b2BlendW( separation, b2MaxW( separation, separationFloor ), liftMask );
+					b2FloatW liftMask = b2GreaterThanW( baseSeparation1, b2SplatW( B2_TOI_RIGID_SEPARATION_LIMIT ) );
+					baseSeparation1 = b2BlendW( baseSeparation1, b2MaxW( baseSeparation1, separationFloor ), liftMask );
 				}
 
-				b2FloatW offset = b2DotW( b2SubVW( cw->anchorB1, cw->anchorA1 ), cw->normal );
-				cw->baseSeparation1 = b2SubW( cw->baseSeparation1, offset );
-				cw->normalImpulse1 = b2MulW( warmStartScale, cw->normalImpulse1 );
-				cw->tangentImpulse1 = b2MulW( warmStartScale, cw->tangentImpulse1 );
+				b2FloatW offset = b2DotW( b2SubVW( anchorB1, anchorA1 ), normal );
+				cw->baseSeparation1 = b2SubW( baseSeparation1, offset );
+				cw->normalImpulse1 = b2MulW( warmStartScale, normalImpulse1 );
+				cw->tangentImpulse1 = b2MulW( warmStartScale, tangentImpulse1 );
 				cw->totalNormalImpulse1 = zeroW;
-				cw->relativeVelocity1 = zeroW;
-				cw->restitutionImpulse1 = zeroW;
 
 				// Effective mass along normal.
 				{
-					b2FloatW rnA = b2CrossW( cw->anchorA1, cw->normal );
-					b2FloatW rnB = b2CrossW( cw->anchorB1, cw->normal );
-					b2FloatW k = b2AddW( cw->invMassA, cw->invMassB );
-					k = b2MulAddW( k, cw->invIA, b2MulW( rnA, rnA ) );
-					k = b2MulAddW( k, cw->invIB, b2MulW( rnB, rnB ) );
-					b2FloatW test = b2GreaterThanW( k, b2ZeroW() );
-					cw->normalMass1 = b2BlendW( b2ZeroW(), b2DivW( oneW, k ), test );
+					b2FloatW rnA = b2CrossW( anchorA1, normal );
+					b2FloatW rnB = b2CrossW( anchorB1, normal );
+					b2FloatW k = b2MulAddW( invMassSum, invIA, b2MulW( rnA, rnA ) );
+					k = b2MulAddW( k, invIB, b2MulW( rnB, rnB ) );
+					b2FloatW test = b2GreaterThanW( k, zeroW );
+					cw->normalMass1 = b2BlendW( zeroW, b2DivW( oneW, k ), test );
 				}
 
 				// Effective mass along tangent.
 				{
-					b2FloatW rtA = b2CrossW( cw->anchorA1, tangent );
-					b2FloatW rtB = b2CrossW( cw->anchorB1, tangent );
-					b2FloatW k = b2AddW( cw->invMassA, cw->invMassB );
-					k = b2MulAddW( k, cw->invIA, b2MulW( rtA, rtA ) );
-					k = b2MulAddW( k, cw->invIB, b2MulW( rtB, rtB ) );
-					b2FloatW test = b2GreaterThanW( k, b2ZeroW() );
-					cw->tangentMass1 = b2BlendW( b2ZeroW(), b2DivW( oneW, k ), test );
+					b2FloatW rtA = b2CrossW( anchorA1, tangent );
+					b2FloatW rtB = b2CrossW( anchorB1, tangent );
+					b2FloatW k = b2MulAddW( invMassSum, invIA, b2MulW( rtA, rtA ) );
+					k = b2MulAddW( k, invIB, b2MulW( rtB, rtB ) );
+					b2FloatW test = b2GreaterThanW( k, zeroW );
+					cw->tangentMass1 = b2BlendW( zeroW, b2DivW( oneW, k ), test );
 				}
 			}
 
+			b2Vec2W anchorA2, anchorB2;
 			{
+				b2FloatW baseSeparation2, normalImpulse2, tangentImpulse2;
 #if B2_SIMD_WIDTH == 4
 				b2FloatW m1a = b2LoadU( (float*)( contactLanes[0]->manifold.points + 1 ) + 0 );
 				b2FloatW m1b = b2LoadU( (float*)( contactLanes[0]->manifold.points + 1 ) + 4 );
@@ -1514,13 +1508,13 @@ void B2_WIDE( b2PrepareContacts_Wide )( b2SolverBlock block, b2StepContext* cont
 				b2FloatW t3b = b2UnpackHiW( m1b, m3b );
 				b2FloatW t4b = b2UnpackHiW( m2b, m4b );
 
-				cw->anchorA2.X = b2UnpackLoW( t1a, t2a );
-				cw->anchorA2.Y = b2UnpackHiW( t1a, t2a );
-				cw->anchorB2.X = b2UnpackLoW( t3a, t4a );
-				cw->anchorB2.Y = b2UnpackHiW( t3a, t4a );
-				cw->baseSeparation2 = b2UnpackLoW( t1b, t2b );
-				cw->normalImpulse2 = b2UnpackHiW( t1b, t2b );
-				cw->tangentImpulse2 = b2UnpackLoW( t3b, t4b );
+				anchorA2.X = b2UnpackLoW( t1a, t2a );
+				anchorA2.Y = b2UnpackHiW( t1a, t2a );
+				anchorB2.X = b2UnpackLoW( t3a, t4a );
+				anchorB2.Y = b2UnpackHiW( t3a, t4a );
+				baseSeparation2 = b2UnpackLoW( t1b, t2b );
+				normalImpulse2 = b2UnpackHiW( t1b, t2b );
+				tangentImpulse2 = b2UnpackLoW( t3b, t4b );
 #elif B2_SIMD_WIDTH == 8
 				b2FloatW m1 = b2LoadU( (float*)( contactLanes[0]->manifold.points + 1 ) );
 				b2FloatW m2 = b2LoadU( (float*)( contactLanes[1]->manifold.points + 1 ) );
@@ -1548,61 +1542,70 @@ void B2_WIDE( b2PrepareContacts_Wide )( b2SolverBlock block, b2StepContext* cont
 				b2FloatW tt7 = _mm256_shuffle_ps( t6, t8, _MM_SHUFFLE( 1, 0, 1, 0 ) );
 				b2FloatW tt8 = _mm256_shuffle_ps( t6, t8, _MM_SHUFFLE( 3, 2, 3, 2 ) );
 
-				cw->anchorA2.X = _mm256_permute2f128_ps( tt1, tt5, 0x20 );
-				cw->anchorA2.Y = _mm256_permute2f128_ps( tt2, tt6, 0x20 );
-				cw->anchorB2.X = _mm256_permute2f128_ps( tt3, tt7, 0x20 );
-				cw->anchorB2.Y = _mm256_permute2f128_ps( tt4, tt8, 0x20 );
-				cw->baseSeparation2 = _mm256_permute2f128_ps( tt1, tt5, 0x31 );
-				cw->normalImpulse2 = _mm256_permute2f128_ps( tt2, tt6, 0x31 );
-				cw->tangentImpulse2 = _mm256_permute2f128_ps( tt3, tt7, 0x31 );
+				anchorA2.X = _mm256_permute2f128_ps( tt1, tt5, 0x20 );
+				anchorA2.Y = _mm256_permute2f128_ps( tt2, tt6, 0x20 );
+				anchorB2.X = _mm256_permute2f128_ps( tt3, tt7, 0x20 );
+				anchorB2.Y = _mm256_permute2f128_ps( tt4, tt8, 0x20 );
+				baseSeparation2 = _mm256_permute2f128_ps( tt1, tt5, 0x31 );
+				normalImpulse2 = _mm256_permute2f128_ps( tt2, tt6, 0x31 );
+				tangentImpulse2 = _mm256_permute2f128_ps( tt3, tt7, 0x31 );
 #endif
+				cw->anchorA2 = anchorA2;
+				cw->anchorB2 = anchorB2;
 
 				if ( toiFlags != 0 )
 				{
-					b2FloatW separation = cw->baseSeparation2;
-					b2FloatW liftMask = b2GreaterThanW( separation, b2SplatW( B2_TOI_RIGID_SEPARATION_LIMIT ) );
-					cw->baseSeparation2 = b2BlendW( separation, b2MaxW( separation, separationFloor ), liftMask );
+					b2FloatW liftMask = b2GreaterThanW( baseSeparation2, b2SplatW( B2_TOI_RIGID_SEPARATION_LIMIT ) );
+					baseSeparation2 = b2BlendW( baseSeparation2, b2MaxW( baseSeparation2, separationFloor ), liftMask );
 				}
 
-				b2FloatW offset = b2DotW( b2SubVW( cw->anchorB2, cw->anchorA2 ), cw->normal );
-				cw->baseSeparation2 = b2SubW( cw->baseSeparation2, offset );
-				cw->normalImpulse2 = b2MulW( warmStartScale, cw->normalImpulse2 );
-				cw->tangentImpulse2 = b2MulW( warmStartScale, cw->tangentImpulse2 );
+				b2FloatW offset = b2DotW( b2SubVW( anchorB2, anchorA2 ), normal );
+				cw->baseSeparation2 = b2SubW( baseSeparation2, offset );
+				cw->normalImpulse2 = b2MulW( warmStartScale, normalImpulse2 );
+				cw->tangentImpulse2 = b2MulW( warmStartScale, tangentImpulse2 );
 				cw->totalNormalImpulse2 = zeroW;
-				cw->relativeVelocity2 = zeroW;
-				cw->restitutionImpulse2 = zeroW;
 
 				// Effective mass along normal.
+				b2FloatW normalMass2;
 				{
-					b2FloatW rnA = b2CrossW( cw->anchorA2, cw->normal );
-					b2FloatW rnB = b2CrossW( cw->anchorB2, cw->normal );
-					b2FloatW k = b2AddW( cw->invMassA, cw->invMassB );
-					k = b2MulAddW( k, cw->invIA, b2MulW( rnA, rnA ) );
-					k = b2MulAddW( k, cw->invIB, b2MulW( rnB, rnB ) );
-					b2FloatW test = b2GreaterThanW( k, b2ZeroW() );
-					cw->normalMass2 = b2BlendW( b2ZeroW(), b2DivW( oneW, k ), test );
+					b2FloatW rnA = b2CrossW( anchorA2, normal );
+					b2FloatW rnB = b2CrossW( anchorB2, normal );
+					b2FloatW k = b2MulAddW( invMassSum, invIA, b2MulW( rnA, rnA ) );
+					k = b2MulAddW( k, invIB, b2MulW( rnB, rnB ) );
+					b2FloatW test = b2GreaterThanW( k, zeroW );
+					normalMass2 = b2BlendW( zeroW, b2DivW( oneW, k ), test );
 				}
 
 				// Effective mass along tangent.
+				b2FloatW tangentMass2;
 				{
-					b2FloatW rtA = b2CrossW( cw->anchorA2, tangent );
-					b2FloatW rtB = b2CrossW( cw->anchorB2, tangent );
-					b2FloatW k = b2AddW( cw->invMassA, cw->invMassB );
-					k = b2MulAddW( k, cw->invIA, b2MulW( rtA, rtA ) );
-					k = b2MulAddW( k, cw->invIB, b2MulW( rtB, rtB ) );
-					b2FloatW test = b2GreaterThanW( k, b2ZeroW() );
-					cw->tangentMass2 = b2BlendW( b2ZeroW(), b2DivW( oneW, k ), test );
+					b2FloatW rtA = b2CrossW( anchorA2, tangent );
+					b2FloatW rtB = b2CrossW( anchorB2, tangent );
+					b2FloatW k = b2MulAddW( invMassSum, invIA, b2MulW( rtA, rtA ) );
+					k = b2MulAddW( k, invIB, b2MulW( rtB, rtB ) );
+					b2FloatW test = b2GreaterThanW( k, zeroW );
+					tangentMass2 = b2BlendW( zeroW, b2DivW( oneW, k ), test );
 				}
 
 				// Zero effective mass on lanes that only have one point.
-				cw->normalMass2 = b2BlendW( zeroW, cw->normalMass2, twoPointMask );
-				cw->tangentMass2 = b2BlendW( zeroW, cw->tangentMass2, twoPointMask );
+				cw->normalMass2 = b2BlendW( zeroW, normalMass2, twoPointMask );
+				cw->tangentMass2 = b2BlendW( zeroW, tangentMass2, twoPointMask );
 			}
 
-			// Only sample contact point normal velocity if needed.
-			b2FloatW restitutionMask = b2GreaterThanW( cw->restitution, zeroW );
+			// Only populate the cold restitution array when restitution or propagation is active.
+			b2FloatW restitutionMask = b2GreaterThanW( restitution, zeroW );
 			bool haveRestitution = b2AnyTrueW( restitutionMask );
 			anyRestitution = anyRestitution || haveRestitution;
+			anyHitEvents = anyHitEvents || ( hitEvents != 0 );
+
+			rw->restitution = restitution;
+			if ( haveRestitution || propagateRestitution )
+			{
+				rw->relativeVelocity1 = zeroW;
+				rw->relativeVelocity2 = zeroW;
+				rw->restitutionImpulse1 = zeroW;
+				rw->restitutionImpulse2 = zeroW;
+			}
 
 			if ( ( hitEvents & b2_simEnableHitEvent ) || haveRestitution )
 			{
@@ -1610,14 +1613,14 @@ void B2_WIDE( b2PrepareContacts_Wide )( b2SolverBlock block, b2StepContext* cont
 				b2BodyStateW bB = b2GatherBodies( states, cw->indexB );
 
 				{
-					b2Vec2W rA = cw->anchorA1;
-					b2Vec2W rB = cw->anchorB1;
+					b2Vec2W rA = anchorA1;
+					b2Vec2W rB = anchorB1;
 
 					// Relative velocity at contact
 					b2FloatW dvx = b2SubW( b2SubW( bB.v.X, b2MulW( bB.w, rB.Y ) ), b2SubW( bA.v.X, b2MulW( bA.w, rA.Y ) ) );
 					b2FloatW dvy = b2SubW( b2AddW( bB.v.Y, b2MulW( bB.w, rB.X ) ), b2AddW( bA.v.Y, b2MulW( bA.w, rA.X ) ) );
-					b2FloatW vn = b2AddW( b2MulW( dvx, cw->normal.X ), b2MulW( dvy, cw->normal.Y ) );
-					cw->relativeVelocity1 = vn;
+					b2FloatW vn = b2AddW( b2MulW( dvx, normal.X ), b2MulW( dvy, normal.Y ) );
+					rw->relativeVelocity1 = vn;
 
 					_Alignas( 32 ) float normalVelocities[B2_SIMD_WIDTH];
 					b2StoreW( normalVelocities, vn );
@@ -1633,14 +1636,14 @@ void B2_WIDE( b2PrepareContacts_Wide )( b2SolverBlock block, b2StepContext* cont
 				}
 
 				{
-					b2Vec2W rA = cw->anchorA2;
-					b2Vec2W rB = cw->anchorB2;
+					b2Vec2W rA = anchorA2;
+					b2Vec2W rB = anchorB2;
 
 					// Relative velocity at contact
 					b2FloatW dvx = b2SubW( b2SubW( bB.v.X, b2MulW( bB.w, rB.Y ) ), b2SubW( bA.v.X, b2MulW( bA.w, rA.Y ) ) );
 					b2FloatW dvy = b2SubW( b2AddW( bB.v.Y, b2MulW( bB.w, rB.X ) ), b2AddW( bA.v.Y, b2MulW( bA.w, rA.X ) ) );
-					b2FloatW vn = b2AddW( b2MulW( dvx, cw->normal.X ), b2MulW( dvy, cw->normal.Y ) );
-					cw->relativeVelocity2 = vn;
+					b2FloatW vn = b2AddW( b2MulW( dvx, normal.X ), b2MulW( dvy, normal.Y ) );
+					rw->relativeVelocity2 = vn;
 
 					_Alignas( 32 ) float normalVelocities[B2_SIMD_WIDTH];
 					b2StoreW( normalVelocities, vn );
@@ -1655,14 +1658,26 @@ void B2_WIDE( b2PrepareContacts_Wide )( b2SolverBlock block, b2StepContext* cont
 				}
 			}
 		}
-
-		// Advance to next color
-		colorIndex += 1;
 	}
 
 	if ( anyRestitution )
 	{
 		b2AtomicStoreInt( &context->anyRestitution, 1 );
+	}
+
+	if ( anyHitEvents )
+	{
+		b2AtomicStoreInt( &context->anyHitEvents, 1 );
+	}
+
+	if ( anyRollingResistance )
+	{
+		b2AtomicStoreInt( &context->anyRollingResistance, 1 );
+	}
+
+	if ( anyTangentSpeed )
+	{
+		b2AtomicStoreInt( &context->anyTangentSpeed, 1 );
 	}
 
 	b2TracyCZoneEnd( prepare_contact );
@@ -1674,6 +1689,7 @@ void B2_WIDE( b2WarmStartContacts_Wide )( b2SolverBlock block, b2StepContext* co
 
 	b2BodyState* states = context->states;
 	b2ContactConstraintWide* constraints = context->graph->colors[block.colorIndex].wideConstraints;
+	bool hasRolling = b2AtomicLoadInt( &context->anyRollingResistance ) != 0;
 
 	for ( int i = block.startIndex; i < block.startIndex + block.count; ++i )
 	{
@@ -1728,8 +1744,11 @@ void B2_WIDE( b2WarmStartContacts_Wide )( b2SolverBlock block, b2StepContext* co
 			c->totalNormalImpulse2 = b2AddW( c->totalNormalImpulse2, c->normalImpulse2 );
 		}
 
-		bA.w = b2MulSubW( bA.w, c->invIA, c->rollingImpulse );
-		bB.w = b2MulAddW( bB.w, c->invIB, c->rollingImpulse );
+		if ( hasRolling )
+		{
+			bA.w = b2MulSubW( bA.w, c->invIA, c->rollingImpulse );
+			bB.w = b2MulAddW( bB.w, c->invIB, c->rollingImpulse );
+		}
 
 		b2ScatterBodies( states, c->indexA, &bA );
 		b2ScatterBodies( states, c->indexB, &bB );
@@ -1743,6 +1762,7 @@ void B2_WIDE( b2PushContacts_Wide )( b2SolverBlock block, b2StepContext* context
 	b2TracyCZoneNC( solve_contact, "Solve Contact", b2_colorAliceBlue, true );
 
 	b2BodyState* states = context->states;
+	int identityStateIndex = context->identityStateIndex;
 	b2GraphColor* color = context->graph->colors + block.colorIndex;
 	b2ContactConstraintWide* constraints = color->wideConstraints;
 	b2FloatW inv_h = b2SplatW( context->inv_h );
@@ -1764,7 +1784,7 @@ void B2_WIDE( b2PushContacts_Wide )( b2SolverBlock block, b2StepContext* context
 		b2BodyStateW bA = b2GatherBodies( states, c->indexA );
 		b2BodyStateW bB = b2GatherBodies( states, c->indexB );
 
-		b2FloatW softMask = b2SoftMaskW( c->indexA, c->indexB );
+		b2FloatW softMask = b2SoftMaskW( c->indexA, c->indexB, identityStateIndex );
 		b2FloatW biasRate = b2BlendW( dynamicBiasRate, staticBiasRate, softMask );
 		b2FloatW massScale = b2BlendW( dynamicMassScale, staticMassScale, softMask );
 		b2FloatW impulseScale = b2BlendW( dynamicImpulseScale, staticImpulseScale, softMask );
@@ -1874,6 +1894,8 @@ void B2_WIDE( b2SolveContacts_Wide )( b2SolverBlock block, b2StepContext* contex
 	b2ContactConstraintWide* constraints = color->wideConstraints;
 	b2FloatW inv_h = b2SplatW( context->inv_h );
 	b2FloatW zeroW = b2ZeroW();
+	bool hasRolling = b2AtomicLoadInt( &context->anyRollingResistance ) != 0;
+	bool hasTangentSpeed = b2AtomicLoadInt( &context->anyTangentSpeed ) != 0;
 
 	for ( int wideIndex = block.startIndex; wideIndex < block.startIndex + block.count; ++wideIndex )
 	{
@@ -1883,90 +1905,75 @@ void B2_WIDE( b2SolveContacts_Wide )( b2SolverBlock block, b2StepContext* contex
 		b2BodyStateW bB = b2GatherBodies( states, c->indexB );
 
 		b2Vec2W normal = c->normal;
-		b2Vec2W tangent = b2RightPerpW( normal );
 		b2Vec2W dp = { b2SubW( bB.dp.X, bA.dp.X ), b2SubW( bB.dp.Y, bA.dp.Y ) };
 
-		b2FloatW velocityBias1, velocityBias2;
+		// Phase 1: speculative separation bias and normal impulse solve.
+		// Applying normal impulses directly to bA/bB before tangent solve cuts live YMM registers
+		// in half and avoids precomputing the 4x4 cross-coupling terms k31..k42.
+		b2FloatW velocityBias1;
 		{
-			// Moving anchors for current separation
 			b2Vec2W rsA = b2RotateVectorW( bA.dq, c->anchorA1 );
 			b2Vec2W rsB = b2RotateVectorW( bB.dq, c->anchorB1 );
-
-			// compute current separation
-			// this is subject to round-off error if the anchor is far from the body center of mass
 			b2Vec2W ds = { b2AddW( dp.X, b2SubW( rsB.X, rsA.X ) ), b2AddW( dp.Y, b2SubW( rsB.Y, rsA.Y ) ) };
 			b2FloatW s = b2AddW( b2DotW( normal, ds ), c->baseSeparation1 );
-
-			// Speculative bias, positive if separated and zero if overlapped
 			velocityBias1 = b2MaxW( zeroW, b2MulW( s, inv_h ) );
 		}
 
+		b2FloatW velocityBias2;
 		{
 			b2Vec2W rsA = b2RotateVectorW( bA.dq, c->anchorA2 );
 			b2Vec2W rsB = b2RotateVectorW( bB.dq, c->anchorB2 );
-
 			b2Vec2W ds = { b2AddW( dp.X, b2SubW( rsB.X, rsA.X ) ), b2AddW( dp.Y, b2SubW( rsB.Y, rsA.Y ) ) };
 			b2FloatW s = b2AddW( b2DotW( normal, ds ), c->baseSeparation2 );
-
 			velocityBias2 = b2MaxW( zeroW, b2MulW( s, inv_h ) );
 		}
 
-		b2FloatW rnA1 = b2CrossW( c->anchorA1, normal );
-		b2FloatW rnB1 = b2CrossW( c->anchorB1, normal );
-		b2FloatW rnA2 = b2CrossW( c->anchorA2, normal );
-		b2FloatW rnB2 = b2CrossW( c->anchorB2, normal );
-		b2FloatW rtA1 = b2CrossW( c->anchorA1, tangent );
-		b2FloatW rtB1 = b2CrossW( c->anchorB1, tangent );
-		b2FloatW rtA2 = b2CrossW( c->anchorA2, tangent );
-		b2FloatW rtB2 = b2CrossW( c->anchorB2, tangent );
+		b2FloatW invMassSum = b2AddW( c->invMassA, c->invMassB );
 
-		b2FloatW wnA1 = b2MulW( c->invIA, rnA1 );
-		b2FloatW wnB1 = b2MulW( c->invIB, rnB1 );
-		b2FloatW wnA2 = b2MulW( c->invIA, rnA2 );
-		b2FloatW wnB2 = b2MulW( c->invIB, rnB2 );
-		b2FloatW wtA1 = b2MulW( c->invIA, rtA1 );
-		b2FloatW wtB1 = b2MulW( c->invIB, rtB1 );
-
-		b2FloatW invMass = b2AddW( c->invMassA, c->invMassB );
-		b2FloatW k21 = b2AddW( invMass, b2AddW( b2MulW( wnA1, rnA2 ), b2MulW( wnB1, rnB2 ) ) );
-		b2FloatW k31 = b2AddW( b2MulW( wnA1, rtA1 ), b2MulW( wnB1, rtB1 ) );
-		b2FloatW k32 = b2AddW( b2MulW( wnA2, rtA1 ), b2MulW( wnB2, rtB1 ) );
-		b2FloatW k41 = b2AddW( b2MulW( wnA1, rtA2 ), b2MulW( wnB1, rtB2 ) );
-		b2FloatW k42 = b2AddW( b2MulW( wnA2, rtA2 ), b2MulW( wnB2, rtB2 ) );
-		b2FloatW k43 = b2AddW( invMass, b2AddW( b2MulW( wtA1, rtA2 ), b2MulW( wtB1, rtB2 ) ) );
-
-		b2Vec2W dv = b2SubVW( bB.v, bA.v );
-		b2FloatW dn = b2DotW( dv, normal );
-		b2FloatW dt = b2SubW( b2DotW( dv, tangent ), c->tangentSpeed );
-
-		b2FloatW vn1 = b2AddW( dn, b2SubW( b2MulW( bB.w, rnB1 ), b2MulW( bA.w, rnA1 ) ) );
-		b2FloatW vn2 = b2AddW( dn, b2SubW( b2MulW( bB.w, rnB2 ), b2MulW( bA.w, rnA2 ) ) );
-		b2FloatW vt1 = b2AddW( dt, b2SubW( b2MulW( bB.w, rtB1 ), b2MulW( bA.w, rtA1 ) ) );
-		b2FloatW vt2 = b2AddW( dt, b2SubW( b2MulW( bB.w, rtB2 ), b2MulW( bA.w, rtA2 ) ) );
-
-		b2FloatW normalImpulse1 = b2MaxW( b2NegW( b2MulW( c->normalMass1, b2AddW( vn1, velocityBias1 ) ) ),
-										  b2NegW( c->normalImpulse1 ) );
-		c->normalImpulse1 = b2AddW( c->normalImpulse1, normalImpulse1 );
-		c->totalNormalImpulse1 = b2AddW( c->totalNormalImpulse1, normalImpulse1 );
-
-		vn2 = b2MulAddW( vn2, k21, normalImpulse1 );
-
-		b2FloatW normalImpulse2 = b2MaxW( b2NegW( b2MulW( c->normalMass2, b2AddW( vn2, velocityBias2 ) ) ),
-										  b2NegW( c->normalImpulse2 ) );
-		c->normalImpulse2 = b2AddW( c->normalImpulse2, normalImpulse2 );
-		c->totalNormalImpulse2 = b2AddW( c->totalNormalImpulse2, normalImpulse2 );
-
-		vt1 = b2MulAddW( b2MulAddW( vt1, k31, normalImpulse1 ), k32, normalImpulse2 );
-		vt2 = b2MulAddW( b2MulAddW( vt2, k41, normalImpulse1 ), k42, normalImpulse2 );
-
-		b2FloatW angularA = b2AddW( b2MulW( normalImpulse1, rnA1 ), b2MulW( normalImpulse2, rnA2 ) );
-		b2FloatW angularB = b2AddW( b2MulW( normalImpulse1, rnB1 ), b2MulW( normalImpulse2, rnB2 ) );
-
-		// Rolling resistance
-		if ( b2AllZeroW( c->rollingResistance ) == false )
 		{
-			b2FloatW relativeW = b2SubW( b2SubW( bA.w, bB.w ), b2AddW( b2MulW( b2AddW( wnA1, wnB1 ), normalImpulse1 ),
-																	  b2MulW( b2AddW( wnA2, wnB2 ), normalImpulse2 ) ) );
+			b2FloatW rnA1 = b2CrossW( c->anchorA1, normal );
+			b2FloatW rnB1 = b2CrossW( c->anchorB1, normal );
+			b2FloatW rnA2 = b2CrossW( c->anchorA2, normal );
+			b2FloatW rnB2 = b2CrossW( c->anchorB2, normal );
+
+			b2FloatW k21 =
+				b2AddW( invMassSum, b2AddW( b2MulW( b2MulW( c->invIA, rnA1 ), rnA2 ), b2MulW( b2MulW( c->invIB, rnB1 ), rnB2 ) ) );
+
+			b2FloatW dn = b2DotW( b2SubVW( bB.v, bA.v ), normal );
+			b2FloatW vn1 = b2AddW( dn, b2SubW( b2MulW( bB.w, rnB1 ), b2MulW( bA.w, rnA1 ) ) );
+			b2FloatW vn2 = b2AddW( dn, b2SubW( b2MulW( bB.w, rnB2 ), b2MulW( bA.w, rnA2 ) ) );
+
+			b2FloatW normalImpulse1 = b2MaxW( b2NegW( b2MulW( c->normalMass1, b2AddW( vn1, velocityBias1 ) ) ),
+											  b2NegW( c->normalImpulse1 ) );
+			c->normalImpulse1 = b2AddW( c->normalImpulse1, normalImpulse1 );
+			c->totalNormalImpulse1 = b2AddW( c->totalNormalImpulse1, normalImpulse1 );
+
+			vn2 = b2MulAddW( vn2, k21, normalImpulse1 );
+
+			b2FloatW normalImpulse2 = b2MaxW( b2NegW( b2MulW( c->normalMass2, b2AddW( vn2, velocityBias2 ) ) ),
+											  b2NegW( c->normalImpulse2 ) );
+			c->normalImpulse2 = b2AddW( c->normalImpulse2, normalImpulse2 );
+			c->totalNormalImpulse2 = b2AddW( c->totalNormalImpulse2, normalImpulse2 );
+
+			b2FloatW normalImpulse = b2AddW( normalImpulse1, normalImpulse2 );
+			b2FloatW Px = b2MulW( normalImpulse, normal.X );
+			b2FloatW Py = b2MulW( normalImpulse, normal.Y );
+			b2FloatW angularA = b2AddW( b2MulW( normalImpulse1, rnA1 ), b2MulW( normalImpulse2, rnA2 ) );
+			b2FloatW angularB = b2AddW( b2MulW( normalImpulse1, rnB1 ), b2MulW( normalImpulse2, rnB2 ) );
+
+			bA.v.X = b2MulSubW( bA.v.X, c->invMassA, Px );
+			bA.v.Y = b2MulSubW( bA.v.Y, c->invMassA, Py );
+			bA.w = b2MulSubW( bA.w, c->invIA, angularA );
+
+			bB.v.X = b2MulAddW( bB.v.X, c->invMassB, Px );
+			bB.v.Y = b2MulAddW( bB.v.Y, c->invMassB, Py );
+			bB.w = b2MulAddW( bB.w, c->invIB, angularB );
+		}
+
+		// Phase 2: rolling resistance (only if enabled in step) and tangent friction solve.
+		if ( hasRolling && b2AllZeroW( c->rollingResistance ) == false )
+		{
+			b2FloatW relativeW = b2SubW( bA.w, bB.w );
 			b2FloatW k = b2AddW( c->invIA, c->invIB );
 			b2FloatW mask = b2GreaterThanW( k, zeroW );
 			b2FloatW deltaLambda = b2BlendW( zeroW, b2DivW( relativeW, k ), mask );
@@ -1975,44 +1982,57 @@ void B2_WIDE( b2SolveContacts_Wide )( b2SolverBlock block, b2StepContext* contex
 			c->rollingImpulse = b2SymClampW( b2AddW( lambda, deltaLambda ), maxLambda );
 			deltaLambda = b2SubW( c->rollingImpulse, lambda );
 
-			b2FloatW wtA2 = b2MulW( c->invIA, rtA2 );
-			b2FloatW wtB2 = b2MulW( c->invIB, rtB2 );
-			vt1 = b2MulAddW( vt1, b2AddW( wtA1, wtB1 ), deltaLambda );
-			vt2 = b2MulAddW( vt2, b2AddW( wtA2, wtB2 ), deltaLambda );
-
-			angularA = b2AddW( angularA, deltaLambda );
-			angularB = b2AddW( angularB, deltaLambda );
+			bA.w = b2MulSubW( bA.w, c->invIA, deltaLambda );
+			bB.w = b2MulAddW( bB.w, c->invIB, deltaLambda );
 		}
 
-		b2FloatW maxFriction1 = b2MulW( c->friction, c->normalImpulse1 );
-		b2FloatW tangentImpulse1 = b2NegW( b2MulW( c->tangentMass1, vt1 ) );
-		tangentImpulse1 = b2MaxW( b2SubW( b2NegW( maxFriction1 ), c->tangentImpulse1 ),
-								  b2MinW( tangentImpulse1, b2SubW( maxFriction1, c->tangentImpulse1 ) ) );
-		c->tangentImpulse1 = b2AddW( c->tangentImpulse1, tangentImpulse1 );
+		{
+			b2Vec2W tangent = b2RightPerpW( normal );
+			b2FloatW rtA1 = b2CrossW( c->anchorA1, tangent );
+			b2FloatW rtB1 = b2CrossW( c->anchorB1, tangent );
+			b2FloatW rtA2 = b2CrossW( c->anchorA2, tangent );
+			b2FloatW rtB2 = b2CrossW( c->anchorB2, tangent );
 
-		vt2 = b2MulAddW( vt2, k43, tangentImpulse1 );
+			b2FloatW k43 =
+				b2AddW( invMassSum, b2AddW( b2MulW( b2MulW( c->invIA, rtA1 ), rtA2 ), b2MulW( b2MulW( c->invIB, rtB1 ), rtB2 ) ) );
 
-		b2FloatW maxFriction2 = b2MulW( c->friction, c->normalImpulse2 );
-		b2FloatW tangentImpulse2 = b2NegW( b2MulW( c->tangentMass2, vt2 ) );
-		tangentImpulse2 = b2MaxW( b2SubW( b2NegW( maxFriction2 ), c->tangentImpulse2 ),
-								  b2MinW( tangentImpulse2, b2SubW( maxFriction2, c->tangentImpulse2 ) ) );
-		c->tangentImpulse2 = b2AddW( c->tangentImpulse2, tangentImpulse2 );
+			b2FloatW dt = b2DotW( b2SubVW( bB.v, bA.v ), tangent );
+			if ( hasTangentSpeed )
+			{
+				dt = b2SubW( dt, c->tangentSpeed );
+			}
 
-		angularA = b2AddW( angularA, b2AddW( b2MulW( tangentImpulse1, rtA1 ), b2MulW( tangentImpulse2, rtA2 ) ) );
-		angularB = b2AddW( angularB, b2AddW( b2MulW( tangentImpulse1, rtB1 ), b2MulW( tangentImpulse2, rtB2 ) ) );
+			b2FloatW vt1 = b2AddW( dt, b2SubW( b2MulW( bB.w, rtB1 ), b2MulW( bA.w, rtA1 ) ) );
+			b2FloatW vt2 = b2AddW( dt, b2SubW( b2MulW( bB.w, rtB2 ), b2MulW( bA.w, rtA2 ) ) );
 
-		b2FloatW normalImpulse = b2AddW( normalImpulse1, normalImpulse2 );
-		b2FloatW tangentImpulse = b2AddW( tangentImpulse1, tangentImpulse2 );
-		b2FloatW Px = b2AddW( b2MulW( normalImpulse, normal.X ), b2MulW( tangentImpulse, tangent.X ) );
-		b2FloatW Py = b2AddW( b2MulW( normalImpulse, normal.Y ), b2MulW( tangentImpulse, tangent.Y ) );
+			b2FloatW maxFriction1 = b2MulW( c->friction, c->normalImpulse1 );
+			b2FloatW tangentImpulse1 = b2NegW( b2MulW( c->tangentMass1, vt1 ) );
+			tangentImpulse1 = b2MaxW( b2SubW( b2NegW( maxFriction1 ), c->tangentImpulse1 ),
+									  b2MinW( tangentImpulse1, b2SubW( maxFriction1, c->tangentImpulse1 ) ) );
+			c->tangentImpulse1 = b2AddW( c->tangentImpulse1, tangentImpulse1 );
 
-		bA.v.X = b2MulSubW( bA.v.X, c->invMassA, Px );
-		bA.v.Y = b2MulSubW( bA.v.Y, c->invMassA, Py );
-		bA.w = b2MulSubW( bA.w, c->invIA, angularA );
+			vt2 = b2MulAddW( vt2, k43, tangentImpulse1 );
 
-		bB.v.X = b2MulAddW( bB.v.X, c->invMassB, Px );
-		bB.v.Y = b2MulAddW( bB.v.Y, c->invMassB, Py );
-		bB.w = b2MulAddW( bB.w, c->invIB, angularB );
+			b2FloatW maxFriction2 = b2MulW( c->friction, c->normalImpulse2 );
+			b2FloatW tangentImpulse2 = b2NegW( b2MulW( c->tangentMass2, vt2 ) );
+			tangentImpulse2 = b2MaxW( b2SubW( b2NegW( maxFriction2 ), c->tangentImpulse2 ),
+									  b2MinW( tangentImpulse2, b2SubW( maxFriction2, c->tangentImpulse2 ) ) );
+			c->tangentImpulse2 = b2AddW( c->tangentImpulse2, tangentImpulse2 );
+
+			b2FloatW tangentImpulse = b2AddW( tangentImpulse1, tangentImpulse2 );
+			b2FloatW Px = b2MulW( tangentImpulse, tangent.X );
+			b2FloatW Py = b2MulW( tangentImpulse, tangent.Y );
+			b2FloatW angularA = b2AddW( b2MulW( tangentImpulse1, rtA1 ), b2MulW( tangentImpulse2, rtA2 ) );
+			b2FloatW angularB = b2AddW( b2MulW( tangentImpulse1, rtB1 ), b2MulW( tangentImpulse2, rtB2 ) );
+
+			bA.v.X = b2MulSubW( bA.v.X, c->invMassA, Px );
+			bA.v.Y = b2MulSubW( bA.v.Y, c->invMassA, Py );
+			bA.w = b2MulSubW( bA.w, c->invIA, angularA );
+
+			bB.v.X = b2MulAddW( bB.v.X, c->invMassB, Px );
+			bB.v.Y = b2MulAddW( bB.v.Y, c->invMassB, Py );
+			bB.w = b2MulAddW( bB.w, c->invIB, angularB );
+		}
 
 		b2ScatterBodies( states, c->indexA, &bA );
 		b2ScatterBodies( states, c->indexB, &bB );
@@ -2028,6 +2048,7 @@ void B2_WIDE( b2ApplyRestitution_Wide )( b2SolverBlock block, b2StepContext* con
 	b2BodyState* states = context->states;
 	b2GraphColor* color = context->graph->colors + block.colorIndex;
 	b2ContactConstraintWide* constraints = color->wideConstraints;
+	b2ContactRestitutionWide* restitutions = color->wideRestitution;
 	b2FloatW inv_h = b2SplatW( context->inv_h );
 	b2FloatW negRestitutionThreshold = b2SplatW( -context->world->restitutionThreshold );
 	b2FloatW zeroW = b2ZeroW();
@@ -2036,7 +2057,8 @@ void B2_WIDE( b2ApplyRestitution_Wide )( b2SolverBlock block, b2StepContext* con
 	for ( int wideIndex = block.startIndex; wideIndex < block.startIndex + block.count; ++wideIndex )
 	{
 		b2ContactConstraintWide* c = constraints + wideIndex;
-		if ( propagate == false && b2AllZeroW( c->restitution ) )
+		b2ContactRestitutionWide* r = restitutions + wideIndex;
+		if ( propagate == false && b2AllZeroW( r->restitution ) )
 		{
 			continue;
 		}
@@ -2044,7 +2066,7 @@ void B2_WIDE( b2ApplyRestitution_Wide )( b2SolverBlock block, b2StepContext* con
 		b2BodyStateW bA = b2GatherBodies( states, c->indexA );
 		b2BodyStateW bB = b2GatherBodies( states, c->indexB );
 
-		b2FloatW restitutionMask = b2GreaterThanW( c->restitution, zeroW );
+		b2FloatW restitutionMask = b2GreaterThanW( r->restitution, zeroW );
 		b2FloatW normalMass1 = propagate ? c->normalMass1 : b2BlendW( zeroW, c->normalMass1, restitutionMask );
 		b2FloatW normalMass2 = propagate ? c->normalMass2 : b2BlendW( zeroW, c->normalMass2, restitutionMask );
 		b2Vec2W dp = { b2SubW( bB.dp.X, bA.dp.X ), b2SubW( bB.dp.Y, bA.dp.Y ) };
@@ -2053,8 +2075,8 @@ void B2_WIDE( b2ApplyRestitution_Wide )( b2SolverBlock block, b2StepContext* con
 			b2Vec2W rA = c->anchorA1;
 			b2Vec2W rB = c->anchorB1;
 
-			b2FloatW compressionImpulse = b2SubW( c->totalNormalImpulse1, c->restitutionImpulse1 );
-			b2FloatW armed = b2AndW( b2AndW( restitutionMask, b2LessThanW( c->relativeVelocity1, negRestitutionThreshold ) ),
+			b2FloatW compressionImpulse = b2SubW( c->totalNormalImpulse1, r->restitutionImpulse1 );
+			b2FloatW armed = b2AndW( b2AndW( restitutionMask, b2LessThanW( r->relativeVelocity1, negRestitutionThreshold ) ),
 									 b2GreaterThanW( compressionImpulse, zeroW ) );
 
 			b2Vec2W rsA = b2RotateVectorW( bA.dq, rA );
@@ -2063,7 +2085,7 @@ void B2_WIDE( b2ApplyRestitution_Wide )( b2SolverBlock block, b2StepContext* con
 			b2FloatW s = b2AddW( b2DotW( c->normal, ds ), c->baseSeparation1 );
 
 			b2FloatW specBias = b2MaxW( zeroW, b2MulW( s, inv_h ) );
-			b2FloatW velocityBias = b2BlendW( specBias, b2MulW( c->restitution, c->relativeVelocity1 ), armed );
+			b2FloatW velocityBias = b2BlendW( specBias, b2MulW( r->restitution, r->relativeVelocity1 ), armed );
 
 			b2FloatW dvx = b2SubW( b2SubW( bB.v.X, b2MulW( bB.w, rB.Y ) ), b2SubW( bA.v.X, b2MulW( bA.w, rA.Y ) ) );
 			b2FloatW dvy = b2SubW( b2AddW( bB.v.Y, b2MulW( bB.w, rB.X ) ), b2AddW( bA.v.Y, b2MulW( bA.w, rA.X ) ) );
@@ -2076,12 +2098,12 @@ void B2_WIDE( b2ApplyRestitution_Wide )( b2SolverBlock block, b2StepContext* con
 
 			b2FloatW approachImpulse = b2MinW( b2MaxW( b2NegW( b2MulW( normalMass1, vn ) ), zeroW ), b2MaxW( impulse, zeroW ) );
 			b2FloatW allowance =
-				b2SubW( b2MulW( c->restitution, b2AddW( compressionImpulse, approachImpulse ) ), c->restitutionImpulse1 );
+				b2SubW( b2MulW( r->restitution, b2AddW( compressionImpulse, approachImpulse ) ), r->restitutionImpulse1 );
 			b2FloatW maxImpulse = b2AddW( approachImpulse, b2MaxW( allowance, zeroW ) );
 			impulse = b2BlendW( impulse, b2MinW( impulse, maxImpulse ), armed );
 
 			c->normalImpulse1 = b2AddW( c->normalImpulse1, impulse );
-			c->restitutionImpulse1 = b2AddW( c->restitutionImpulse1, b2SubW( impulse, approachImpulse ) );
+			r->restitutionImpulse1 = b2AddW( r->restitutionImpulse1, b2SubW( impulse, approachImpulse ) );
 			c->totalNormalImpulse1 = b2AddW( c->totalNormalImpulse1, impulse );
 
 			b2FloatW Px = b2MulW( impulse, c->normal.X );
@@ -2100,8 +2122,8 @@ void B2_WIDE( b2ApplyRestitution_Wide )( b2SolverBlock block, b2StepContext* con
 			b2Vec2W rA = c->anchorA2;
 			b2Vec2W rB = c->anchorB2;
 
-			b2FloatW compressionImpulse = b2SubW( c->totalNormalImpulse2, c->restitutionImpulse2 );
-			b2FloatW armed = b2AndW( b2AndW( restitutionMask, b2LessThanW( c->relativeVelocity2, negRestitutionThreshold ) ),
+			b2FloatW compressionImpulse = b2SubW( c->totalNormalImpulse2, r->restitutionImpulse2 );
+			b2FloatW armed = b2AndW( b2AndW( restitutionMask, b2LessThanW( r->relativeVelocity2, negRestitutionThreshold ) ),
 									 b2GreaterThanW( compressionImpulse, zeroW ) );
 
 			b2Vec2W rsA = b2RotateVectorW( bA.dq, rA );
@@ -2110,7 +2132,7 @@ void B2_WIDE( b2ApplyRestitution_Wide )( b2SolverBlock block, b2StepContext* con
 			b2FloatW s = b2AddW( b2DotW( c->normal, ds ), c->baseSeparation2 );
 
 			b2FloatW specBias = b2MaxW( zeroW, b2MulW( s, inv_h ) );
-			b2FloatW velocityBias = b2BlendW( specBias, b2MulW( c->restitution, c->relativeVelocity2 ), armed );
+			b2FloatW velocityBias = b2BlendW( specBias, b2MulW( r->restitution, r->relativeVelocity2 ), armed );
 
 			b2FloatW dvx = b2SubW( b2SubW( bB.v.X, b2MulW( bB.w, rB.Y ) ), b2SubW( bA.v.X, b2MulW( bA.w, rA.Y ) ) );
 			b2FloatW dvy = b2SubW( b2AddW( bB.v.Y, b2MulW( bB.w, rB.X ) ), b2AddW( bA.v.Y, b2MulW( bA.w, rA.X ) ) );
@@ -2123,12 +2145,12 @@ void B2_WIDE( b2ApplyRestitution_Wide )( b2SolverBlock block, b2StepContext* con
 
 			b2FloatW approachImpulse = b2MinW( b2MaxW( b2NegW( b2MulW( normalMass2, vn ) ), zeroW ), b2MaxW( impulse, zeroW ) );
 			b2FloatW allowance =
-				b2SubW( b2MulW( c->restitution, b2AddW( compressionImpulse, approachImpulse ) ), c->restitutionImpulse2 );
+				b2SubW( b2MulW( r->restitution, b2AddW( compressionImpulse, approachImpulse ) ), r->restitutionImpulse2 );
 			b2FloatW maxImpulse = b2AddW( approachImpulse, b2MaxW( allowance, zeroW ) );
 			impulse = b2BlendW( impulse, b2MinW( impulse, maxImpulse ), armed );
 
 			c->normalImpulse2 = b2AddW( c->normalImpulse2, impulse );
-			c->restitutionImpulse2 = b2AddW( c->restitutionImpulse2, b2SubW( impulse, approachImpulse ) );
+			r->restitutionImpulse2 = b2AddW( r->restitutionImpulse2, b2SubW( impulse, approachImpulse ) );
 			c->totalNormalImpulse2 = b2AddW( c->totalNormalImpulse2, impulse );
 
 			b2FloatW Px = b2MulW( impulse, c->normal.X );
@@ -2164,32 +2186,34 @@ void B2_WIDE( b2StoreImpulses_Wide )( b2SolverBlock block, b2StepContext* contex
 
 	b2World* world = context->world;
 	const b2ContactPrepareSpan* spans = context->contactPrepareSpans;
-	const b2ContactConstraintWide* wideBase = context->wideContactConstraints;
 	b2TaskContext* taskContext = world->taskContexts.data + workerIndex;
 	b2BitSet* hitEventBitSet = &taskContext->hitEventBitSet;
 	bool hasHitEvents = taskContext->hasHitEvents;
+	bool checkHitEvents = b2AtomicLoadInt( &context->anyHitEvents ) != 0;
 	float negHitThreshold = -world->hitEventThreshold;
 
-	int wideIndex = block.startIndex;
-	int endWideIndex = block.startIndex + block.count;
+	int chunkIndex = block.startIndex;
+	int chunkCount = context->contactChunkCount;
+	int workerCount = context->workerCount;
+	int activeColorCount = context->activeColorCount;
 
-	// Find color for start index
-	int colorIndex = 0;
-	while ( spans[colorIndex + 1].start <= wideIndex )
+	for ( int colorIndex = 0; colorIndex < activeColorCount; ++colorIndex )
 	{
-		colorIndex += 1;
-	}
+		int localStart, localEnd;
+		if ( b2GetContactChunkRange( chunkIndex, chunkCount, workerCount, spans[colorIndex].blockSize,
+									 spans[colorIndex].blockCount, spans[colorIndex].wideCount, &localStart,
+									 &localEnd ) == false )
+		{
+			continue;
+		}
 
-	while ( wideIndex < endWideIndex )
-	{
-		int colorWideEndIndex = b2MinInt( spans[colorIndex + 1].start, endWideIndex );
-		int colorWideStart = spans[colorIndex].start;
 		int colorContactCount = spans[colorIndex].count;
 		b2ContactSim* contactSims = spans[colorIndex].contacts;
+		const b2ContactConstraintWide* colorWide = spans[colorIndex].wideConstraints;
 
-		for ( ; wideIndex < colorWideEndIndex; ++wideIndex )
+		for ( int localWideIndex = localStart; localWideIndex < localEnd; ++localWideIndex )
 		{
-			const b2ContactConstraintWide* c = wideBase + wideIndex;
+			const b2ContactConstraintWide* c = colorWide + localWideIndex;
 			const float* rollingImpulse = (float*)&c->rollingImpulse;
 			const float* normalImpulse1 = (float*)&c->normalImpulse1;
 			const float* normalImpulse2 = (float*)&c->normalImpulse2;
@@ -2198,53 +2222,219 @@ void B2_WIDE( b2StoreImpulses_Wide )( b2SolverBlock block, b2StepContext* contex
 			const float* totalNormalImpulse1 = (float*)&c->totalNormalImpulse1;
 			const float* totalNormalImpulse2 = (float*)&c->totalNormalImpulse2;
 
-			int localWideIndex = wideIndex - colorWideStart;
 			int baseIndex = B2_SIMD_WIDTH * localWideIndex;
+			int laneCount = b2MinInt( B2_SIMD_WIDTH, colorContactCount - baseIndex );
 
-			for ( int laneIndex = 0; laneIndex < B2_SIMD_WIDTH; ++laneIndex )
+			if ( checkHitEvents == false )
 			{
-				int contactIndex = baseIndex + laneIndex;
-				if ( contactIndex >= colorContactCount )
+				for ( int laneIndex = 0; laneIndex < laneCount; ++laneIndex )
 				{
-					break;
+					b2Manifold* m = &contactSims[baseIndex + laneIndex].manifold;
+					m->rollingImpulse = rollingImpulse[laneIndex];
+
+					m->points[0].normalImpulse = normalImpulse1[laneIndex];
+					m->points[0].tangentImpulse = tangentImpulse1[laneIndex];
+					m->points[0].totalNormalImpulse = totalNormalImpulse1[laneIndex];
+
+					m->points[1].normalImpulse = normalImpulse2[laneIndex];
+					m->points[1].tangentImpulse = tangentImpulse2[laneIndex];
+					m->points[1].totalNormalImpulse = totalNormalImpulse2[laneIndex];
 				}
-
-				b2ContactSim* contactSim = contactSims + contactIndex;
-				b2Manifold* m = &contactSim->manifold;
-				m->rollingImpulse = rollingImpulse[laneIndex];
-
-				m->points[0].normalImpulse = normalImpulse1[laneIndex];
-				m->points[0].tangentImpulse = tangentImpulse1[laneIndex];
-				m->points[0].totalNormalImpulse = totalNormalImpulse1[laneIndex];
-
-				m->points[1].normalImpulse = normalImpulse2[laneIndex];
-				m->points[1].tangentImpulse = tangentImpulse2[laneIndex];
-				m->points[1].totalNormalImpulse = totalNormalImpulse2[laneIndex];
-
-				// Check for hit events to speed up serial processing later in the step
-				if ( ( contactSim->simFlags & b2_simEnableHitEvent ) != 0 )
+			}
+			else
+			{
+				for ( int laneIndex = 0; laneIndex < laneCount; ++laneIndex )
 				{
-					for ( int k = 0; k < contactSim->manifold.pointCount; ++k )
-					{
-						b2ManifoldPoint* mp = m->points + k;
+					b2ContactSim* contactSim = contactSims + baseIndex + laneIndex;
+					b2Manifold* m = &contactSim->manifold;
+					m->rollingImpulse = rollingImpulse[laneIndex];
 
-						// Need to check total impulse because the point may be speculative and not colliding
-						if ( mp->normalVelocity < negHitThreshold && mp->totalNormalImpulse > 0.0f )
+					m->points[0].normalImpulse = normalImpulse1[laneIndex];
+					m->points[0].tangentImpulse = tangentImpulse1[laneIndex];
+					m->points[0].totalNormalImpulse = totalNormalImpulse1[laneIndex];
+
+					m->points[1].normalImpulse = normalImpulse2[laneIndex];
+					m->points[1].tangentImpulse = tangentImpulse2[laneIndex];
+					m->points[1].totalNormalImpulse = totalNormalImpulse2[laneIndex];
+
+					// Check for hit events to speed up serial processing later in the step
+					if ( ( contactSim->simFlags & b2_simEnableHitEvent ) != 0 )
+					{
+						for ( int k = 0; k < contactSim->manifold.pointCount; ++k )
 						{
-							b2SetBit( hitEventBitSet, contactSim->contactId );
-							hasHitEvents = true;
-							break;
+							b2ManifoldPoint* mp = m->points + k;
+
+							// Need to check total impulse because the point may be speculative and not colliding
+							if ( mp->normalVelocity < negHitThreshold && mp->totalNormalImpulse > 0.0f )
+							{
+								b2SetBit( hitEventBitSet, contactSim->contactId );
+								hasHitEvents = true;
+								break;
+							}
 						}
 					}
 				}
 			}
 		}
-
-		// Advance to next color
-		colorIndex += 1;
 	}
 
 	taskContext->hasHitEvents = hasHitEvents;
 
 	b2TracyCZoneEnd( store_impulses );
+}
+
+void B2_WIDE( b2IntegratePositions_Wide )( b2SolverBlock block, b2StepContext* context )
+{
+	b2TracyCZoneNC( integrate_positions, "IntPos", b2_colorDarkSeaGreen, true );
+
+	B2_VALIDATE( block.startIndex + block.count <= context->world->solverSets.data[b2_awakeSet].bodyStates.count );
+
+	b2BodyState* states = context->states;
+	float h = context->h;
+	float maxLinearSpeed = context->maxLinearVelocity;
+	float maxAngularSpeed = B2_MAX_ROTATION * context->inv_dt;
+	float maxLinearSpeedSquared = maxLinearSpeed * maxLinearSpeed;
+	float maxAngularSpeedSquared = maxAngularSpeed * maxAngularSpeed;
+
+	int i = block.startIndex;
+	int end = block.startIndex + block.count;
+
+#if B2_SIMD_WIDTH == 8
+	b2FloatW zeroW = b2ZeroW();
+	b2FloatW oneW = b2SplatW( 1.0f );
+	b2FloatW hW = b2SplatW( h );
+	b2FloatW maxLinSqW = b2SplatW( maxLinearSpeedSquared );
+	b2FloatW maxAngSqW = b2SplatW( maxAngularSpeedSquared );
+
+	for ( ; i + 8 <= end; i += 8 )
+	{
+		b2FloatW b0 = _mm256_load_ps( (const float*)( states + i + 0 ) );
+		b2FloatW b1 = _mm256_load_ps( (const float*)( states + i + 1 ) );
+		b2FloatW b2 = _mm256_load_ps( (const float*)( states + i + 2 ) );
+		b2FloatW b3 = _mm256_load_ps( (const float*)( states + i + 3 ) );
+		b2FloatW b4 = _mm256_load_ps( (const float*)( states + i + 4 ) );
+		b2FloatW b5 = _mm256_load_ps( (const float*)( states + i + 5 ) );
+		b2FloatW b6 = _mm256_load_ps( (const float*)( states + i + 6 ) );
+		b2FloatW b7 = _mm256_load_ps( (const float*)( states + i + 7 ) );
+
+		b2FloatW t0 = _mm256_unpacklo_ps( b0, b1 );
+		b2FloatW t1 = _mm256_unpackhi_ps( b0, b1 );
+		b2FloatW t2 = _mm256_unpacklo_ps( b2, b3 );
+		b2FloatW t3 = _mm256_unpackhi_ps( b2, b3 );
+		b2FloatW t4 = _mm256_unpacklo_ps( b4, b5 );
+		b2FloatW t5 = _mm256_unpackhi_ps( b4, b5 );
+		b2FloatW t6 = _mm256_unpacklo_ps( b6, b7 );
+		b2FloatW t7 = _mm256_unpackhi_ps( b6, b7 );
+		b2FloatW tt0 = _mm256_shuffle_ps( t0, t2, _MM_SHUFFLE( 1, 0, 1, 0 ) );
+		b2FloatW tt1 = _mm256_shuffle_ps( t0, t2, _MM_SHUFFLE( 3, 2, 3, 2 ) );
+		b2FloatW tt2 = _mm256_shuffle_ps( t1, t3, _MM_SHUFFLE( 1, 0, 1, 0 ) );
+		b2FloatW tt3 = _mm256_shuffle_ps( t1, t3, _MM_SHUFFLE( 3, 2, 3, 2 ) );
+		b2FloatW tt4 = _mm256_shuffle_ps( t4, t6, _MM_SHUFFLE( 1, 0, 1, 0 ) );
+		b2FloatW tt5 = _mm256_shuffle_ps( t4, t6, _MM_SHUFFLE( 3, 2, 3, 2 ) );
+		b2FloatW tt6 = _mm256_shuffle_ps( t5, t7, _MM_SHUFFLE( 1, 0, 1, 0 ) );
+		b2FloatW tt7 = _mm256_shuffle_ps( t5, t7, _MM_SHUFFLE( 3, 2, 3, 2 ) );
+
+		b2FloatW vx = _mm256_permute2f128_ps( tt0, tt4, 0x20 );
+		b2FloatW vy = _mm256_permute2f128_ps( tt1, tt5, 0x20 );
+		b2FloatW w = _mm256_permute2f128_ps( tt2, tt6, 0x20 );
+		b2FloatW dpx = _mm256_permute2f128_ps( tt0, tt4, 0x31 );
+		b2FloatW dpy = _mm256_permute2f128_ps( tt1, tt5, 0x31 );
+		b2FloatW dqc = _mm256_permute2f128_ps( tt2, tt6, 0x31 );
+		b2FloatW dqs = _mm256_permute2f128_ps( tt3, tt7, 0x31 );
+
+		b2FloatW v2 = b2AddW( b2MulW( vx, vx ), b2MulW( vy, vy ) );
+		b2FloatW w2 = b2MulW( w, w );
+		b2FloatW overSpeed = _mm256_or_ps( b2GreaterThanW( v2, maxLinSqW ), b2GreaterThanW( w2, maxAngSqW ) );
+
+		if ( b2AnyTrueW( overSpeed ) )
+		{
+			for ( int k = 0; k < 8; ++k )
+			{
+				b2BodyState* state = states + i + k;
+				b2Vec2 v = state->linearVelocity;
+				float wk = state->angularVelocity;
+
+				if ( b2Dot( v, v ) > maxLinearSpeedSquared )
+				{
+					float ratio = maxLinearSpeed / b2Length( v );
+					v = b2MulSV( ratio, v );
+					state->flags |= b2_isSpeedCapped;
+				}
+
+				if ( wk * wk > maxAngularSpeedSquared && ( state->flags & b2_allowFastRotation ) == 0 )
+				{
+					float ratio = maxAngularSpeed / b2AbsFloat( wk );
+					wk *= ratio;
+					state->flags |= b2_isSpeedCapped;
+				}
+
+				state->linearVelocity = v;
+				state->angularVelocity = wk;
+				state->deltaPosition = b2MulAdd( state->deltaPosition, h, v );
+				state->deltaRotation = b2IntegrateRotation( state->deltaRotation, h * wk );
+			}
+			continue;
+		}
+
+		dpx = b2MulAddW( dpx, hW, vx );
+		dpy = b2MulAddW( dpy, hW, vy );
+
+		b2FloatW da = b2MulW( hW, w );
+		b2FloatW c2 = b2MulSubW( dqc, da, dqs );
+		b2FloatW s2 = b2MulAddW( dqs, da, dqc );
+		b2FloatW mag = _mm256_sqrt_ps( b2AddW( b2MulW( s2, s2 ), b2MulW( c2, c2 ) ) );
+		b2FloatW invMag = b2BlendW( zeroW, b2DivW( oneW, mag ), b2GreaterThanW( mag, zeroW ) );
+		dqc = b2MulW( c2, invMag );
+		dqs = b2MulW( s2, invMag );
+
+		// Transpose [dpx, dpy, dqc, dqs] within each 128-bit lane and store high 16 bytes
+		b2FloatW o0 = _mm256_unpacklo_ps( dpx, dpy );
+		b2FloatW o1 = _mm256_unpackhi_ps( dpx, dpy );
+		b2FloatW o2 = _mm256_unpacklo_ps( dqc, dqs );
+		b2FloatW o3 = _mm256_unpackhi_ps( dqc, dqs );
+
+		b2FloatW r04 = _mm256_shuffle_ps( o0, o2, _MM_SHUFFLE( 1, 0, 1, 0 ) );
+		b2FloatW r15 = _mm256_shuffle_ps( o0, o2, _MM_SHUFFLE( 3, 2, 3, 2 ) );
+		b2FloatW r26 = _mm256_shuffle_ps( o1, o3, _MM_SHUFFLE( 1, 0, 1, 0 ) );
+		b2FloatW r37 = _mm256_shuffle_ps( o1, o3, _MM_SHUFFLE( 3, 2, 3, 2 ) );
+
+		_mm_store_ps( (float*)( states + i + 0 ) + 4, _mm256_castps256_ps128( r04 ) );
+		_mm_store_ps( (float*)( states + i + 1 ) + 4, _mm256_castps256_ps128( r15 ) );
+		_mm_store_ps( (float*)( states + i + 2 ) + 4, _mm256_castps256_ps128( r26 ) );
+		_mm_store_ps( (float*)( states + i + 3 ) + 4, _mm256_castps256_ps128( r37 ) );
+		_mm_store_ps( (float*)( states + i + 4 ) + 4, _mm256_extractf128_ps( r04, 1 ) );
+		_mm_store_ps( (float*)( states + i + 5 ) + 4, _mm256_extractf128_ps( r15, 1 ) );
+		_mm_store_ps( (float*)( states + i + 6 ) + 4, _mm256_extractf128_ps( r26, 1 ) );
+		_mm_store_ps( (float*)( states + i + 7 ) + 4, _mm256_extractf128_ps( r37, 1 ) );
+	}
+#endif
+
+	for ( ; i < end; ++i )
+	{
+		b2BodyState* state = states + i;
+
+		b2Vec2 v = state->linearVelocity;
+		float w = state->angularVelocity;
+
+		if ( b2Dot( v, v ) > maxLinearSpeedSquared )
+		{
+			float ratio = maxLinearSpeed / b2Length( v );
+			v = b2MulSV( ratio, v );
+			state->flags |= b2_isSpeedCapped;
+		}
+
+		if ( w * w > maxAngularSpeedSquared && ( state->flags & b2_allowFastRotation ) == 0 )
+		{
+			float ratio = maxAngularSpeed / b2AbsFloat( w );
+			w *= ratio;
+			state->flags |= b2_isSpeedCapped;
+		}
+
+		state->linearVelocity = v;
+		state->angularVelocity = w;
+		state->deltaPosition = b2MulAdd( state->deltaPosition, h, state->linearVelocity );
+		state->deltaRotation = b2IntegrateRotation( state->deltaRotation, h * state->angularVelocity );
+	}
+
+	b2TracyCZoneEnd( integrate_positions );
 }

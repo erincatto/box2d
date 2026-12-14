@@ -399,10 +399,11 @@ b2MassData b2ComputePolygonMass( const b2Polygon* shape, float density )
 	return massData;
 }
 
-// AABBs are built in double and narrowed to float once. In large world mode the narrowing rounds
-// outward so the box always contains the shape, and the inflation (speculative margin) folds into
-// the double step, otherwise it vanishes into a float ULP far from the origin. In float mode the
-// rounding helpers are plain casts.
+// In double-precision (large world) mode, AABBs are built in double and rounded outward to float
+// so the box always contains the shape even far from the origin. In single-precision mode, plain
+// float arithmetic avoids float<->double conversions and branching min/max.
+
+#if defined( BOX2D_DOUBLE_PRECISION )
 
 static b2AABB b2ComputeCircleFatAABB( const b2Circle* shape, b2WorldTransform xf, float extra )
 {
@@ -461,6 +462,73 @@ static b2AABB b2ComputeSegmentFatAABB( const b2Segment* shape, b2WorldTransform 
 	};
 	return aabb;
 }
+
+#else
+
+static b2AABB b2ComputeCircleFatAABB( const b2Circle* shape, b2WorldTransform xf, float extra )
+{
+	b2Vec2 c = b2TransformPoint( xf, shape->center );
+	float r = shape->radius + extra;
+	b2AABB aabb = {
+		{ c.x - r, c.y - r },
+		{ c.x + r, c.y + r },
+	};
+	return aabb;
+}
+
+static b2AABB b2ComputeCapsuleFatAABB( const b2Capsule* shape, b2WorldTransform xf, float extra )
+{
+	b2Vec2 v1 = b2TransformPoint( xf, shape->center1 );
+	b2Vec2 v2 = b2TransformPoint( xf, shape->center2 );
+	float r = shape->radius + extra;
+	b2Vec2 rVec = { r, r };
+	b2AABB aabb = {
+		b2Sub( b2Min( v1, v2 ), rVec ),
+		b2Add( b2Max( v1, v2 ), rVec ),
+	};
+	return aabb;
+}
+
+static b2AABB b2ComputePolygonFatAABB( const b2Polygon* shape, b2WorldTransform xf, float extra )
+{
+	B2_ASSERT( shape->count > 0 );
+	const b2Vec2* vertices = shape->vertices;
+	int count = shape->count;
+	float c = xf.q.c;
+	float s = xf.q.s;
+
+	b2Vec2 v0 = { c * vertices[0].x - s * vertices[0].y, s * vertices[0].x + c * vertices[0].y };
+	b2Vec2 lower = v0;
+	b2Vec2 upper = v0;
+
+	for ( int i = 1; i < count; ++i )
+	{
+		b2Vec2 v = { c * vertices[i].x - s * vertices[i].y, s * vertices[i].x + c * vertices[i].y };
+		lower = b2Min( lower, v );
+		upper = b2Max( upper, v );
+	}
+
+	float r = shape->radius + extra;
+	b2AABB aabb = {
+		{ xf.p.x + lower.x - r, xf.p.y + lower.y - r },
+		{ xf.p.x + upper.x + r, xf.p.y + upper.y + r },
+	};
+	return aabb;
+}
+
+static b2AABB b2ComputeSegmentFatAABB( const b2Segment* shape, b2WorldTransform xf, float extra )
+{
+	b2Vec2 v1 = b2TransformPoint( xf, shape->point1 );
+	b2Vec2 v2 = b2TransformPoint( xf, shape->point2 );
+	b2Vec2 eVec = { extra, extra };
+	b2AABB aabb = {
+		b2Sub( b2Min( v1, v2 ), eVec ),
+		b2Add( b2Max( v1, v2 ), eVec ),
+	};
+	return aabb;
+}
+
+#endif
 
 b2AABB b2ComputeCircleBounds( const b2Circle* shape, b2WorldTransform xf )
 {

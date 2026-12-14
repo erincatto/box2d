@@ -46,6 +46,7 @@ typedef struct b2GraphColor
 		struct b2ContactConstraint* overflowConstraints;
 	};
 
+	void* wideRestitution;
 	int wideConstraintCount;
 
 } b2GraphColor;

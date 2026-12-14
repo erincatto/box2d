@@ -452,7 +452,7 @@ static inline float b2RelativeCos( b2Rot a, b2Rot b )
 }
 
 static inline b2BodySim* b2ResolveContactBodySim( b2World* world, b2BodySim* awakeSims, b2BodySim* staticSims,
-												  int encodedIndex, int bodyId )
+												  const b2Shape* shapes, int encodedIndex, int shapeId )
 {
 	if ( encodedIndex >= 0 )
 	{
@@ -464,7 +464,7 @@ static inline b2BodySim* b2ResolveContactBodySim( b2World* world, b2BodySim* awa
 		return staticSims - encodedIndex - 2;
 	}
 
-	return b2GetBodySim( world, b2Array_Get( world->bodies, bodyId ) );
+	return b2GetBodySim( world, b2Array_Get( world->bodies, shapes[shapeId].bodyId ) );
 }
 
 static void b2CollideTask( int startIndex, int endIndex, int workerIndex, void* context )
@@ -523,18 +523,15 @@ static void b2CollideTask( int startIndex, int endIndex, int workerIndex, void* 
 		}
 		else
 		{
-			b2Shape* shapeA = shapes + shapeIdA;
-			b2Shape* shapeB = shapes + shapeIdB;
-
 			bool wasTouching = ( contactSim->simFlags & b2_simTouchingFlag );
 
 			// Use these encoded body sim indices to avoid cache misses.
 			int encodedA = contactSim->encodedBodySimA;
 			int encodedB = contactSim->encodedBodySimB;
 
-			// These only load the body id from the shape if the body is sleeping.
-			b2BodySim* bodySimA = b2ResolveContactBodySim( world, awakeSims, staticSims, encodedA, shapeA->bodyId );
-			b2BodySim* bodySimB = b2ResolveContactBodySim( world, awakeSims, staticSims, encodedB, shapeB->bodyId );
+			// Avoid touching world->shapes on the recycling fast path unless a body is sleeping.
+			b2BodySim* bodySimA = b2ResolveContactBodySim( world, awakeSims, staticSims, shapes, encodedA, shapeIdA );
+			b2BodySim* bodySimB = b2ResolveContactBodySim( world, awakeSims, staticSims, shapes, encodedB, shapeIdB );
 
 			b2WorldTransform transformA = bodySimA->transform;
 			b2WorldTransform transformB = bodySimB->transform;
@@ -550,7 +547,7 @@ static void b2CollideTask( int startIndex, int endIndex, int workerIndex, void* 
 			{
 				contactSim->simFlags |= b2_simHadTimeOfImpact;
 			}
-			else
+			else if ( ( contactSim->simFlags & b2_simHadTimeOfImpact ) != 0 )
 			{
 				contactSim->simFlags &= ~b2_simHadTimeOfImpact;
 			}
@@ -570,54 +567,67 @@ static void b2CollideTask( int startIndex, int endIndex, int workerIndex, void* 
 			{
 				b2Rot cachedQA = contactSim->cachedRotationA;
 				b2Rot cachedQB = contactSim->cachedRotationB;
-				b2Transform xfc = contactSim->cachedRelativePose;
-				b2Transform xf = b2InvMulWorldTransforms( transformA, transformB );
-
 				float cosA = b2RelativeCos( transformA.q, cachedQA );
 				float cosB = b2RelativeCos( transformB.q, cachedQB );
-				float minCos = b2MinFloat( cosA, cosB );
 
-				float maxExtentA = b2IsStaticSimIndex( encodedA ) ? 0.0f : bodySimA->maxExtent;
-				float maxExtentB = b2IsStaticSimIndex( encodedB ) ? 0.0f : bodySimB->maxExtent;
-				float maxExtent = b2MaxFloat( maxExtentA, maxExtentB );
-				float distance = b2Distance( xf.p, xfc.p );
-				b2Rot qr = b2InvMulRot( xf.q, xfc.q );
-
-				// This metric is used for fast bodies and sleeping. It comes from conservative
-				// advancement. Note that qr.s == sin(theta) ~= theta for small angles. Need a
-				// tighter tolerance for non-touching shapes so that contacts are not missed.
-				float tolerance = wasTouching ? recycleDistance : recycleDistanceNonTouching;
-
-				if ( minCos > B2_CONTACT_RECYCLE_COS_ANGLE && distance + maxExtent * b2AbsFloat( qr.s ) < tolerance )
+				if ( b2MinFloat( cosA, cosB ) > B2_CONTACT_RECYCLE_COS_ANGLE )
 				{
-					b2Rot dqA = b2MulRot( transformA.q, b2InvertRot( cachedQA ) );
-					b2Rot dqB = b2MulRot( transformB.q, b2InvertRot( cachedQB ) );
-					b2Vec2 normal = contactSim->manifold.normal;
+					b2Transform xfc = contactSim->cachedRelativePose;
+					b2Transform xf = b2InvMulWorldTransforms( transformA, transformB );
 
-					// Minimize round-off
-					b2Vec2 dc = b2SubPos( bodySimB->center, bodySimA->center );
+					float maxExtentA = b2IsStaticSimIndex( encodedA ) ? 0.0f : bodySimA->maxExtent;
+					float maxExtentB = b2IsStaticSimIndex( encodedB ) ? 0.0f : bodySimB->maxExtent;
+					float maxExtent = b2MaxFloat( maxExtentA, maxExtentB );
+					b2Rot qr = b2InvMulRot( xf.q, xfc.q );
 
-					for ( int i = 0; i < contactSim->manifold.pointCount; ++i )
+					// This metric is used for fast bodies and sleeping. It comes from conservative
+					// advancement. Note that qr.s == sin(theta) ~= theta for small angles. Need a
+					// tighter tolerance for non-touching shapes so that contacts are not missed.
+					float tolerance = wasTouching ? recycleDistance : recycleDistanceNonTouching;
+					float rem = tolerance - maxExtent * b2AbsFloat( qr.s );
+
+					if ( rem > 0.0f && b2DistanceSquared( xf.p, xfc.p ) < rem * rem )
 					{
-						// Keep anchors but update separation, same as sub-stepping. This eliminates
-						// jitter.
-						b2ManifoldPoint* mp = contactSim->manifold.points + i;
-						b2Vec2 rA = b2RotateVector( dqA, mp->anchorA );
-						b2Vec2 rB = b2RotateVector( dqB, mp->anchorB );
-						b2Vec2 dp = b2Add( dc, b2Sub( rB, rA ) );
+						b2Rot dqA = b2MulRot( transformA.q, b2InvertRot( cachedQA ) );
+						b2Rot dqB = b2MulRot( transformB.q, b2InvertRot( cachedQB ) );
+						b2Vec2 normal = contactSim->manifold.normal;
 
-						mp->separation = mp->baseSeparation + b2Dot( dp, normal );
-						mp->normalVelocity = 0.0f;
-						mp->persisted = true;
+						// Minimize round-off; rotate normal once into each cached frame instead of
+						// rotating every contact point's anchors.
+						b2Vec2 dc = b2SubPos( bodySimB->center, bodySimA->center );
+						float baseSep = b2Dot( dc, normal );
+						b2Vec2 nA = b2InvRotateVector( dqA, normal );
+						b2Vec2 nB = b2InvRotateVector( dqB, normal );
+
+						int pointCount = contactSim->manifold.pointCount;
+						if ( pointCount > 0 )
+						{
+							b2ManifoldPoint* mp = contactSim->manifold.points;
+							mp->separation = mp->baseSeparation + baseSep + ( b2Dot( mp->anchorB, nB ) - b2Dot( mp->anchorA, nA ) );
+							mp->normalVelocity = 0.0f;
+							mp->persisted = true;
+
+							if ( pointCount > 1 )
+							{
+								mp = contactSim->manifold.points + 1;
+								mp->separation =
+									mp->baseSeparation + baseSep + ( b2Dot( mp->anchorB, nB ) - b2Dot( mp->anchorA, nA ) );
+								mp->normalVelocity = 0.0f;
+								mp->persisted = true;
+							}
+						}
+
+						taskContext->recycledContactCount += 1;
+
+						// Contact is recycled. This also skips updating other aspects of the contact
+						// such as material parameters.
+						continue;
 					}
-
-					taskContext->recycledContactCount += 1;
-
-					// Contact is recycled. This also skips updating other aspects of the contact
-					// such as material parameters.
-					continue;
 				}
 			}
+
+			b2Shape* shapeA = shapes + shapeIdA;
+			b2Shape* shapeB = shapes + shapeIdB;
 
 			// Caching for contact recycling.
 			contactSim->cachedRotationA = transformA.q;
