@@ -955,22 +955,18 @@ static inline int GetWorkerStartIndex( int workerIndex, int blockCount, int work
 }
 
 // Execute a stage, which is an array of solver blocks, each controlled with an atomic sync index.
-// Each worker claims its home slice forward, then steals backward from its neighbor's tail so
-// balanced stages avoid pulling every other worker's dirty b2SyncBlock cache lines.
-// The orchestrator still sweeps all remaining blocks to guarantee forward progress if workers stall.
+// Each worker starts at its home index and sweeps the ring, CAS-claiming any unclaimed blocks.
 static void b2ExecuteStage( b2SolverStage* stage, b2StepContext* context, int previousSyncIndex, int syncIndex,
 							int workerIndex )
 {
 	int completedCount = 0;
 	b2SyncBlock* blocks = stage->blocks;
 	int blockCount = stage->blockCount;
-	int workerCount = context->workerCount;
-	bool isOrchestrator = ( workerIndex == context->orchestratorIndex );
 
-	int startIndex = GetWorkerStartIndex( workerIndex, blockCount, workerCount );
+	int startIndex = GetWorkerStartIndex( workerIndex, blockCount, context->workerCount );
 	if ( startIndex == B2_NULL_INDEX )
 	{
-		if ( isOrchestrator == false )
+		if ( workerIndex != context->orchestratorIndex )
 		{
 			return;
 		}
@@ -980,48 +976,9 @@ static void b2ExecuteStage( b2SolverStage* stage, b2StepContext* context, int pr
 
 	B2_ASSERT( 0 <= startIndex && startIndex < blockCount );
 
-	int endIndex;
-	if ( blockCount <= workerCount )
-	{
-		endIndex = startIndex + 1;
-	}
-	else if ( workerIndex + 1 < workerCount )
-	{
-		endIndex = GetWorkerStartIndex( workerIndex + 1, blockCount, workerCount );
-	}
-	else
-	{
-		endIndex = blockCount;
-	}
-
-	// Phase 1: claim home range forward. Stop early if a thief already reached our tail.
-	for ( int blockIndex = startIndex; blockIndex < endIndex; ++blockIndex )
-	{
-		// Read before attempting the CAS.
-		if ( b2AtomicLoadInt( &blocks[blockIndex].syncIndex ) == previousSyncIndex &&
-			 b2AtomicCompareExchangeInt( &blocks[blockIndex].syncIndex, previousSyncIndex, syncIndex ) )
-		{
-			B2_ASSERT( stage->type != b2_stagePrepareContacts || syncIndex < 2 );
-			B2_ASSERT( completedCount < blockCount );
-
-			// Pass the descriptor by value -- the wrapping b2SyncBlock holds the atomic
-			// syncIndex but we only copy .block, so the struct copy never aliases the CAS target.
-			b2ExecuteBlock( stage, context, blocks[blockIndex].block, workerIndex );
-			completedCount += 1;
-		}
-		else if ( isOrchestrator == false )
-		{
-			break;
-		}
-	}
-
-	// Phase 2: steal backward from preceding worker's tail.
-	int remaining = blockCount - ( endIndex - startIndex );
 	int blockIndex = startIndex;
-	for ( int i = 0; i < remaining; ++i )
+	for ( int i = 0; i < blockCount; ++i )
 	{
-		blockIndex = blockIndex > 0 ? blockIndex - 1 : blockCount - 1;
-
 		// Read before attempting the CAS.
 		if ( b2AtomicLoadInt( &blocks[blockIndex].syncIndex ) == previousSyncIndex &&
 			 b2AtomicCompareExchangeInt( &blocks[blockIndex].syncIndex, previousSyncIndex, syncIndex ) )
@@ -1034,14 +991,11 @@ static void b2ExecuteStage( b2SolverStage* stage, b2StepContext* context, int pr
 			b2ExecuteBlock( stage, context, blocks[blockIndex].block, workerIndex );
 			completedCount += 1;
 		}
-		else if ( isOrchestrator == false )
+
+		blockIndex += 1;
+		if ( blockIndex >= blockCount )
 		{
-			// Neighbor already claimed its tail block; stop scanning to avoid pulling dirty lines.
-			break;
-		}
-		else if ( b2AtomicLoadInt( &stage->completionCount ) + completedCount == blockCount )
-		{
-			break;
+			blockIndex = 0;
 		}
 	}
 
