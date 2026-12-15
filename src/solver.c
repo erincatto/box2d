@@ -52,7 +52,13 @@ static void b2IntegrateVelocitiesTask( b2SolverBlock block, b2StepContext* conte
 		float w = state->angularVelocity;
 
 		// Apply forces, torque, gravity, and damping
-		// Pade approximation: v2 = v1 * 1 / (1 + c * dt)
+		// Apply damping.
+		// Differential equation: dv/dt + c * v = 0
+		// Solution: v(t) = v0 * exp(-c * t)
+		// Time step: v(t + dt) = v0 * exp(-c * (t + dt)) = v0 * exp(-c * t) * exp(-c * dt) = v(t) * exp(-c * dt)
+		// v2 = exp(-c * dt) * v1
+		// Pade approximation:
+		// v2 = v1 * 1 / (1 + c * dt)
 		// Skip the divisions for the common case of no damping. 1 / (1 + h * 0) is exactly 1.
 		float linearDamping = sim->linearDamping != 0.0f ? 1.0f / ( 1.0f + h * sim->linearDamping ) : 1.0f;
 		float angularDamping = sim->angularDamping != 0.0f ? 1.0f / ( 1.0f + h * sim->angularDamping ) : 1.0f;
@@ -991,11 +997,15 @@ static void b2ExecuteStage( b2SolverStage* stage, b2StepContext* context, int pr
 	// Phase 1: claim home range forward. Stop early if a thief already reached our tail.
 	for ( int blockIndex = startIndex; blockIndex < endIndex; ++blockIndex )
 	{
+		// Read before attempting the CAS.
 		if ( b2AtomicLoadInt( &blocks[blockIndex].syncIndex ) == previousSyncIndex &&
 			 b2AtomicCompareExchangeInt( &blocks[blockIndex].syncIndex, previousSyncIndex, syncIndex ) )
 		{
 			B2_ASSERT( stage->type != b2_stagePrepareContacts || syncIndex < 2 );
 			B2_ASSERT( completedCount < blockCount );
+
+			// Pass the descriptor by value -- the wrapping b2SyncBlock holds the atomic
+			// syncIndex but we only copy .block, so the struct copy never aliases the CAS target.
 			b2ExecuteBlock( stage, context, blocks[blockIndex].block, workerIndex );
 			completedCount += 1;
 		}
@@ -1012,11 +1022,15 @@ static void b2ExecuteStage( b2SolverStage* stage, b2StepContext* context, int pr
 	{
 		blockIndex = blockIndex > 0 ? blockIndex - 1 : blockCount - 1;
 
+		// Read before attempting the CAS.
 		if ( b2AtomicLoadInt( &blocks[blockIndex].syncIndex ) == previousSyncIndex &&
 			 b2AtomicCompareExchangeInt( &blocks[blockIndex].syncIndex, previousSyncIndex, syncIndex ) )
 		{
 			B2_ASSERT( stage->type != b2_stagePrepareContacts || syncIndex < 2 );
 			B2_ASSERT( completedCount < blockCount );
+
+			// Pass the descriptor by value -- the wrapping b2SyncBlock holds the atomic
+			// syncIndex but we only copy .block, so the struct copy never aliases the CAS target.
 			b2ExecuteBlock( stage, context, blocks[blockIndex].block, workerIndex );
 			completedCount += 1;
 		}

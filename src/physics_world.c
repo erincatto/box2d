@@ -599,6 +599,7 @@ static void b2CollideTask( int startIndex, int endIndex, int workerIndex, void* 
 						b2Vec2 nA = b2InvRotateVector( dqA, normal );
 						b2Vec2 nB = b2InvRotateVector( dqB, normal );
 
+						// Keep anchors but update separation, same as sub-stepping. This eliminates jitter.
 						int pointCount = contactSim->manifold.pointCount;
 						if ( pointCount > 0 )
 						{

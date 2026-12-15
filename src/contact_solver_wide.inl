@@ -955,6 +955,19 @@ B2_FORCE_INLINE void b2ScatterBodies( b2BodyState* B2_RESTRICT states, const int
 	_Static_assert( sizeof( b2BodyState ) == 32, "b2BodyState not 32 bytes" );
 	B2_ASSERT( ( (uintptr_t)states & 0x1F ) == 0 );
 
+	//	b2FloatW x = b2SetW(0.0f, 1.0f, 2.0f, 3.0f);
+	//	b2FloatW y = b2SetW(4.0f, 5.0f, 6.0f, 7.0f);
+	//	b2FloatW z = b2SetW(8.0f, 9.0f, 10.0f, 11.0f);
+	//	b2FloatW w = b2SetW(12.0f, 13.0f, 14.0f, 15.0f);
+	//
+	//	float32x4x2_t rr1 = vtrnq_f32( x, y );
+	//	float32x4x2_t rr2 = vtrnq_f32( z, w );
+	//
+	//	float32x4_t b1 = vcombine_f32(vget_low_f32(rr1.val[0]), vget_low_f32(rr2.val[0]));
+	//	float32x4_t b2 = vcombine_f32(vget_low_f32(rr1.val[1]), vget_low_f32(rr2.val[1]));
+	//	float32x4_t b3 = vcombine_f32(vget_high_f32(rr1.val[0]), vget_high_f32(rr2.val[0]));
+	//	float32x4_t b4 = vcombine_f32(vget_high_f32(rr1.val[1]), vget_high_f32(rr2.val[1]));
+
 	// transpose
 	float32x4x2_t r1 = vtrnq_f32( simdBody->v.X, simdBody->v.Y );
 	float32x4x2_t r2 = vtrnq_f32( simdBody->w, simdBody->flags );
@@ -1912,10 +1925,16 @@ void B2_WIDE( b2SolveContacts_Wide )( b2SolverBlock block, b2StepContext* contex
 		// in half and avoids precomputing the 4x4 cross-coupling terms k31..k42.
 		b2FloatW velocityBias1;
 		{
+			// Moving anchors for current separation
 			b2Vec2W rsA = b2RotateVectorW( bA.dq, c->anchorA1 );
 			b2Vec2W rsB = b2RotateVectorW( bB.dq, c->anchorB1 );
+
+			// compute current separation
+			// this is subject to round-off error if the anchor is far from the body center of mass
 			b2Vec2W ds = { b2AddW( dp.X, b2SubW( rsB.X, rsA.X ) ), b2AddW( dp.Y, b2SubW( rsB.Y, rsA.Y ) ) };
 			b2FloatW s = b2AddW( b2DotW( normal, ds ), c->baseSeparation1 );
+
+			// Speculative bias, positive if separated and zero if overlapped
 			velocityBias1 = b2MaxW( zeroW, b2MulW( s, inv_h ) );
 		}
 
@@ -2354,6 +2373,7 @@ void B2_WIDE( b2IntegratePositions_Wide )( b2SolverBlock block, b2StepContext* c
 				b2Vec2 v = state->linearVelocity;
 				float wk = state->angularVelocity;
 
+				// Clamp to max linear speed
 				if ( b2Dot( v, v ) > maxLinearSpeedSquared )
 				{
 					float ratio = maxLinearSpeed / b2Length( v );
@@ -2361,6 +2381,7 @@ void B2_WIDE( b2IntegratePositions_Wide )( b2SolverBlock block, b2StepContext* c
 					state->flags |= b2_isSpeedCapped;
 				}
 
+				// Clamp to max angular speed
 				if ( wk * wk > maxAngularSpeedSquared && ( state->flags & b2_allowFastRotation ) == 0 )
 				{
 					float ratio = maxAngularSpeed / b2AbsFloat( wk );
@@ -2416,6 +2437,7 @@ void B2_WIDE( b2IntegratePositions_Wide )( b2SolverBlock block, b2StepContext* c
 		b2Vec2 v = state->linearVelocity;
 		float w = state->angularVelocity;
 
+		// Clamp to max linear speed
 		if ( b2Dot( v, v ) > maxLinearSpeedSquared )
 		{
 			float ratio = maxLinearSpeed / b2Length( v );
@@ -2423,6 +2445,7 @@ void B2_WIDE( b2IntegratePositions_Wide )( b2SolverBlock block, b2StepContext* c
 			state->flags |= b2_isSpeedCapped;
 		}
 
+		// Clamp to max angular speed
 		if ( w * w > maxAngularSpeedSquared && ( state->flags & b2_allowFastRotation ) == 0 )
 		{
 			float ratio = maxAngularSpeed / b2AbsFloat( w );

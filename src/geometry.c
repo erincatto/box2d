@@ -399,11 +399,11 @@ b2MassData b2ComputePolygonMass( const b2Polygon* shape, float density )
 	return massData;
 }
 
-// In double-precision (large world) mode, AABBs are built in double and rounded outward to float
-// so the box always contains the shape even far from the origin. In single-precision mode, plain
-// float arithmetic avoids float<->double conversions and branching min/max.
-
 #if defined( BOX2D_DOUBLE_PRECISION )
+
+// AABBs are built in double and narrowed to float once. In large world mode the narrowing rounds
+// outward so the box always contains the shape, and the inflation (speculative margin) folds into
+// the double step, otherwise it vanishes into a float ULP far from the origin.
 
 static b2AABB b2ComputeCircleFatAABB( const b2Circle* shape, b2WorldTransform xf, float extra )
 {
@@ -464,6 +464,9 @@ static b2AABB b2ComputeSegmentFatAABB( const b2Segment* shape, b2WorldTransform 
 }
 
 #else
+
+// In single-precision mode, keep AABB construction in float to avoid float<->double conversions
+// and branching min/max.
 
 static b2AABB b2ComputeCircleFatAABB( const b2Circle* shape, b2WorldTransform xf, float extra )
 {
