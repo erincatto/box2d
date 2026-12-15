@@ -582,6 +582,7 @@ static void b2FinalizeBodiesTask( int startIndex, int endIndex, int workerIndex,
 
 	bool enableSleep = world->enableSleep;
 	bool enableContinuous = world->enableContinuous;
+	bool hasStaticShapes = world->broadPhase.trees[b2_staticBody].proxyCount > 0;
 	float timeStep = stepContext->dt;
 	float invTimeStep = stepContext->inv_dt;
 	uint16_t worldId = world->worldId;
@@ -675,9 +676,14 @@ static void b2FinalizeBodiesTask( int startIndex, int endIndex, int workerIndex,
 					int bulletIndex = b2AtomicFetchAddInt( &stepContext->bulletBodyCount, 1 );
 					stepContext->bulletBodies[bulletIndex] = simIndex;
 				}
-				else
+				else if ( hasStaticShapes )
 				{
 					b2SolveContinuous( world, simIndex, taskContext, stepContext->dt );
+				}
+				else
+				{
+					sim->center0 = sim->center;
+					sim->rotation0 = sim->transform.q;
 				}
 			}
 			else
@@ -719,12 +725,13 @@ static void b2FinalizeBodiesTask( int startIndex, int endIndex, int workerIndex,
 		// Update shapes AABBs
 		b2WorldTransform transform = sim->transform;
 		bool isFast = ( sim->flags & b2_isFast ) != 0;
+		bool aabbHandledByCCD = isFast && ( hasStaticShapes || ( sim->flags & b2_isBullet ) != 0 );
 		int shapeId = body->headShapeId;
 		while ( shapeId != B2_NULL_INDEX )
 		{
 			b2Shape* shape = b2Array_Get( world->shapes, shapeId );
 
-			if ( isFast )
+			if ( aabbHandledByCCD )
 			{
 				// For fast non-bullet bodies the AABB has already been updated in b2SolveContinuous
 				// For fast bullet bodies the AABB will be updated at a later stage
@@ -735,9 +742,10 @@ static void b2FinalizeBodiesTask( int startIndex, int endIndex, int workerIndex,
 			}
 			else
 			{
-				// Update bounds for slow bodies, including slow bullets.
-
-				b2AABB aabb = b2ComputeFatShapeAABB( shape, transform, speculativeDistance );
+				// Update bounds for slow bodies, including slow bullets, and fast non-bullet bodies
+				// when there are no static shapes to sweep against.
+				b2AABB aabb = isFast ? b2ComputeShapeAABB( shape, transform )
+									 : b2ComputeFatShapeAABB( shape, transform, speculativeDistance );
 				shape->aabb = aabb;
 
 				b2AABB* shapeFatAABB = world->fatAABBs.data + shapeId;
@@ -755,6 +763,10 @@ static void b2FinalizeBodiesTask( int startIndex, int endIndex, int workerIndex,
 					b2BroadPhase_MarkProxyMoved( &world->broadPhase, shape->proxyKey, fatAABB );
 
 					// Bit-set to keep the move array sorted
+					b2SetBit( enlargedSimBitSet, simIndex );
+				}
+				else if ( isFast )
+				{
 					b2SetBit( enlargedSimBitSet, simIndex );
 				}
 			}
@@ -1427,6 +1439,8 @@ bool b2BeginSolve( b2World* world, b2StepContext* stepContext )
 		b2ContactConstraint* overflowContacts =
 			b2StackAlloc( &world->stack, overflowCount * sizeof( b2ContactConstraint ), "overflow contact constraint" );
 		overflow->overflowConstraints = overflowContacts;
+
+		b2SortGraphContacts( world );
 
 		// Build the span table for the flat prepare/store parallel-for while I slice the
 		// wide constraint buffer across colors. One entry per active color plus a sentinel

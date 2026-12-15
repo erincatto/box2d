@@ -349,6 +349,108 @@ void b2RemoveJointFromGraph( b2World* world, int bodyIdA, int bodyIdB, int color
 	}
 }
 
+void b2SortGraphContacts( b2World* world )
+{
+	if ( world->workerCount <= 1 || ( world->stepIndex & 3 ) != 0 )
+	{
+		return;
+	}
+
+	b2SolverSet* awakeSet = b2Array_Get( world->solverSets, b2_awakeSet );
+	int awakeBodyCount = awakeSet->bodySims.count;
+	if ( awakeBodyCount <= 64 )
+	{
+		return;
+	}
+
+	b2ConstraintGraph* graph = &world->constraintGraph;
+	b2Contact* contacts = world->contacts.data;
+
+	enum
+	{
+		B2_SORT_BUCKETS = 32
+	};
+
+	uint64_t scale = ( (uint64_t)B2_SORT_BUCKETS << 20 ) / (uint32_t)awakeBodyCount;
+
+	for ( int i = 0; i < B2_OVERFLOW_INDEX; ++i )
+	{
+		b2GraphColor* color = graph->colors + i;
+		int count = color->contactSims.count;
+		if ( count <= 64 )
+		{
+			continue;
+		}
+
+		b2ContactSim* sims = color->contactSims.data;
+
+		// Cheap strided check to skip already-ordered colors without scanning the whole array
+		int prevBucket = 0;
+		int outOfOrder = 0;
+		int samples = 0;
+		for ( int k = 0; k < count; k += 8 )
+		{
+			int a = sims[k].encodedBodySimA;
+			int b = sims[k].encodedBodySimB;
+			int key = a >= 0 ? ( b >= 0 ? b2MinInt( a, b ) : a ) : b;
+			int bucket = (int)( ( (uint64_t)(uint32_t)key * scale ) >> 20 );
+			if ( bucket >= B2_SORT_BUCKETS )
+			{
+				bucket = B2_SORT_BUCKETS - 1;
+			}
+			outOfOrder += bucket < prevBucket ? 1 : 0;
+			prevBucket = bucket;
+			samples += 1;
+		}
+
+		if ( outOfOrder * 8 < samples )
+		{
+			continue;
+		}
+
+		int counts[B2_SORT_BUCKETS] = { 0 };
+		for ( int k = 0; k < count; ++k )
+		{
+			int a = sims[k].encodedBodySimA;
+			int b = sims[k].encodedBodySimB;
+			int key = a >= 0 ? ( b >= 0 ? b2MinInt( a, b ) : a ) : b;
+			int bucket = (int)( ( (uint64_t)(uint32_t)key * scale ) >> 20 );
+			if ( bucket >= B2_SORT_BUCKETS )
+			{
+				bucket = B2_SORT_BUCKETS - 1;
+			}
+			counts[bucket] += 1;
+		}
+
+		int offsets[B2_SORT_BUCKETS];
+		int sum = 0;
+		for ( int b = 0; b < B2_SORT_BUCKETS; ++b )
+		{
+			offsets[b] = sum;
+			sum += counts[b];
+		}
+
+		b2ContactSim* temp = b2StackAlloc( &world->stack, count * sizeof( b2ContactSim ), "sort contacts" );
+		for ( int k = 0; k < count; ++k )
+		{
+			int a = sims[k].encodedBodySimA;
+			int b = sims[k].encodedBodySimB;
+			int key = a >= 0 ? ( b >= 0 ? b2MinInt( a, b ) : a ) : b;
+			int bucket = (int)( ( (uint64_t)(uint32_t)key * scale ) >> 20 );
+			if ( bucket >= B2_SORT_BUCKETS )
+			{
+				bucket = B2_SORT_BUCKETS - 1;
+			}
+			int dst = offsets[bucket]++;
+			temp[dst] = sims[k];
+			contacts[sims[k].contactId].localIndex = dst;
+		}
+
+		memcpy( sims, temp, count * sizeof( b2ContactSim ) );
+		b2StackFree( &world->stack, temp );
+	}
+}
+
 static const b2HexColor b2_graphColors[B2_GRAPH_COLOR_COUNT] = {
 	b2_colorRed,	   b2_colorOrange,		b2_colorYellow,			b2_colorLimeGreen,		 b2_colorSpringGreen,
 	b2_colorAqua,	   b2_colorDodgerBlue,	b2_colorBlueViolet,		b2_colorMagenta,		 b2_colorDeepPink,
