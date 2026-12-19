@@ -912,7 +912,7 @@ static void b2ExecuteBlock( b2SolverStage* stage, b2StepContext* context, b2Solv
 			}
 			break;
 
-		case b2_stageSolve:
+		case b2_stagePush:
 			if ( blockType == b2_graphContactBlock )
 			{
 				b2PushContacts_Wide( block, context );
@@ -928,7 +928,7 @@ static void b2ExecuteBlock( b2SolverStage* stage, b2StepContext* context, b2Solv
 			b2IntegratePositions_Wide( block, context );
 			break;
 
-		case b2_stageRelax:
+		case b2_stageSolve:
 			if ( blockType == b2_graphContactBlock )
 			{
 				b2SolveContacts_Wide( block, context );
@@ -1086,9 +1086,9 @@ static void b2SolverTask( void* taskContext )
 		b2_stagePrepareContacts,
 		b2_stageIntegrateVelocities,
 		b2_stageWarmStart,
-		b2_stageSolve,
+		b2_stagePush,
 		b2_stageIntegratePositions,
-		b2_stageRelax,
+		b2_stageSolve,
 		b2_stageRestitution,
 		b2_stageStoreImpulses
 		*/
@@ -1516,11 +1516,11 @@ bool b2BeginSolve( b2World* world, b2StepContext* stepContext )
 		stageCount += 1;
 		// b2_stageWarmStart
 		stageCount += activeColorCount;
-		// b2_stageSolve
+		// b2_stagePush
 		stageCount += ITERATIONS * activeColorCount;
 		// b2_stageIntegratePositions
 		stageCount += 1;
-		// b2_stageRelax
+		// b2_stageSolve
 		stageCount += RELAX_ITERATIONS * activeColorCount;
 		// b2_stageRestitution
 		stageCount += activeColorCount;
@@ -1570,10 +1570,10 @@ bool b2BeginSolve( b2World* world, b2StepContext* stepContext )
 		stage = b2InitStage( stage, b2_stageIntegrateVelocities, bodyBlocks, bodyDim.count, UINT8_MAX );
 		stage = b2InitColorStages( stage, b2_stageWarmStart, 1, activeColorCount, graphColorBlocks, graphBlockCounts,
 								   activeColorIndices );
-		stage = b2InitColorStages( stage, b2_stageSolve, ITERATIONS, activeColorCount, graphColorBlocks,
+		stage = b2InitColorStages( stage, b2_stagePush, ITERATIONS, activeColorCount, graphColorBlocks,
 								   graphBlockCounts, activeColorIndices );
 		stage = b2InitStage( stage, b2_stageIntegratePositions, bodyBlocks, bodyDim.count, UINT8_MAX );
-		stage = b2InitColorStages( stage, b2_stageRelax, RELAX_ITERATIONS, activeColorCount, graphColorBlocks,
+		stage = b2InitColorStages( stage, b2_stageSolve, RELAX_ITERATIONS, activeColorCount, graphColorBlocks,
 								   graphBlockCounts, activeColorIndices );
 		stage = b2InitColorStages( stage, b2_stageRestitution, 1, activeColorCount, graphColorBlocks, graphBlockCounts,
 								   activeColorIndices );
