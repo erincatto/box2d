@@ -723,6 +723,7 @@ typedef struct b2ContactConstraintWide
 
 } b2ContactConstraintWide;
 
+// Separate from contacts to improve bandwidth.
 typedef struct b2ContactRestitutionWide
 {
 	b2FloatW restitution;
@@ -1203,8 +1204,8 @@ _Static_assert( offsetof( b2ManifoldPoint, normalImpulse ) == 20, "manifold poin
 _Static_assert( offsetof( b2ManifoldPoint, tangentImpulse ) == 24, "manifold point layout" );
 _Static_assert( sizeof( b2ManifoldPoint ) >= 32, "manifold point layout" );
 
-// Map a Prepare/Store chunk index onto the same per-color wide slice that each worker owns
-// in graphColorBlocks during WarmStart/Push/Solve so wide constraints stay hot in private L2.
+// Map a prepare/store chunk index onto the same per-color wide slice that each worker owns
+// in graphColorBlocks during warmStart/push/solve so wide constraints stay hot in private L2.
 static inline bool b2GetContactChunkRange( int chunkIndex, int chunkCount, int workerCount, int blockSize, int blockCount,
 										   int wideCount, int* startOut, int* endOut )
 {

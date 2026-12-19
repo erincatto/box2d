@@ -349,8 +349,10 @@ void b2RemoveJointFromGraph( b2World* world, int bodyIdA, int bodyIdB, int color
 	}
 }
 
+// Sort contacts so bodies hug an L2.
 void b2SortGraphContacts( b2World* world )
 {
+	// Sort every 4 steps.
 	if ( world->workerCount <= 1 || ( world->stepIndex & 3 ) != 0 )
 	{
 		return;

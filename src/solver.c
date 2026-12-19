@@ -1042,10 +1042,13 @@ static void b2ExecuteMainStage( b2SolverStage* stage, b2StepContext* context, ui
 
 		b2ExecuteStage( stage, context, previousSyncIndex, syncIndex, workerIndex );
 
-		// Spin waiting for thieves to finish
-		while ( b2AtomicLoadInt( &stage->completionCount ) != blockCount )
+		if ( b2AtomicLoadInt( &stage->completionCount ) != blockCount )
 		{
-			b2Pause();
+			b2SpinWait wait = { 0 };
+			while ( b2AtomicLoadInt( &stage->completionCount ) != blockCount )
+			{
+				b2SpinWaitStep( &wait, 0.1f );
+			}
 		}
 
 		b2AtomicStoreInt( &stage->completionCount, 0 );
@@ -1240,37 +1243,16 @@ static void b2SolverTask( void* taskContext )
 		return;
 	}
 
-	// Worker spins and waits for work
 	uint32_t lastSyncBits = 0;
-	// uint64_t maxSpinTime = 10;
 	while ( true )
 	{
-		// Spin until main thread bumps changes the sync bits. This can waste significant time overall, but it is
-		// necessary for parallel simulation with graph coloring. todo improve this spinner
-		uint32_t syncBits;
-		int spinCount = 0;
-		while ( ( syncBits = b2AtomicLoadU32( &context->atomicSyncBits ) ) == lastSyncBits )
+		uint32_t syncBits = b2AtomicLoadU32( &context->atomicSyncBits );
+		if ( syncBits == lastSyncBits )
 		{
-			if ( spinCount > 64 )
+			b2SpinWait wait = { 0 };
+			while ( ( syncBits = b2AtomicLoadU32( &context->atomicSyncBits ) ) == lastSyncBits )
 			{
-				b2Yield();
-				spinCount = 0;
-			}
-			else
-			{
-				// Using the cycle counter helps to account for variation in mm_pause timing across different
-				// CPUs. However, this is X64 only.
-				// uint64_t prev = __rdtsc();
-				// do
-				//{
-				//	_mm_pause();
-				//}
-				// while ((__rdtsc() - prev) < maxSpinTime);
-				// maxSpinTime += 10;
-
-				b2Pause();
-				b2Pause();
-				spinCount += 1;
+				b2SpinWaitStep( &wait, 0.1f );
 			}
 		}
 

@@ -12,7 +12,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#define B2_SCHEDULER_SPIN_MILLISECONDS 0.05f
+#define B2_SCHEDULER_SPIN_MILLISECONDS 0.25f
 
 enum b2SchedulerTaskStatus
 {
@@ -259,11 +259,16 @@ void b2SchedulerFinishTask( void* userTask, void* userContext )
 	// Main thread helps execute any available work while waiting for the
 	// target task to complete. This keeps the main thread from idling when
 	// background threads are busy on other tasks from the same phase.
+	b2SpinWait wait = { 0 };
 	while ( b2AtomicLoadInt( &waitTask->status ) != b2_schedulerComplete )
 	{
-		if ( b2SchedulerExecuteOne( scheduler ) == false )
+		if ( b2SchedulerExecuteOne( scheduler ) )
 		{
-			b2Yield();
+			wait = (b2SpinWait){ 0 };
+		}
+		else
+		{
+			b2SpinWaitStep( &wait, 0.1f );
 		}
 	}
 }
