@@ -124,29 +124,32 @@ static void PrintBenchmarks( const Benchmark* benchmarks, int count )
 	}
 }
 
-// Box2D benchmark application. On Windows it is important to use affinity avoid cross CCD
-// usage or efficiency cores. Also on Windows create a power plan with Processor power management
-// Min/Max of 99%. This prevents boosting and makes the benchmarks more repeatable.
-// Affinity [0x01 0x02 0x04 0x08 0x10 0x20 0x40 0x80]
+// Box2D benchmark application. On Windows use CPU affinity to avoid SMT siblings, cross-CCD
+// traffic, efficiency cores, and OS/DPC noise on CCD0 (0x5555 = CCD0 physical cores,
+// 0x55550000 = CCD1 physical cores on a 16-core dual-CCD CPU).
+// For repeatable timings pin clocks to base frequency on the active power plan: set Min and
+// Max processor state to 100% (prevents downclocking) and disable boost directly:
+//   powercfg /setacvalueindex SCHEME_CURRENT SUB_PROCESSOR PERFBOOSTMODE 0
+//   powercfg /setactive SCHEME_CURRENT
 
 // Run all benchmarks with 1 to 8 threads.
-// start /affinity 0x5555 .\build\bin\Release\benchmark.exe -t=8
+// start /affinity 0x55550000 .\build\bin\Release\benchmark.exe -t=8
 
 // Run all benchmarks with 4 workers only.
-// start /affinity 0x5555 .\build\bin\Release\benchmark.exe -t=4 -w=4
+// start /affinity 0x55550000 .\build\bin\Release\benchmark.exe -t=4 -w=4
 
 // List the registered benchmarks.
 // .\build\bin\Release\benchmark.exe -l
 
 // Run a single benchmark by name with 4 workers.
-// start /affinity 0x5555 .\build\bin\Release\benchmark.exe -t=4 -w=4 --benchmark=many_pyramids -r=5
+// start /affinity 0x55550000 .\build\bin\Release\benchmark.exe -t=4 -w=4 --benchmark=many_pyramids -r=5
 
 // Run benchmark 3 with 4 workers and repeat 20 times. Record the step times.
-// start /affinity 0x5555 .\build\bin\Release\benchmark.exe -t=4 -w=4 -b=3 -r=20 -s
-// start /affinity 0x5555 .\build\bin\Release\benchmark.exe -t=8 -b=7
+// start /affinity 0x55550000 .\build\bin\Release\benchmark.exe -t=4 -w=4 -b=3 -r=20 -s
+// start /affinity 0x55550000 .\build\bin\Release\benchmark.exe -t=8 -b=7
 
 // Run benchmark 3 with 4 workers and run once. Disable continuous collision. Record the step times.
-// start /affinity 0x5555 .\build\bin\Release\benchmark.exe -t=4 -w=4 -b=3 -r=1 -nc -s
+// start /affinity 0x55550000 .\build\bin\Release\benchmark.exe -t=4 -w=4 -b=3 -r=1 -nc -s
 
 int main( int argc, char** argv )
 {

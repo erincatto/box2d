@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "core.h"
+#include "platform.h"
 
 #include "box2d/collision.h"
 #include "box2d/constants.h"
@@ -690,11 +691,14 @@ static float b2FindMaxSeparation( int* edgeIndex, const b2Polygon* poly1, const 
 			s = _mm_min_ps( s, sj );
 		}
 
-		// [(0 < count1) (1 < count1) (2 < count1) (3 < count1)]
-		__m128 valid = _mm_castsi128_ps( _mm_cmplt_epi32( _mm_setr_epi32( 0, 1, 2, 3 ), _mm_set1_epi32( count1 ) ) );
+		if ( count1 < 4 )
+		{
+			// [(0 < count1) (1 < count1) (2 < count1) (3 < count1)]
+			__m128 valid = _mm_castsi128_ps( _mm_cmplt_epi32( _mm_setr_epi32( 0, 1, 2, 3 ), _mm_set1_epi32( count1 ) ) );
 
-		// Invalid lanes become -FLT_MAX
-		s = _mm_or_ps( _mm_and_ps( valid, s ), _mm_andnot_ps( valid, _mm_set1_ps( -FLT_MAX ) ) );
+			// Invalid lanes become -FLT_MAX
+			s = _mm_or_ps( _mm_and_ps( valid, s ), _mm_andnot_ps( valid, _mm_set1_ps( -FLT_MAX ) ) );
+		}
 
 		// [max(s1,s3) max(s2,s4) max(s3,s1) max(s4,s2)]
 		__m128 m = _mm_max_ps( s, _mm_shuffle_ps( s, s, _MM_SHUFFLE( 1, 0, 3, 2 ) ) );
@@ -706,14 +710,7 @@ static float b2FindMaxSeparation( int* edgeIndex, const b2Polygon* poly1, const 
 		int bits = _mm_movemask_ps( _mm_cmpeq_ps( s, m ) );
 
 		// Get the lane index of the maximum. Lowest index wins a tie.
-		int index = 0;
-		while ( ( bits & 1 ) == 0 )
-		{
-			bits >>= 1;
-			index += 1;
-		}
-
-		*edgeIndex = index;
+		*edgeIndex = (int)b2CTZ32( (uint32_t)bits );
 		return _mm_cvtss_f32( m );
 	}
 #endif
@@ -786,14 +783,13 @@ b2LocalManifold b2CollidePolygons( const b2Polygon* polygonA, const b2Polygon* p
 		localPolyA.normals[i] = polygonA->normals[i];
 	}
 
-	// Put polyB in polyA's frame to reduce round-off error
+	// Put polyB vertices in polyA's frame; defer rotating normals until after the first SAT early-out
 	b2Polygon localPolyB;
 	localPolyB.count = polygonB->count;
 	localPolyB.radius = polygonB->radius;
 	for ( int i = 0; i < localPolyB.count; ++i )
 	{
 		localPolyB.vertices[i] = b2TransformPoint( xfs, polygonB->vertices[i] );
-		localPolyB.normals[i] = b2RotateVector( xfs.q, polygonB->normals[i] );
 	}
 
 	float radius = localPolyA.radius + localPolyB.radius;
@@ -803,6 +799,11 @@ b2LocalManifold b2CollidePolygons( const b2Polygon* polygonA, const b2Polygon* p
 	if ( separationA > speculativeDistance + radius )
 	{
 		return (b2LocalManifold){ 0 };
+	}
+
+	for ( int i = 0; i < localPolyB.count; ++i )
+	{
+		localPolyB.normals[i] = b2RotateVector( xfs.q, polygonB->normals[i] );
 	}
 
 	int edgeB = 0;

@@ -101,9 +101,9 @@ typedef enum b2SolverStageType
 	b2_stagePrepareContacts,
 	b2_stageIntegrateVelocities,
 	b2_stageWarmStart,
-	b2_stageSolve,
+	b2_stagePush,
 	b2_stageIntegratePositions,
-	b2_stageRelax,
+	b2_stageSolve,
 	b2_stageRestitution,
 	b2_stageStoreImpulses
 } b2SolverStageType;
@@ -167,7 +167,12 @@ typedef struct b2ContactPrepareSpan
 {
 	int start;
 	int count;
+	int wideCount;
+	int blockSize;
+	int blockCount;
 	b2ContactSim* contacts;
+	void* wideConstraints;
+	void* wideRestitution;
 } b2ContactPrepareSpan;
 
 // Similar for the narrow phase.
@@ -252,6 +257,7 @@ typedef struct b2StepContext
 
 	// shortcut to body states from awake set
 	b2BodyState* states;
+	int identityStateIndex;
 
 	// shortcut to body sims from awake set
 	b2BodySim* sims;
@@ -265,6 +271,9 @@ typedef struct b2StepContext
 	b2AtomicInt bulletBodyCount;
 
 	b2AtomicInt anyRestitution;
+	b2AtomicInt anyHitEvents;
+	b2AtomicInt anyRollingResistance;
+	b2AtomicInt anyTangentSpeed;
 
 	// Graph color spans for the narrow-phase, includes non-touching contacts as well.
 	b2ContactCollideSpan collideSpans[B2_GRAPH_COLOR_COUNT + 2];
@@ -274,8 +283,10 @@ typedef struct b2StepContext
 	// at wideContactCount. wideContactConstraints is the contiguous base
 	// pointer; per-color slices live at colors[i].wideConstraints.
 	void* wideContactConstraints;
+	void* wideRestitutionConstraints;
 	b2ContactPrepareSpan contactPrepareSpans[B2_GRAPH_COLOR_COUNT + 1];
 	int wideContactCount;
+	int contactChunkCount;
 
 	b2JointPrepareSpan jointPrepareSpans[B2_GRAPH_COLOR_COUNT + 1];
 	int jointCount;
