@@ -1163,7 +1163,7 @@ static void b2SolverTask( void* taskContext )
 				for ( int colorIndex = 0; colorIndex < activeColorCount; ++colorIndex )
 				{
 					syncBits = ( graphSyncIndex << 16 ) | iterationStageIndex;
-					B2_ASSERT( stages[iterationStageIndex].type == b2_stageSolve );
+					B2_ASSERT( stages[iterationStageIndex].type == b2_stagePush );
 					b2ExecuteMainStage( stages + iterationStageIndex, context, syncBits );
 					iterationStageIndex += 1;
 				}
@@ -1190,7 +1190,7 @@ static void b2SolverTask( void* taskContext )
 				for ( int colorIndex = 0; colorIndex < activeColorCount; ++colorIndex )
 				{
 					syncBits = ( graphSyncIndex << 16 ) | iterationStageIndex;
-					B2_ASSERT( stages[iterationStageIndex].type == b2_stageRelax );
+					B2_ASSERT( stages[iterationStageIndex].type == b2_stageSolve );
 					b2ExecuteMainStage( stages + iterationStageIndex, context, syncBits );
 					iterationStageIndex += 1;
 				}
