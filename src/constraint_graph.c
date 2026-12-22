@@ -353,7 +353,7 @@ void b2RemoveJointFromGraph( b2World* world, int bodyIdA, int bodyIdB, int color
 void b2SortGraphContacts( b2World* world )
 {
 	// Sort every 4 steps.
-	if ( world->workerCount <= 1 || ( world->stepIndex & 3 ) != 0 )
+	if ( world->stepIndex & 3 )
 	{
 		return;
 	}
