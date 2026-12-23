@@ -136,6 +136,16 @@ typedef struct b2SyncBlock
 	char padding[64 - sizeof( b2SolverBlock ) - sizeof( b2AtomicInt )];
 } b2SyncBlock;
 
+// This staggers the worker start indices so they avoid touching the same solver blocks. Blocks are divided evenly and
+// lower workers get the remainder. The blocks of a worker end at the start index of the next worker. A worker has no
+// blocks if its start index is the block count.
+static inline int b2GetWorkerStartIndex( int workerIndex, int blockCount, int workerCount )
+{
+	int blocksPerWorker = blockCount / workerCount;
+	int remainder = blockCount % workerCount;
+	return blocksPerWorker * workerIndex + b2MinInt( remainder, workerIndex );
+}
+
 // Each stage must be completed before going to the next stage.
 // Non-iterative stages use a stage instance once while iterative stages re-use the same
 // instance each iteration.

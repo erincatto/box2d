@@ -684,7 +684,8 @@ static inline b2FloatW b2CrossW( b2Vec2W a, b2Vec2W b )
 
 static inline b2Vec2W b2RotateVectorW( b2RotW q, b2Vec2W v )
 {
-	return (b2Vec2W){ b2SubW( b2MulW( q.C, v.X ), b2MulW( q.S, v.Y ) ), b2AddW( b2MulW( q.S, v.X ), b2MulW( q.C, v.Y ) ) };
+	return (b2Vec2W){ b2SubW( b2MulW( q.C, v.X ), b2MulW( q.S, v.Y ) ),
+					  b2AddW( b2MulW( q.S, v.X ), b2MulW( q.C, v.Y ) ) };
 }
 
 // Soft contact constraints with sub-stepping support.
@@ -820,8 +821,8 @@ B2_FORCE_INLINE void b2ScatterBodies( b2BodyState* B2_RESTRICT states, const int
 	b2FloatW b37 = _mm256_shuffle_ps( t1, t3, _MM_SHUFFLE( 3, 2, 3, 2 ) );
 
 	_Static_assert( b2_dynamicFlag == ( 1 << 9 ), "dynamic flag must be bit 9" );
-	int dynamicMask =
-		_mm256_movemask_ps( _mm256_castsi256_ps( _mm256_slli_epi32( _mm256_castps_si256( simdBody->flags ), 31 - 9 ) ) );
+	int dynamicMask = _mm256_movemask_ps(
+		_mm256_castsi256_ps( _mm256_slli_epi32( _mm256_castps_si256( simdBody->flags ), 31 - 9 ) ) );
 
 	// The identity sentinel has flags == 0, so dynamicMask never writes to it.
 	if ( dynamicMask & 1 )
@@ -866,6 +867,7 @@ B2_FORCE_INLINE void b2ScatterBodies( b2BodyState* B2_RESTRICT states, const int
 }
 
 // Gather only the velocities and flags (low 16 bytes of b2BodyState). Used where dp and dq are not needed.
+// Static bodies use a state at the end only for reading.
 B2_FORCE_INLINE b2BodyStateW b2GatherVelocities( const b2BodyState* B2_RESTRICT states, const int* B2_RESTRICT indices )
 {
 	B2_ASSERT( ( (uintptr_t)states & 0x1F ) == 0 );
@@ -895,14 +897,14 @@ B2_FORCE_INLINE b2BodyStateW b2GatherVelocities( const b2BodyState* B2_RESTRICT 
 	simdBody.v.Y = _mm256_shuffle_ps( t0, t2, _MM_SHUFFLE( 3, 2, 3, 2 ) );
 	simdBody.w = _mm256_shuffle_ps( t1, t3, _MM_SHUFFLE( 1, 0, 1, 0 ) );
 	simdBody.flags = _mm256_shuffle_ps( t1, t3, _MM_SHUFFLE( 3, 2, 3, 2 ) );
-	simdBody.dp = ( b2Vec2W ){ _mm256_setzero_ps(), _mm256_setzero_ps() };
-	simdBody.dq = ( b2RotW ){ _mm256_set1_ps( 1.0f ), _mm256_setzero_ps() };
+	simdBody.dp = (b2Vec2W){ _mm256_setzero_ps(), _mm256_setzero_ps() };
+	simdBody.dq = (b2RotW){ _mm256_set1_ps( 1.0f ), _mm256_setzero_ps() };
 	return simdBody;
 }
 
 #elif defined( B2_SIMD_NEON )
 
-// This is a load and transpose
+// This is a load and transpose. Static bodies read from a single state at the end.
 B2_FORCE_INLINE b2BodyStateW b2GatherBodies( const b2BodyState* B2_RESTRICT states, const int* B2_RESTRICT indices )
 {
 	_Static_assert( sizeof( b2BodyState ) == 32, "b2BodyState not 32 bytes" );
@@ -1005,7 +1007,8 @@ B2_FORCE_INLINE void b2ScatterBodies( b2BodyState* B2_RESTRICT states, const int
 
 #elif defined( B2_SIMD_SSE2 )
 
-// This is a load and transpose. Force inline is a big win on MSVC, but Clang already inlined it.
+// This is a load and transpose. Static bodies read from a single dummy state at the end.
+// Force inline is a big win on MSVC, but Clang already inlined it.
 B2_FORCE_INLINE b2BodyStateW b2GatherBodies( const b2BodyState* B2_RESTRICT states, const int* B2_RESTRICT indices )
 {
 	_Static_assert( sizeof( b2BodyState ) == 32, "b2BodyState not 32 bytes" );
@@ -1052,7 +1055,8 @@ B2_FORCE_INLINE b2BodyStateW b2GatherBodies( const b2BodyState* B2_RESTRICT stat
 	return simdBody;
 }
 
-// This writes only the velocities back to the solver bodies. Force inline is a big win on MSVC, but Clang already inlined it.
+// This writes only the velocities back to the solver bodies. Force inline is a big win on MSVC, but Clang already
+// inlined it.
 B2_FORCE_INLINE void b2ScatterBodies( b2BodyState* B2_RESTRICT states, const int* B2_RESTRICT indices,
 									  const b2BodyStateW* B2_RESTRICT simdBody )
 {
@@ -1070,7 +1074,8 @@ B2_FORCE_INLINE void b2ScatterBodies( b2BodyState* B2_RESTRICT states, const int
 	b2FloatW t4 = b2UnpackHiW( simdBody->w, simdBody->flags );
 
 	_Static_assert( b2_dynamicFlag == ( 1 << 9 ), "dynamic flag must be bit 9" );
-	int dynamicMask = _mm_movemask_ps( _mm_castsi128_ps( _mm_slli_epi32( _mm_castps_si128( simdBody->flags ), 31 - 9 ) ) );
+	int dynamicMask =
+		_mm_movemask_ps( _mm_castsi128_ps( _mm_slli_epi32( _mm_castps_si128( simdBody->flags ), 31 - 9 ) ) );
 
 	if ( dynamicMask & 1 )
 	{
@@ -1186,12 +1191,13 @@ static b2ContactSim b2_zeroContactSim = { 0 };
 
 // Macro for gathering contact data across lanes.
 #if B2_SIMD_WIDTH == 4
-#define B2_GATHER_LANES( wide, scalar )                                                                                          \
+#define B2_GATHER_LANES( wide, scalar )                                                                                \
 	wide = b2SetW( contactLanes[0]->scalar, contactLanes[1]->scalar, contactLanes[2]->scalar, contactLanes[3]->scalar )
 #elif B2_SIMD_WIDTH == 8
-#define B2_GATHER_LANES( wide, scalar )                                                                                          \
-	wide = b2SetW( contactLanes[0]->scalar, contactLanes[1]->scalar, contactLanes[2]->scalar, contactLanes[3]->scalar,           \
-				   contactLanes[4]->scalar, contactLanes[5]->scalar, contactLanes[6]->scalar, contactLanes[7]->scalar )
+#define B2_GATHER_LANES( wide, scalar )                                                                                \
+	wide =                                                                                                             \
+		b2SetW( contactLanes[0]->scalar, contactLanes[1]->scalar, contactLanes[2]->scalar, contactLanes[3]->scalar,    \
+				contactLanes[4]->scalar, contactLanes[5]->scalar, contactLanes[6]->scalar, contactLanes[7]->scalar )
 #else
 #error "Unsupported B2_SIMD_WIDTH"
 #endif
@@ -1204,53 +1210,47 @@ _Static_assert( offsetof( b2ManifoldPoint, normalImpulse ) == 20, "manifold poin
 _Static_assert( offsetof( b2ManifoldPoint, tangentImpulse ) == 24, "manifold point layout" );
 _Static_assert( sizeof( b2ManifoldPoint ) >= 32, "manifold point layout" );
 
-// Map a prepare/store chunk index onto the same per-color wide slice that each worker owns
-// in graphColorBlocks during warmStart/push/solve so wide constraints stay hot in private L2.
-static inline bool b2GetContactChunkRange( int chunkIndex, int chunkCount, int workerCount, int blockSize, int blockCount,
-										   int wideCount, int* startOut, int* endOut )
+// Get the wide contacts in a color for a prepare/store chunk according to the target worker index.
+//
+// Prepare and store process all colors in a single stage. This avoids a sync point per color. Each worker has a fixed
+// number of chunks and each chunk has at most one graph block from every color. The blocks are chosen so that a worker
+// prepares and stores the same blocks it starts with in the warm start, push, and solve stages. This keeps the wide
+// constraints in the L2 cache of that worker.
+//
+// Work stealing means this is only a locality hint. It is less effective in a color with many joints because the joint
+// blocks come first in the solver stages and shift the contact blocks to other workers.
+//
+// Every block must be in exactly one chunk, otherwise some contacts are not prepared. This requires that a color never
+// has more blocks than there are chunks.
+static inline bool b2GetContactChunkRange( int chunkIndex, int chunkCount, int workerCount, int blockSize,
+										   int blockCount, int wideCount, int* startOut, int* endOut )
 {
-	if ( wideCount == 0 )
-	{
-		return false;
-	}
-
+	// Too few contacts to split up.
 	if ( chunkCount == 1 )
 	{
 		*startOut = 0;
 		*endOut = wideCount;
-		return true;
+		return wideCount > 0;
 	}
 
 	int chunksPerWorker = chunkCount / workerCount;
-	int workerIndex = chunkIndex / chunksPerWorker;
-	int localChunk = chunkIndex - workerIndex * chunksPerWorker;
+	int targetWorkerIndex = chunkIndex / chunksPerWorker;
+	int localChunk = chunkIndex % chunksPerWorker;
 
-	int b0, b1;
-	if ( blockCount <= workerCount )
-	{
-		b0 = workerIndex < blockCount ? workerIndex : blockCount;
-		b1 = workerIndex < blockCount ? workerIndex + 1 : blockCount;
-	}
-	else
-	{
-		int blocksPerWorker = blockCount / workerCount;
-		int remainder = blockCount - blocksPerWorker * workerCount;
-		b0 = blocksPerWorker * workerIndex + b2MinInt( remainder, workerIndex );
-		b1 = workerIndex + 1 < workerCount ? blocksPerWorker * ( workerIndex + 1 ) + b2MinInt( remainder, workerIndex + 1 )
-										   : blockCount;
-	}
+	// The blocks the target worker starts with in the solver stages
+	int localStart = b2GetWorkerStartIndex( targetWorkerIndex, blockCount, workerCount );
+	int localCount = b2GetWorkerStartIndex( targetWorkerIndex + 1, blockCount, workerCount ) - localStart;
+	B2_ASSERT( localCount <= chunksPerWorker );
 
-	int b = b0 + localChunk;
-	if ( b >= b1 )
+	if ( localChunk >= localCount )
 	{
 		return false;
 	}
 
-	int start = b * blockSize;
-	int end = b2MinInt( start + blockSize, wideCount );
-	*startOut = start;
-	*endOut = end;
-	return start < end;
+	int blockIndex = localStart + localChunk;
+	*startOut = blockIndex * blockSize;
+	*endOut = b2MinInt( *startOut + blockSize, wideCount );
+	return true;
 }
 
 // Prepare wide contact constraints.
@@ -1285,9 +1285,12 @@ void B2_WIDE( b2PrepareContacts_Wide )( b2SolverBlock block, b2StepContext* cont
 	for ( int colorIndex = 0; colorIndex < activeColorCount; ++colorIndex )
 	{
 		int localStart, localEnd;
-		if ( b2GetContactChunkRange( chunkIndex, chunkCount, workerCount, spans[colorIndex].blockSize,
-									 spans[colorIndex].blockCount, spans[colorIndex].wideCount, &localStart,
-									 &localEnd ) == false )
+
+		bool haveRange =
+			b2GetContactChunkRange( chunkIndex, chunkCount, workerCount, spans[colorIndex].blockSize,
+									spans[colorIndex].blockCount, spans[colorIndex].wideCount, &localStart, &localEnd );
+
+		if ( haveRange == false )
 		{
 			continue;
 		}
@@ -1371,13 +1374,15 @@ void B2_WIDE( b2PrepareContacts_Wide )( b2SolverBlock block, b2StepContext* cont
 
 			b2FloatW pointCounts;
 #if B2_SIMD_WIDTH == 4
-			pointCounts = b2SetW( (float)contactLanes[0]->manifold.pointCount, (float)contactLanes[1]->manifold.pointCount,
-								  (float)contactLanes[2]->manifold.pointCount, (float)contactLanes[3]->manifold.pointCount );
+			pointCounts =
+				b2SetW( (float)contactLanes[0]->manifold.pointCount, (float)contactLanes[1]->manifold.pointCount,
+						(float)contactLanes[2]->manifold.pointCount, (float)contactLanes[3]->manifold.pointCount );
 #elif B2_SIMD_WIDTH == 8
-			pointCounts = b2SetW( (float)contactLanes[0]->manifold.pointCount, (float)contactLanes[1]->manifold.pointCount,
-								  (float)contactLanes[2]->manifold.pointCount, (float)contactLanes[3]->manifold.pointCount,
-								  (float)contactLanes[4]->manifold.pointCount, (float)contactLanes[5]->manifold.pointCount,
-								  (float)contactLanes[6]->manifold.pointCount, (float)contactLanes[7]->manifold.pointCount );
+			pointCounts =
+				b2SetW( (float)contactLanes[0]->manifold.pointCount, (float)contactLanes[1]->manifold.pointCount,
+						(float)contactLanes[2]->manifold.pointCount, (float)contactLanes[3]->manifold.pointCount,
+						(float)contactLanes[4]->manifold.pointCount, (float)contactLanes[5]->manifold.pointCount,
+						(float)contactLanes[6]->manifold.pointCount, (float)contactLanes[7]->manifold.pointCount );
 #endif
 			b2FloatW twoPointMask = b2GreaterThanW( pointCounts, oneW );
 
@@ -1395,7 +1400,8 @@ void B2_WIDE( b2PrepareContacts_Wide )( b2SolverBlock block, b2StepContext* cont
 #if B2_SIMD_WIDTH == 4
 				separationFloor = b2SetW( floors[0], floors[1], floors[2], floors[3] );
 #elif B2_SIMD_WIDTH == 8
-				separationFloor = b2SetW( floors[0], floors[1], floors[2], floors[3], floors[4], floors[5], floors[6], floors[7] );
+				separationFloor =
+					b2SetW( floors[0], floors[1], floors[2], floors[3], floors[4], floors[5], floors[6], floors[7] );
 #endif
 			}
 
@@ -1631,8 +1637,10 @@ void B2_WIDE( b2PrepareContacts_Wide )( b2SolverBlock block, b2StepContext* cont
 					b2Vec2W rB = anchorB1;
 
 					// Relative velocity at contact
-					b2FloatW dvx = b2SubW( b2SubW( bB.v.X, b2MulW( bB.w, rB.Y ) ), b2SubW( bA.v.X, b2MulW( bA.w, rA.Y ) ) );
-					b2FloatW dvy = b2SubW( b2AddW( bB.v.Y, b2MulW( bB.w, rB.X ) ), b2AddW( bA.v.Y, b2MulW( bA.w, rA.X ) ) );
+					b2FloatW dvx =
+						b2SubW( b2SubW( bB.v.X, b2MulW( bB.w, rB.Y ) ), b2SubW( bA.v.X, b2MulW( bA.w, rA.Y ) ) );
+					b2FloatW dvy =
+						b2SubW( b2AddW( bB.v.Y, b2MulW( bB.w, rB.X ) ), b2AddW( bA.v.Y, b2MulW( bA.w, rA.X ) ) );
 					b2FloatW vn = b2AddW( b2MulW( dvx, normal.X ), b2MulW( dvy, normal.Y ) );
 					rw->relativeVelocity1 = vn;
 
@@ -1654,8 +1662,10 @@ void B2_WIDE( b2PrepareContacts_Wide )( b2SolverBlock block, b2StepContext* cont
 					b2Vec2W rB = anchorB2;
 
 					// Relative velocity at contact
-					b2FloatW dvx = b2SubW( b2SubW( bB.v.X, b2MulW( bB.w, rB.Y ) ), b2SubW( bA.v.X, b2MulW( bA.w, rA.Y ) ) );
-					b2FloatW dvy = b2SubW( b2AddW( bB.v.Y, b2MulW( bB.w, rB.X ) ), b2AddW( bA.v.Y, b2MulW( bA.w, rA.X ) ) );
+					b2FloatW dvx =
+						b2SubW( b2SubW( bB.v.X, b2MulW( bB.w, rB.Y ) ), b2SubW( bA.v.X, b2MulW( bA.w, rA.Y ) ) );
+					b2FloatW dvy =
+						b2SubW( b2AddW( bB.v.Y, b2MulW( bB.w, rB.X ) ), b2AddW( bA.v.Y, b2MulW( bA.w, rA.X ) ) );
 					b2FloatW vn = b2AddW( b2MulW( dvx, normal.X ), b2MulW( dvy, normal.Y ) );
 					rw->relativeVelocity2 = vn;
 
@@ -1856,8 +1866,8 @@ void B2_WIDE( b2PushContacts_Wide )( b2SolverBlock block, b2StepContext* context
 		b2FloatW rnA2 = b2CrossW( c->anchorA2, normal );
 		b2FloatW rnB2 = b2CrossW( c->anchorB2, normal );
 
-		b2FloatW k21 = b2AddW( b2AddW( c->invMassA, c->invMassB ),
-							   b2AddW( b2MulW( b2MulW( c->invIA, rnA1 ), rnA2 ), b2MulW( b2MulW( c->invIB, rnB1 ), rnB2 ) ) );
+		b2FloatW k21 = b2AddW( b2AddW( c->invMassA, c->invMassB ), b2AddW( b2MulW( b2MulW( c->invIA, rnA1 ), rnA2 ),
+																		   b2MulW( b2MulW( c->invIB, rnB1 ), rnB2 ) ) );
 
 		b2FloatW dn = b2DotW( b2SubVW( bB.v, bA.v ), normal );
 		b2FloatW vn1 = b2AddW( dn, b2SubW( b2MulW( bB.w, rnB1 ), b2MulW( bA.w, rnA1 ) ) );
@@ -1956,22 +1966,22 @@ void B2_WIDE( b2SolveContacts_Wide )( b2SolverBlock block, b2StepContext* contex
 			b2FloatW rnA2 = b2CrossW( c->anchorA2, normal );
 			b2FloatW rnB2 = b2CrossW( c->anchorB2, normal );
 
-			b2FloatW k21 =
-				b2AddW( invMassSum, b2AddW( b2MulW( b2MulW( c->invIA, rnA1 ), rnA2 ), b2MulW( b2MulW( c->invIB, rnB1 ), rnB2 ) ) );
+			b2FloatW k21 = b2AddW( invMassSum, b2AddW( b2MulW( b2MulW( c->invIA, rnA1 ), rnA2 ),
+													   b2MulW( b2MulW( c->invIB, rnB1 ), rnB2 ) ) );
 
 			b2FloatW dn = b2DotW( b2SubVW( bB.v, bA.v ), normal );
 			b2FloatW vn1 = b2AddW( dn, b2SubW( b2MulW( bB.w, rnB1 ), b2MulW( bA.w, rnA1 ) ) );
 			b2FloatW vn2 = b2AddW( dn, b2SubW( b2MulW( bB.w, rnB2 ), b2MulW( bA.w, rnA2 ) ) );
 
-			b2FloatW normalImpulse1 = b2MaxW( b2NegW( b2MulW( c->normalMass1, b2AddW( vn1, velocityBias1 ) ) ),
-											  b2NegW( c->normalImpulse1 ) );
+			b2FloatW normalImpulse1 =
+				b2MaxW( b2NegW( b2MulW( c->normalMass1, b2AddW( vn1, velocityBias1 ) ) ), b2NegW( c->normalImpulse1 ) );
 			c->normalImpulse1 = b2AddW( c->normalImpulse1, normalImpulse1 );
 			c->totalNormalImpulse1 = b2AddW( c->totalNormalImpulse1, normalImpulse1 );
 
 			vn2 = b2MulAddW( vn2, k21, normalImpulse1 );
 
-			b2FloatW normalImpulse2 = b2MaxW( b2NegW( b2MulW( c->normalMass2, b2AddW( vn2, velocityBias2 ) ) ),
-											  b2NegW( c->normalImpulse2 ) );
+			b2FloatW normalImpulse2 =
+				b2MaxW( b2NegW( b2MulW( c->normalMass2, b2AddW( vn2, velocityBias2 ) ) ), b2NegW( c->normalImpulse2 ) );
 			c->normalImpulse2 = b2AddW( c->normalImpulse2, normalImpulse2 );
 			c->totalNormalImpulse2 = b2AddW( c->totalNormalImpulse2, normalImpulse2 );
 
@@ -2013,8 +2023,8 @@ void B2_WIDE( b2SolveContacts_Wide )( b2SolverBlock block, b2StepContext* contex
 			b2FloatW rtA2 = b2CrossW( c->anchorA2, tangent );
 			b2FloatW rtB2 = b2CrossW( c->anchorB2, tangent );
 
-			b2FloatW k43 =
-				b2AddW( invMassSum, b2AddW( b2MulW( b2MulW( c->invIA, rtA1 ), rtA2 ), b2MulW( b2MulW( c->invIB, rtB1 ), rtB2 ) ) );
+			b2FloatW k43 = b2AddW( invMassSum, b2AddW( b2MulW( b2MulW( c->invIA, rtA1 ), rtA2 ),
+													   b2MulW( b2MulW( c->invIB, rtB1 ), rtB2 ) ) );
 
 			b2FloatW dt = b2DotW( b2SubVW( bB.v, bA.v ), tangent );
 			if ( hasTangentSpeed )
@@ -2096,8 +2106,9 @@ void B2_WIDE( b2ApplyRestitution_Wide )( b2SolverBlock block, b2StepContext* con
 			b2Vec2W rB = c->anchorB1;
 
 			b2FloatW compressionImpulse = b2SubW( c->totalNormalImpulse1, r->restitutionImpulse1 );
-			b2FloatW armed = b2AndW( b2AndW( restitutionMask, b2LessThanW( r->relativeVelocity1, negRestitutionThreshold ) ),
-									 b2GreaterThanW( compressionImpulse, zeroW ) );
+			b2FloatW armed =
+				b2AndW( b2AndW( restitutionMask, b2LessThanW( r->relativeVelocity1, negRestitutionThreshold ) ),
+						b2GreaterThanW( compressionImpulse, zeroW ) );
 
 			b2Vec2W rsA = b2RotateVectorW( bA.dq, rA );
 			b2Vec2W rsB = b2RotateVectorW( bB.dq, rB );
@@ -2116,9 +2127,10 @@ void B2_WIDE( b2ApplyRestitution_Wide )( b2SolverBlock block, b2StepContext* con
 			b2FloatW newImpulse = b2MaxW( b2SubW( c->normalImpulse1, negImpulse ), zeroW );
 			b2FloatW impulse = b2SubW( newImpulse, c->normalImpulse1 );
 
-			b2FloatW approachImpulse = b2MinW( b2MaxW( b2NegW( b2MulW( normalMass1, vn ) ), zeroW ), b2MaxW( impulse, zeroW ) );
-			b2FloatW allowance =
-				b2SubW( b2MulW( r->restitution, b2AddW( compressionImpulse, approachImpulse ) ), r->restitutionImpulse1 );
+			b2FloatW approachImpulse =
+				b2MinW( b2MaxW( b2NegW( b2MulW( normalMass1, vn ) ), zeroW ), b2MaxW( impulse, zeroW ) );
+			b2FloatW allowance = b2SubW( b2MulW( r->restitution, b2AddW( compressionImpulse, approachImpulse ) ),
+										 r->restitutionImpulse1 );
 			b2FloatW maxImpulse = b2AddW( approachImpulse, b2MaxW( allowance, zeroW ) );
 			impulse = b2BlendW( impulse, b2MinW( impulse, maxImpulse ), armed );
 
@@ -2143,8 +2155,9 @@ void B2_WIDE( b2ApplyRestitution_Wide )( b2SolverBlock block, b2StepContext* con
 			b2Vec2W rB = c->anchorB2;
 
 			b2FloatW compressionImpulse = b2SubW( c->totalNormalImpulse2, r->restitutionImpulse2 );
-			b2FloatW armed = b2AndW( b2AndW( restitutionMask, b2LessThanW( r->relativeVelocity2, negRestitutionThreshold ) ),
-									 b2GreaterThanW( compressionImpulse, zeroW ) );
+			b2FloatW armed =
+				b2AndW( b2AndW( restitutionMask, b2LessThanW( r->relativeVelocity2, negRestitutionThreshold ) ),
+						b2GreaterThanW( compressionImpulse, zeroW ) );
 
 			b2Vec2W rsA = b2RotateVectorW( bA.dq, rA );
 			b2Vec2W rsB = b2RotateVectorW( bB.dq, rB );
@@ -2163,9 +2176,10 @@ void B2_WIDE( b2ApplyRestitution_Wide )( b2SolverBlock block, b2StepContext* con
 			b2FloatW newImpulse = b2MaxW( b2SubW( c->normalImpulse2, negImpulse ), zeroW );
 			b2FloatW impulse = b2SubW( newImpulse, c->normalImpulse2 );
 
-			b2FloatW approachImpulse = b2MinW( b2MaxW( b2NegW( b2MulW( normalMass2, vn ) ), zeroW ), b2MaxW( impulse, zeroW ) );
-			b2FloatW allowance =
-				b2SubW( b2MulW( r->restitution, b2AddW( compressionImpulse, approachImpulse ) ), r->restitutionImpulse2 );
+			b2FloatW approachImpulse =
+				b2MinW( b2MaxW( b2NegW( b2MulW( normalMass2, vn ) ), zeroW ), b2MaxW( impulse, zeroW ) );
+			b2FloatW allowance = b2SubW( b2MulW( r->restitution, b2AddW( compressionImpulse, approachImpulse ) ),
+										 r->restitutionImpulse2 );
 			b2FloatW maxImpulse = b2AddW( approachImpulse, b2MaxW( allowance, zeroW ) );
 			impulse = b2BlendW( impulse, b2MinW( impulse, maxImpulse ), armed );
 
@@ -2220,9 +2234,12 @@ void B2_WIDE( b2StoreImpulses_Wide )( b2SolverBlock block, b2StepContext* contex
 	for ( int colorIndex = 0; colorIndex < activeColorCount; ++colorIndex )
 	{
 		int localStart, localEnd;
-		if ( b2GetContactChunkRange( chunkIndex, chunkCount, workerCount, spans[colorIndex].blockSize,
-									 spans[colorIndex].blockCount, spans[colorIndex].wideCount, &localStart,
-									 &localEnd ) == false )
+
+		bool haveRange =
+			b2GetContactChunkRange( chunkIndex, chunkCount, workerCount, spans[colorIndex].blockSize,
+									spans[colorIndex].blockCount, spans[colorIndex].wideCount, &localStart, &localEnd );
+
+		if ( haveRange == false )
 		{
 			continue;
 		}

@@ -953,19 +953,6 @@ static void b2ExecuteBlock( b2SolverStage* stage, b2StepContext* context, b2Solv
 	}
 }
 
-// This staggers the worker start indices so they avoid touching the same solver blocks
-static inline int GetWorkerStartIndex( int workerIndex, int blockCount, int workerCount )
-{
-	if ( blockCount <= workerCount )
-	{
-		return workerIndex < blockCount ? workerIndex : B2_NULL_INDEX;
-	}
-
-	int blocksPerWorker = blockCount / workerCount;
-	int remainder = blockCount - blocksPerWorker * workerCount;
-	return blocksPerWorker * workerIndex + b2MinInt( remainder, workerIndex );
-}
-
 // Execute a stage, which is an array of solver blocks, each controlled with an atomic sync index.
 // Each worker starts at its home index and sweeps the ring, CAS-claiming any unclaimed blocks.
 static void b2ExecuteStage( b2SolverStage* stage, b2StepContext* context, int previousSyncIndex, int syncIndex,
@@ -975,9 +962,10 @@ static void b2ExecuteStage( b2SolverStage* stage, b2StepContext* context, int pr
 	b2SyncBlock* blocks = stage->blocks;
 	int blockCount = stage->blockCount;
 
-	int startIndex = GetWorkerStartIndex( workerIndex, blockCount, context->workerCount );
-	if ( startIndex == B2_NULL_INDEX )
+	int startIndex = b2GetWorkerStartIndex( workerIndex, blockCount, context->workerCount );
+	if ( startIndex == blockCount )
 	{
+		// More workers than blocks
 		if ( workerIndex != context->orchestratorIndex )
 		{
 			return;
