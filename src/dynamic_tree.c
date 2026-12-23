@@ -1293,7 +1293,8 @@ b2TreeStats b2DynamicTree_CastBox( const b2DynamicTree* tree, const b2BoxCastInp
 
 #if B2_TREE_HEURISTIC == 0
 
-// Median split heuristic with branchless Lomuto partition
+// Median split heuristic with branchless Lomuto partition.
+// https://en.wikipedia.org/wiki/Quicksort
 static int b2PartitionMid( int* indices, b2Vec2* centers, int count )
 {
 	// Handle trivial case
@@ -1343,7 +1344,7 @@ static int b2PartitionMid( int* indices, b2Vec2* centers, int count )
 	b2Vec2 d = b2Sub( upperBound, lowerBound );
 	b2Vec2 c = { 0.5f * ( lowerBound.x + upperBound.x ), 0.5f * ( lowerBound.y + upperBound.y ) };
 
-	// Partition longest axis branchlessly to avoid 50/50 data-dependent branch mispredictions
+	// Partition longest axis branchlessly to avoid 50/50 data-dependent branch mispredictions.
 	int left = 0;
 	if ( d.x > d.y )
 	{
