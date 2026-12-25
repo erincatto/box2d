@@ -275,10 +275,6 @@ B2_API uint64_t b2World_GetStateHash( b2WorldId worldId );
  * @{
  */
 
-/// Opaque handle for a recording buffer. Create one, hand it to b2World_StartRecording, then save
-/// its bytes and destroy it. The buffer grows as the world records into it.
-typedef struct b2Recording b2Recording;
-
 /// Create a recording buffer. The buffer grows on demand. @p byteCapacity pre-sizes it to avoid
 /// reallocations during a known-length session. Pass 0 for a small default.
 /// @return A recording handle, freed with b2DestroyRecording
@@ -691,10 +687,21 @@ B2_API float b2Body_GetMaxExtentFromOrigin( b2BodyId bodyId );
 /// @return the shape id for accessing the shape
 B2_API b2ShapeId b2CreateCircleShape( b2BodyId bodyId, const b2ShapeDef* def, const b2Circle* circle );
 
+/// Create a capsule shape and attach it to a body. The shape definition and geometry are fully
+/// cloned. Contacts are not created until the next time step.
+/// @return the shape id for accessing the shape, this will be b2_nullShapeId if the length is too
+/// small.
+B2_API b2ShapeId b2CreateCapsuleShape( b2BodyId bodyId, const b2ShapeDef* def, const b2Capsule* capsule );
+
 /// Create a line segment shape and attach it to a body. The shape definition and geometry are fully
 /// cloned. Contacts are not created until the next time step.
 /// @return the shape id or b2_nullShapeId if the segment is too short.
 B2_API b2ShapeId b2CreateSegmentShape( b2BodyId bodyId, const b2ShapeDef* def, const b2Segment* segment );
+
+/// Create a polygon shape and attach it to a body. The shape definition and geometry are fully
+/// cloned. Contacts are not created until the next time step.
+/// @return the shape id for accessing the shape
+B2_API b2ShapeId b2CreatePolygonShape( b2BodyId bodyId, const b2ShapeDef* def, const b2Polygon* polygon );
 
 /// Create a chain segment shape and attach it to a body. The shape definition and geometry are
 /// fully cloned. The segment is not owned by any chain shape (b2Shape_GetParentChain returns
@@ -703,17 +710,6 @@ B2_API b2ShapeId b2CreateSegmentShape( b2BodyId bodyId, const b2ShapeDef* def, c
 /// @return the shape id, or b2_nullShapeId if the segment is too short.
 B2_API b2ShapeId b2CreateChainSegmentShape( b2BodyId bodyId, const b2ShapeDef* def,
 											const b2ChainSegment* chainSegment );
-
-/// Create a capsule shape and attach it to a body. The shape definition and geometry are fully
-/// cloned. Contacts are not created until the next time step.
-/// @return the shape id for accessing the shape, this will be b2_nullShapeId if the length is too
-/// small.
-B2_API b2ShapeId b2CreateCapsuleShape( b2BodyId bodyId, const b2ShapeDef* def, const b2Capsule* capsule );
-
-/// Create a polygon shape and attach it to a body. The shape definition and geometry are fully
-/// cloned. Contacts are not created until the next time step.
-/// @return the shape id for accessing the shape
-B2_API b2ShapeId b2CreatePolygonShape( b2BodyId bodyId, const b2ShapeDef* def, const b2Polygon* polygon );
 
 /// Destroy a shape. You may defer the body mass update which can improve performance if several
 /// shapes on a body are destroyed at once.
@@ -824,18 +820,18 @@ B2_API b2WorldCastOutput b2Shape_CastRay( b2ShapeId shapeId, b2Pos origin, b2Vec
 /// Get a copy of the shape's circle. Asserts the type is correct.
 B2_API b2Circle b2Shape_GetCircle( b2ShapeId shapeId );
 
+/// Get a copy of the shape's capsule. Asserts the type is correct.
+B2_API b2Capsule b2Shape_GetCapsule( b2ShapeId shapeId );
+
 /// Get a copy of the shape's line segment. Asserts the type is correct.
 B2_API b2Segment b2Shape_GetSegment( b2ShapeId shapeId );
+
+/// Get a copy of the shape's convex polygon. Asserts the type is correct.
+B2_API b2Polygon b2Shape_GetPolygon( b2ShapeId shapeId );
 
 /// Get a copy of the shape's chain segment. These come from chain shapes. Asserts the type is
 /// correct.
 B2_API b2ChainSegment b2Shape_GetChainSegment( b2ShapeId shapeId );
-
-/// Get a copy of the shape's capsule. Asserts the type is correct.
-B2_API b2Capsule b2Shape_GetCapsule( b2ShapeId shapeId );
-
-/// Get a copy of the shape's convex polygon. Asserts the type is correct.
-B2_API b2Polygon b2Shape_GetPolygon( b2ShapeId shapeId );
 
 /// Allows you to change a shape to be a circle or update the current circle. This does not modify
 /// the mass properties.
@@ -938,6 +934,9 @@ B2_API b2ChainId b2CreateChain( b2BodyId bodyId, const b2ChainDef* def );
 /// Destroy a chain shape
 B2_API void b2DestroyChain( b2ChainId chainId );
 
+/// Chain identifier validation. Provides validation for up to 64K allocations.
+B2_API bool b2Chain_IsValid( b2ChainId id );
+
 /// Get the world that owns this chain shape
 B2_API b2WorldId b2Chain_GetWorld( b2ChainId chainId );
 
@@ -956,9 +955,6 @@ B2_API void b2Chain_SetSurfaceMaterial( b2ChainId chainId, const b2SurfaceMateri
 
 /// Get a chain material by segment index.
 B2_API b2SurfaceMaterial b2Chain_GetSurfaceMaterial( b2ChainId chainId, int segmentIndex );
-
-/// Chain identifier validation. Provides validation for up to 64K allocations.
-B2_API bool b2Chain_IsValid( b2ChainId id );
 
 /** @} */
 
@@ -1082,11 +1078,11 @@ B2_API void b2DistanceJoint_GetSpringForceRange( b2JointId jointId, float* lower
 /// Set the spring stiffness in Hertz
 B2_API void b2DistanceJoint_SetSpringHertz( b2JointId jointId, float hertz );
 
-/// Set the spring damping ratio, non-dimensional
-B2_API void b2DistanceJoint_SetSpringDampingRatio( b2JointId jointId, float dampingRatio );
-
 /// Get the spring Hertz
 B2_API float b2DistanceJoint_GetSpringHertz( b2JointId jointId );
+
+/// Set the spring damping ratio, non-dimensional
+B2_API void b2DistanceJoint_SetSpringDampingRatio( b2JointId jointId, float dampingRatio );
 
 /// Get the spring damping ratio
 B2_API float b2DistanceJoint_GetSpringDampingRatio( b2JointId jointId );
@@ -1150,6 +1146,24 @@ B2_API float b2DistanceJoint_GetCurrentMotorForce( b2JointId jointId );
 B2_API b2JointId b2CreateFilterJoint( b2WorldId worldId, const b2FilterJointDef* def );
 
 /**@}*/
+
+/**
+ * @defgroup motion_lock_joint Motion Lock Joint
+ * @brief Functions for the motion lock joint.
+ * @{
+ */
+
+/// Create a motion lock joint.
+/// @see b2MotionLockJointDef for details
+B2_API b2JointId b2CreateMotionLockJoint( b2WorldId worldId, const b2MotionLockJointDef* def );
+
+/// Enable/disable a linear lock. The axis is 0 for x and 1 for y.
+B2_API void b2MotionLockJoint_EnableLinearLock( b2JointId jointId, int axis, bool flag );
+
+/// Is a linear lock enabled? The axis is 0 for x and 1 for y.
+B2_API bool b2MotionLockJoint_IsLinearLockEnabled( b2JointId jointId, int axis );
+
+/** @} */
 
 /**
  * @defgroup motor_joint Motor Joint
@@ -1345,14 +1359,14 @@ B2_API void b2PrismaticJoint_EnableLimit( b2JointId jointId, bool enableLimit );
 /// Is the prismatic joint limit enabled?
 B2_API bool b2PrismaticJoint_IsLimitEnabled( b2JointId jointId );
 
+/// Set the prismatic joint limits
+B2_API void b2PrismaticJoint_SetLimits( b2JointId jointId, float lower, float upper );
+
 /// Get the prismatic joint lower limit
 B2_API float b2PrismaticJoint_GetLowerLimit( b2JointId jointId );
 
 /// Get the prismatic joint upper limit
 B2_API float b2PrismaticJoint_GetUpperLimit( b2JointId jointId );
-
-/// Set the prismatic joint limits
-B2_API void b2PrismaticJoint_SetLimits( b2JointId jointId, float lower, float upper );
 
 /// Enable/disable a prismatic joint motor
 B2_API void b2PrismaticJoint_EnableMotor( b2JointId jointId, bool enableMotor );
@@ -1432,15 +1446,15 @@ B2_API void b2RevoluteJoint_EnableLimit( b2JointId jointId, bool enableLimit );
 /// Is the revolute joint limit enabled?
 B2_API bool b2RevoluteJoint_IsLimitEnabled( b2JointId jointId );
 
+/// Set the revolute joint limits in radians. It is expected that lower <= upper and that -0.99 *
+/// B2_PI <= lower && upper <= 0.99 * B2_PI.
+B2_API void b2RevoluteJoint_SetLimits( b2JointId jointId, float lower, float upper );
+
 /// Get the revolute joint lower limit in radians
 B2_API float b2RevoluteJoint_GetLowerLimit( b2JointId jointId );
 
 /// Get the revolute joint upper limit in radians
 B2_API float b2RevoluteJoint_GetUpperLimit( b2JointId jointId );
-
-/// Set the revolute joint limits in radians. It is expected that lower <= upper and that -0.99 *
-/// B2_PI <= lower && upper <= 0.99 * B2_PI.
-B2_API void b2RevoluteJoint_SetLimits( b2JointId jointId, float lower, float upper );
 
 /// Enable/disable a revolute joint motor
 B2_API void b2RevoluteJoint_EnableMotor( b2JointId jointId, bool enableMotor );
@@ -1516,24 +1530,6 @@ B2_API float b2WeldJoint_GetAngularDampingRatio( b2JointId jointId );
 /** @} */
 
 /**
- * @defgroup motion_lock_joint Motion Lock Joint
- * @brief Functions for the motion lock joint.
- * @{
- */
-
-/// Create a motion lock joint.
-/// @see b2MotionLockJointDef for details
-B2_API b2JointId b2CreateMotionLockJoint( b2WorldId worldId, const b2MotionLockJointDef* def );
-
-/// Enable/disable a linear lock. The axis is 0 for x and 1 for y.
-B2_API void b2MotionLockJoint_EnableLinearLock( b2JointId jointId, int axis, bool flag );
-
-/// Is a linear lock enabled? The axis is 0 for x and 1 for y.
-B2_API bool b2MotionLockJoint_IsLinearLockEnabled( b2JointId jointId, int axis );
-
-/** @} */
-
-/**
  * @defgroup wheel_joint Wheel Joint
  * The wheel joint can be used to simulate wheels on vehicles.
  *
@@ -1571,14 +1567,14 @@ B2_API void b2WheelJoint_EnableLimit( b2JointId jointId, bool enableLimit );
 /// Is the wheel joint limit enabled?
 B2_API bool b2WheelJoint_IsLimitEnabled( b2JointId jointId );
 
+/// Set the wheel joint limits
+B2_API void b2WheelJoint_SetLimits( b2JointId jointId, float lower, float upper );
+
 /// Get the wheel joint lower limit
 B2_API float b2WheelJoint_GetLowerLimit( b2JointId jointId );
 
 /// Get the wheel joint upper limit
 B2_API float b2WheelJoint_GetUpperLimit( b2JointId jointId );
-
-/// Set the wheel joint limits
-B2_API void b2WheelJoint_SetLimits( b2JointId jointId, float lower, float upper );
 
 /// Enable/disable the wheel joint motor
 B2_API void b2WheelJoint_EnableMotor( b2JointId jointId, bool enableMotor );

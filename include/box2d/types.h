@@ -786,6 +786,28 @@ typedef struct b2FilterJointDef
 /// @ingroup filter_joint
 B2_API b2FilterJointDef b2DefaultFilterJointDef( void );
 
+/// A motion lock joint is designed to restrict motion to a line or a point. All restrictions are
+/// relative to the joint frame in body A.
+/// @ingroup motion_lock_joint
+typedef struct b2MotionLockJointDef
+{
+	/// Base joint definition
+	b2JointDef base;
+
+	/// Lock movement along the x axis.
+	bool lockLinearX;
+
+	/// Lock movement along the y axis.
+	bool lockLinearY;
+
+	/// Used internally to detect a valid definition. DO NOT SET.
+	int internalValue;
+} b2MotionLockJointDef;
+
+/// Use this to initialize your joint definition.
+/// @ingroup motion_lock_joint
+B2_API b2MotionLockJointDef b2DefaultMotionLockJointDef( void );
+
 /// A motor joint is used to control the relative velocity and/or transform between two bodies. With
 /// a velocity of zero this acts like top-down friction.
 /// @ingroup motor_joint
@@ -1021,28 +1043,6 @@ typedef struct b2WeldJointDef
 /// Use this to initialize your joint definition
 /// @ingroup weld_joint
 B2_API b2WeldJointDef b2DefaultWeldJointDef( void );
-
-/// A motion lock joint is designed to restrict motion to a line or a point. All restrictions are
-/// relative to the joint frame in body A.
-/// @ingroup motion_lock_joint
-typedef struct b2MotionLockJointDef
-{
-	/// Base joint definition
-	b2JointDef base;
-
-	/// Lock movement along the x axis.
-	bool lockLinearX;
-
-	/// Lock movement along the y axis.
-	bool lockLinearY;
-
-	/// Used internally to detect a valid definition. DO NOT SET.
-	int internalValue;
-} b2MotionLockJointDef;
-
-/// Use this to initialize your joint definition.
-/// @ingroup motion_lock_joint
-B2_API b2MotionLockJointDef b2DefaultMotionLockJointDef( void );
 
 /// Wheel joint definition Body B is a wheel that may rotate freely and slide along the local x-axis
 /// in frame A. The joint translation is zero when the local frame origins coincide in world space.
@@ -1679,6 +1679,10 @@ typedef struct b2DebugDraw
 /// drawing functions.
 /// @ingroup debug
 B2_API b2DebugDraw b2DefaultDebugDraw( void );
+
+/// Opaque handle for a recording buffer.
+/// @ingroup recording
+typedef struct b2Recording b2Recording;
 
 /// Opaque handle for incremental playback of a recording.
 /// @ingroup replay
