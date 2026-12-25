@@ -5,6 +5,7 @@
 
 #include "base.h"
 #include "collision.h"
+#include "constants.h"
 #include "id.h"
 #include "math_types.h"
 
@@ -645,7 +646,7 @@ typedef struct b2Counters
 	int treeHeight;		  ///<
 	int taskCount;		  ///<
 	int enqueueCount;	  ///<
-	int colorCounts[24];  ///<
+	int colorCounts[B2_GRAPH_COLOR_COUNT]; ///<
 
 	/// Number of contacts touched by the collide pass (graph contacts + awake-set non-touching).
 	int awakeContactCount;
