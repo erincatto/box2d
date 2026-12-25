@@ -168,11 +168,11 @@ typedef struct b2Softness
 	float impulseScale;
 } b2Softness;
 
-// Prepare/store run as a flat parallel-for over the whole wide-constraint
-// range. Each span maps a slice of that range back to the color's
-// contact sims so workers can decode flat wide-slot indices without touching
-// graph state. The spans array has one entry per active color plus a sentinel
-// whose start == wideContactCount.
+// Prepare/store run as chunks that match the blocks each worker starts with in the
+// graph color stages. Each span holds the block layout and contact data for a color
+// so workers can find their slice of every color without touching graph state. The
+// spans array has one entry per active color plus a sentinel whose
+// start == wideContactCount.
 typedef struct b2ContactPrepareSpan
 {
 	int start;
@@ -185,7 +185,8 @@ typedef struct b2ContactPrepareSpan
 	void* wideRestitution;
 } b2ContactPrepareSpan;
 
-// Similar for the narrow phase.
+// The narrow phase runs as a flat parallel-for over the contacts of all colors. Each
+// span maps a slice of that range back to the color's contact sims.
 typedef struct b2ContactCollideSpan
 {
 	int start;

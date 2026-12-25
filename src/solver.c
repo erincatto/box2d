@@ -1316,7 +1316,7 @@ bool b2BeginSolve( b2World* world, b2StepContext* stepContext )
 		// Reserve a read-only identity body state on a separate 64-byte cache line past the awake states
 		// so wide gathers can index directly without per-lane null branches.
 		int identityStateIndex = awakeBodyCount + 2;
-		b2Array_Reserve( awakeSet->bodyStates, identityStateIndex + 1 );
+		b2Array_Grow( awakeSet->bodyStates, identityStateIndex + 1 );
 		awakeSet->bodyStates.data[identityStateIndex] = b2_identityBodyState;
 
 		stepContext->sims = awakeSet->bodySims.data;
@@ -1412,9 +1412,8 @@ bool b2BeginSolve( b2World* world, b2StepContext* stepContext )
 
 		b2SortGraphContacts( world );
 
-		// Build the span table for the flat prepare/store parallel-for while I slice the
-		// wide constraint buffer across colors. One entry per active color plus a sentinel
-		// at wideContactCount.
+		// Build the span table for the prepare/store chunks while I slice the wide constraint
+		// buffer across colors. One entry per active color plus a sentinel at wideContactCount.
 		b2ContactPrepareSpan* contactPrepareSpans = stepContext->contactPrepareSpans;
 		b2JointPrepareSpan* jointPrepareSpans = stepContext->jointPrepareSpans;
 
