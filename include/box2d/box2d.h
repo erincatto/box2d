@@ -359,7 +359,7 @@ B2_API bool b2World_RestoreFromSnapshot( b2WorldId worldId, const uint8_t* image
 /// to default.
 /// @param image A snapshot image produced by b2World_GetSnapshot
 /// @param size Size of image in bytes
-/// @param workerCount Worker count for the new world. 0 uses the serial single-worker fallback.
+/// @param workerCount Worker count for the new world. Clamped to [1, B2_MAX_WORKERS].
 /// @return The new world id, or b2_nullWorldId on failure.
 B2_API b2WorldId b2CreateWorldFromSnapshot( const uint8_t* image, int size, int workerCount );
 
@@ -909,7 +909,7 @@ B2_API b2Pos b2Shape_GetClosestPoint( b2ShapeId shapeId, b2Pos target );
 B2_API void b2Shape_ApplyWind( b2ShapeId shapeId, b2Vec2 wind, float drag, float lift, bool wake );
 
 /// Apply a buoyancy force to the body for this shape using the density of water. This function returns early if the
-/// world has not been stepped or it has been stepped with a zero time step. The wind is clamped internally for
+/// world has not been stepped or it has been stepped with a zero time step. The drag is clamped internally for
 /// stability.
 /// @param shapeId the shape id
 /// @param waterNormal the unit normal of the water surface, pointing up out of the water.
@@ -1630,7 +1630,7 @@ B2_API b2ContactData b2Contact_GetData( b2ContactId contactId );
 /// Replay a recording by re-running the engine and asserting recorded ids and state match.
 /// @param data Recorded bytes.
 /// @param size Number of recorded bytes
-/// @param workerCount Worker count to use for replay. 0 uses the serial single-worker fallback.
+/// @param workerCount Worker count to use for replay. Clamped to [1, B2_MAX_WORKERS].
 /// @return true if replay completed without divergence, false on any mismatch
 B2_API bool b2ValidateRecording( const void* data, int size, int workerCount );
 
@@ -1638,7 +1638,7 @@ B2_API bool b2ValidateRecording( const void* data, int size, int workerCount );
 /// bytes, so you may free or destroy the source buffer immediately after this call.
 /// @param data Recorded bytes
 /// @param size Number of recorded bytes
-/// @param workerCount Worker count for the replay world. 0 uses the serial single-worker fallback.
+/// @param workerCount Worker count for the replay world. Clamped to [1, B2_MAX_WORKERS].
 /// @return A player handle, or NULL if the recording is malformed
 B2_API b2Replay* b2CreateReplay( const void* data, int size, int workerCount );
 

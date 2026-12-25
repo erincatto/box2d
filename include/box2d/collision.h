@@ -334,7 +334,7 @@ B2_API b2Hull b2ComputeHull( const b2Vec2* points, int count );
 /// This is expensive and should not be called at runtime.
 B2_API bool b2ValidateHull( const b2Hull* hull );
 
-/// Status after converging polygons to chains.
+/// Status after converting polygons to chains.
 typedef enum b2ChainStatus
 {
 	b2_chainStatusSuccess,

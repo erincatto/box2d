@@ -1168,9 +1168,8 @@ public:
 		ImGui::SameLine();
 
 		// Replaying at a different worker count is a visual cross-thread determinism check.
-		// 0 means use the recorded count. Re-open on release so the player is not rebuilt mid-drag.
 		ImGui::PushItemWidth( 6.0f * fontSize );
-		if (ImGui::SliderInt( "Workers", &m_context->workerCount, 0, B2_MAX_WORKERS ))
+		if (ImGui::SliderInt( "Workers", &m_context->workerCount, 1, B2_MAX_WORKERS ))
 		{
 			if (B2_IS_NON_NULL(m_worldId))
 			{

@@ -2240,7 +2240,9 @@ b2Replay* b2CreateReplay( const void* data, int size, int workerCount )
 		b2DestroyReplay( player );
 		return NULL;
 	}
-	player->recordedWorkerCount = workerCount;
+	int effectiveWorkerCount = b2World_GetWorkerCount( player->rdr.replayWorldId );
+	player->rdr.workerCount = effectiveWorkerCount;
+	player->recordedWorkerCount = effectiveWorkerCount;
 	player->frame0Image = copy + 32;
 	player->frame0Size = (int)hdr.snapshotSize;
 
