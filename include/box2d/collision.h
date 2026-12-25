@@ -749,7 +749,7 @@ B2_API void b2DynamicTree_SetCategoryBits( b2DynamicTree* tree, int proxyId,
 										   uint64_t categoryBits );
 
 /// Get the category bits on a proxy.
-B2_API uint64_t b2DynamicTree_GetCategoryBits( b2DynamicTree* tree, int proxyId );
+B2_API uint64_t b2DynamicTree_GetCategoryBits( const b2DynamicTree* tree, int proxyId );
 
 /// This function receives proxies found in the AABB query.
 /// @return true if the query should continue

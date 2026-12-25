@@ -1699,7 +1699,7 @@ B2_API size_t b2Replay_GetKeyframeBytes( const b2Replay* player );
 /// @param player A valid player handle
 /// @param draw Debug draw callbacks. NULL draw function pointers are skipped.
 /// @param queryIndex Index into the frame's queries to draw, or -1 to draw all of them.
-B2_API void b2Replay_DrawFrameQueries( b2Replay* player, b2DebugDraw* draw, int queryIndex );
+B2_API void b2Replay_DrawFrameQueries( const b2Replay* player, b2DebugDraw* draw, int queryIndex );
 
 /// Get the number of spatial queries recorded for the most recently replayed frame.
 B2_API int b2Replay_GetFrameQueryCount( const b2Replay* player );

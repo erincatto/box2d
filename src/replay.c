@@ -2667,7 +2667,7 @@ static void b2RecDrawHitAABBs( const b2Replay* player, const b2RecDrawQuery* q, 
 	}
 }
 
-void b2Replay_DrawFrameQueries( b2Replay* player, b2DebugDraw* draw, int queryIndex )
+void b2Replay_DrawFrameQueries( const b2Replay* player, b2DebugDraw* draw, int queryIndex )
 {
 	if ( player == NULL || draw == NULL )
 		return;

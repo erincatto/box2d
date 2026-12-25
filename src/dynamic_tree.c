@@ -688,7 +688,7 @@ void b2DynamicTree_SetCategoryBits( b2DynamicTree* tree, int proxyId, uint64_t c
 	tree->proxies[proxyId].categoryBits = categoryBits;
 }
 
-uint64_t b2DynamicTree_GetCategoryBits( b2DynamicTree* tree, int proxyId )
+uint64_t b2DynamicTree_GetCategoryBits( const b2DynamicTree* tree, int proxyId )
 {
 	B2_ASSERT( 0 <= proxyId && proxyId < tree->proxyCapacity );
 	return tree->proxies[proxyId].categoryBits;
