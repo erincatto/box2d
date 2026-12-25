@@ -715,14 +715,15 @@ void b2RecEndRecord( b2Recording* rec )
 
 // Lifecycle
 
-b2Recording* b2CreateRecording( int byteCapacity )
+b2Recording* b2CreateRecording( size_t byteCapacity )
 {
 	b2Recording* rec = b2Alloc( (int)sizeof( b2Recording ) );
 	*rec = (b2Recording){ 0 };
 
 	// Pre-size to taste; the buffer still doubles on demand. A few hundred KiB is plenty for a
 	// short session and avoids early reallocations.
-	int initCap = byteCapacity > 0 ? byteCapacity : 65536;
+	B2_ASSERT( byteCapacity <= (size_t)INT_MAX );
+	int initCap = byteCapacity > 0 ? (int)byteCapacity : 65536;
 	rec->buffer.data = b2Alloc( initCap );
 	rec->buffer.capacity = initCap;
 	rec->buffer.size = 0;
@@ -747,9 +748,9 @@ const uint8_t* b2Recording_GetData( const b2Recording* recording )
 	return recording->buffer.data;
 }
 
-int b2Recording_GetSize( const b2Recording* recording )
+size_t b2Recording_GetSize( const b2Recording* recording )
 {
-	return recording->buffer.size;
+	return (size_t)recording->buffer.size;
 }
 
 void b2RecAccumulateBounds( b2Recording* rec, b2AABB bounds )
@@ -873,7 +874,7 @@ b2Recording* b2CreateRecordingFromFile( const char* path )
 	}
 	fseek( f, 0, SEEK_SET );
 
-	b2Recording* rec = b2CreateRecording( (int)fileSize );
+	b2Recording* rec = b2CreateRecording( (size_t)fileSize );
 	size_t readSize = fread( rec->buffer.data, 1, (size_t)fileSize, f );
 	fclose( f );
 

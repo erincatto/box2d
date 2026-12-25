@@ -2120,9 +2120,9 @@ static void b2RecScanFile( b2Replay* player )
 	player->frameCount = frameCount;
 }
 
-b2Replay* b2CreateReplay( const void* data, int size, int workerCount )
+b2Replay* b2CreateReplay( const uint8_t* data, size_t size, int workerCount )
 {
-	if ( data == NULL || size < 32 )
+	if ( data == NULL || size < 32 || size > (size_t)INT_MAX )
 	{
 		printf( "b2CreateReplay: recording too small\n" );
 		return NULL;
@@ -2168,11 +2168,11 @@ b2Replay* b2CreateReplay( const void* data, int size, int workerCount )
 
 	// Own a private copy of the bytes so the caller can free its buffer right after this call
 	uint8_t* copy = b2Alloc( size );
-	memcpy( copy, data, (size_t)size );
+	memcpy( copy, data, size );
 
 	b2Replay* player = b2Alloc( (int)sizeof( b2Replay ) );
 	player->data = copy;
-	player->size = size;
+	player->size = (int)size;
 	player->headerEnd = headerEnd;
 	player->lengthScale = hdr.lengthScale;
 	player->previousLengthScale = b2GetLengthUnitsPerMeter();
@@ -2185,7 +2185,7 @@ b2Replay* b2CreateReplay( const void* data, int size, int workerCount )
 	player->divergeFrame = -1;
 	player->atEnd = false;
 	player->rdr.data = copy;
-	player->rdr.size = size;
+	player->rdr.size = (int)size;
 	player->rdr.cursor = headerEnd; // past header and the snapshot blob
 	player->rdr.replayWorldId = b2_nullWorldId;
 	player->rdr.workerCount = workerCount;
@@ -2233,7 +2233,7 @@ b2Replay* b2CreateReplay( const void* data, int size, int workerCount )
 
 	// Deserialize the seed snapshot to stand up the replay world. The op stream that follows is the
 	// hook log. The blob doubles as the frame-0 restore image, owned by the copy we hold.
-	player->rdr.replayWorldId = b2CreateWorldFromSnapshot( copy + 32, (int)hdr.snapshotSize, workerCount );
+	player->rdr.replayWorldId = b2CreateWorldFromSnapshot( copy + 32, (size_t)hdr.snapshotSize, workerCount );
 	if ( b2World_IsValid( player->rdr.replayWorldId ) == false )
 	{
 		printf( "b2CreateReplay: snapshot deserialize failed\n" );
@@ -2348,7 +2348,7 @@ static void b2RecCaptureKeyframe( b2Replay* player )
 // so the replay world id stays stable.
 static void b2ReplayRestoreKeyframe( b2Replay* player, const b2RecKeyframe* kf )
 {
-	if ( b2World_RestoreFromSnapshot( player->rdr.replayWorldId, kf->image, kf->imageSize ) == false )
+	if ( b2World_RestoreFromSnapshot( player->rdr.replayWorldId, kf->image, (size_t)kf->imageSize ) == false )
 	{
 		player->rdr.ok = false;
 		return;
@@ -2427,7 +2427,7 @@ void b2Replay_Restart( b2Replay* player )
 	// Restore the frame-0 image in place so the replay world id stays stable across a restart or
 	// backward scrub. Stepping resumes at the first Step, which rebuilds the body
 	// list deterministically.
-	if ( b2World_RestoreFromSnapshot( player->rdr.replayWorldId, player->frame0Image, player->frame0Size ) == false )
+	if ( b2World_RestoreFromSnapshot( player->rdr.replayWorldId, player->frame0Image, (size_t)player->frame0Size ) == false )
 	{
 		player->rdr.ok = false;
 		return;
@@ -2453,7 +2453,7 @@ void b2Replay_Restart( b2Replay* player )
 	}
 }
 
-b2WorldId b2Replay_GetWorldId( const b2Replay* player )
+b2WorldId b2Replay_GetWorld( const b2Replay* player )
 {
 	return player != NULL ? player->rdr.replayWorldId : b2_nullWorldId;
 }
@@ -2521,7 +2521,7 @@ b2ReplayInfo b2Replay_GetInfo( const b2Replay* player )
 		info.workerCount = player->recordedWorkerCount;
 		info.timeStep = player->recordedDt;
 		info.subStepCount = player->recordedSubStepCount;
-		info.lengthScale = player->lengthScale;
+		info.lengthUnitsPerMeter = player->lengthScale;
 		info.bounds = player->bounds;
 	}
 	return info;
@@ -2583,7 +2583,7 @@ int b2Replay_GetKeyframeInterval( const b2Replay* player )
 	return player != NULL ? player->keyframeInterval : 0;
 }
 
-size_t b2Replay_GetKeyframeBytes( const b2Replay* player )
+size_t b2Replay_GetKeyframeByteCount( const b2Replay* player )
 {
 	return player != NULL ? player->keyframeBytes : 0;
 }
@@ -2859,7 +2859,7 @@ int b2Replay_GetBodyCount( const b2Replay* player )
 	return player != NULL ? player->bodyIdCount : 0;
 }
 
-b2BodyId b2Replay_GetBodyId( const b2Replay* player, int index )
+b2BodyId b2Replay_GetBody( const b2Replay* player, int index )
 {
 	if ( player == NULL || index < 0 || index >= player->bodyIdCount )
 	{
@@ -2868,7 +2868,7 @@ b2BodyId b2Replay_GetBodyId( const b2Replay* player, int index )
 	return player->bodyIds[index];
 }
 
-bool b2ValidateRecording( const void* data, int size, int workerCount )
+bool b2ValidateRecording( const uint8_t* data, size_t size, int workerCount )
 {
 	b2Replay* player = b2CreateReplay( data, size, workerCount );
 	if ( player == NULL )

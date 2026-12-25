@@ -278,7 +278,7 @@ B2_API uint64_t b2World_GetStateHash( b2WorldId worldId );
 /// Create a recording buffer. The buffer grows on demand. @p byteCapacity pre-sizes it to avoid
 /// reallocations during a known-length session. Pass 0 for a small default.
 /// @return A recording handle, freed with b2DestroyRecording
-B2_API b2Recording* b2CreateRecording( int byteCapacity );
+B2_API b2Recording* b2CreateRecording( size_t byteCapacity );
 
 /// Destroy a recording buffer and free its memory.
 B2_API void b2DestroyRecording( b2Recording* recording );
@@ -288,7 +288,7 @@ B2_API void b2DestroyRecording( b2Recording* recording );
 B2_API const uint8_t* b2Recording_GetData( const b2Recording* recording );
 
 /// Get the number of recorded bytes.
-B2_API int b2Recording_GetSize( const b2Recording* recording );
+B2_API size_t b2Recording_GetSize( const b2Recording* recording );
 
 /// Begin recording the world into @p recording. Serializes a snapshot of the current world as the
 /// seed, then logs every mutating call. Call at a step boundary, before or after creating bodies.
@@ -338,7 +338,7 @@ B2_API b2Recording* b2CreateRecordingFromFile( const char* path );
 /// @param capacity Size of image in bytes, ignored when querying
 /// @return The number of bytes the snapshot needs. If it exceeds capacity nothing is written.
 ///         Returns 0 if the world is mid-step.
-B2_API int b2World_GetSnapshot( b2WorldId worldId, uint8_t* image, int capacity );
+B2_API size_t b2World_GetSnapshot( b2WorldId worldId, uint8_t* image, size_t capacity );
 
 /// Restore a world's simulation state from a snapshot image. The b2WorldId and ids held from this
 /// same world stay valid for objects that existed at the snapshot instant. Callbacks and threading
@@ -349,7 +349,7 @@ B2_API int b2World_GetSnapshot( b2WorldId worldId, uint8_t* image, int capacity 
 /// @return true on success. On a rejected image (bad magic, version, or layout) the world is left
 ///         unchanged. A corrupt payload detected after the rebuild begins returns false and leaves
 ///         the world unusable, so the caller must destroy it.
-B2_API bool b2World_RestoreFromSnapshot( b2WorldId worldId, const uint8_t* image, int size );
+B2_API bool b2World_RestoreFromSnapshot( b2WorldId worldId, const uint8_t* image, size_t size );
 
 /// Create a new world from a snapshot image. This is mainly useful for replay. Callbacks are reset
 /// to default.
@@ -357,7 +357,7 @@ B2_API bool b2World_RestoreFromSnapshot( b2WorldId worldId, const uint8_t* image
 /// @param size Size of image in bytes
 /// @param workerCount Worker count for the new world. Clamped to [1, B2_MAX_WORKERS].
 /// @return The new world id, or b2_nullWorldId on failure.
-B2_API b2WorldId b2CreateWorldFromSnapshot( const uint8_t* image, int size, int workerCount );
+B2_API b2WorldId b2CreateWorldFromSnapshot( const uint8_t* image, size_t size, int workerCount );
 
 /** @} */
 
@@ -1628,90 +1628,90 @@ B2_API b2ContactData b2Contact_GetData( b2ContactId contactId );
 /// @param size Number of recorded bytes
 /// @param workerCount Worker count to use for replay. Clamped to [1, B2_MAX_WORKERS].
 /// @return true if replay completed without divergence, false on any mismatch
-B2_API bool b2ValidateRecording( const void* data, int size, int workerCount );
+B2_API bool b2ValidateRecording( const uint8_t* data, size_t size, int workerCount );
 
-/// Open a recording for incremental playback and replay up to the first step. The player copies the
+/// Open a recording for incremental playback and replay up to the first step. The replay copies the
 /// bytes, so you may free or destroy the source buffer immediately after this call.
 /// @param data Recorded bytes
 /// @param size Number of recorded bytes
 /// @param workerCount Worker count for the replay world. Clamped to [1, B2_MAX_WORKERS].
-/// @return A player handle, or NULL if the recording is malformed
-B2_API b2Replay* b2CreateReplay( const void* data, int size, int workerCount );
+/// @return A replay handle, or NULL if the recording is malformed
+B2_API b2Replay* b2CreateReplay( const uint8_t* data, size_t size, int workerCount );
 
-/// Close a player and free its replay world and file buffer.
-B2_API void b2DestroyReplay( b2Replay* player );
+/// Close a replay and free its replay world and file buffer.
+B2_API void b2DestroyReplay( b2Replay* replay );
 
 /// Advance the replay by one recorded step.
 /// @return true if a step executed, false once the end of the recording is reached
-B2_API bool b2Replay_StepFrame( b2Replay* player );
+B2_API bool b2Replay_StepFrame( b2Replay* replay );
 
 /// Get the id of the replayed world.
-B2_API b2WorldId b2Replay_GetWorldId( const b2Replay* player );
+B2_API b2WorldId b2Replay_GetWorld( const b2Replay* replay );
 
-/// Rewind the player to the first step, recreating the replay world from the file.
-B2_API void b2Replay_Restart( b2Replay* player );
+/// Rewind the replay to the first step, recreating the replay world from the file.
+B2_API void b2Replay_Restart( b2Replay* replay );
 
 /// Seek to a recorded step. Seeking backward rewinds and re-runs from the nearest keyframe. Clamps
 /// to the recording bounds.
-B2_API void b2Replay_SeekFrame( b2Replay* player, int targetFrame );
+B2_API void b2Replay_SeekFrame( b2Replay* replay, int targetFrame );
 
 /// Get the number of steps replayed so far.
-B2_API int b2Replay_GetFrame( const b2Replay* player );
+B2_API int b2Replay_GetFrame( const b2Replay* replay );
 
 /// Get static metadata for the recording (frame count, recorded tuning, time).
-B2_API b2ReplayInfo b2Replay_GetInfo( const b2Replay* player );
+B2_API b2ReplayInfo b2Replay_GetInfo( const b2Replay* replay );
 
 /// Returns true once the end of the recording has been reached.
-B2_API bool b2Replay_IsAtEnd( const b2Replay* player );
+B2_API bool b2Replay_IsAtEnd( const b2Replay* replay );
 
 /// Returns true if a recorded state hash failed to reproduce, meaning replay diverged.
-B2_API bool b2Replay_HasDiverged( const b2Replay* player );
+B2_API bool b2Replay_HasDiverged( const b2Replay* replay );
 
 /// Get the first step at which replay diverged, or -1 if it has not diverged.
-B2_API int b2Replay_GetDivergeFrame( const b2Replay* player );
+B2_API int b2Replay_GetDivergeFrame( const b2Replay* replay );
 
 /// Tune the keyframe ring used to speed up backward seeking. A keyframe is a periodic snapshot the
-/// player restores from instead of replaying from the start, trading memory for seek speed.
-/// @param player the recording player
+/// replay restores from instead of replaying from the start, trading memory for seek speed.
+/// @param replay The replay handle
 /// @param budgetBytes Memory cap for the kept snapshots. The spacing widens to stay under it.
 /// @param minIntervalFrames Finest spacing between keyframes, in frames.
-B2_API void b2Replay_SetKeyframePolicy( b2Replay* player, size_t budgetBytes, int minIntervalFrames );
+B2_API void b2Replay_SetKeyframePolicy( b2Replay* replay, size_t budgetBytes, int minIntervalFrames );
 
 /// Get the keyframe memory budget in bytes.
-B2_API size_t b2Replay_GetKeyframeBudget( const b2Replay* player );
+B2_API size_t b2Replay_GetKeyframeBudget( const b2Replay* replay );
 
 /// Get the finest keyframe spacing in frames.
-B2_API int b2Replay_GetKeyframeMinInterval( const b2Replay* player );
+B2_API int b2Replay_GetKeyframeMinInterval( const b2Replay* replay );
 
 /// Get the current keyframe spacing in frames. Starts at the min interval and doubles as the ring
 /// evicts to stay under budget, so it reflects the effective backward-seek granularity right now.
-B2_API int b2Replay_GetKeyframeInterval( const b2Replay* player );
+B2_API int b2Replay_GetKeyframeInterval( const b2Replay* replay );
 
 /// Get the memory currently held by keyframe snapshots, in bytes.
-B2_API size_t b2Replay_GetKeyframeBytes( const b2Replay* player );
+B2_API size_t b2Replay_GetKeyframeByteCount( const b2Replay* replay );
 
 /// Draw spatial queries recorded during the most recently replayed frame. Call after b2World_Draw
 /// so queries are layered on top of the world.
-/// @param player A valid player handle
+/// @param replay A valid replay handle
 /// @param draw Debug draw callbacks. NULL draw function pointers are skipped.
 /// @param queryIndex Index into the frame's queries to draw, or -1 to draw all of them.
-B2_API void b2Replay_DrawFrameQueries( const b2Replay* player, b2DebugDraw* draw, int queryIndex );
+B2_API void b2Replay_DrawFrameQueries( const b2Replay* replay, b2DebugDraw* draw, int queryIndex );
 
 /// Get the number of spatial queries recorded for the most recently replayed frame.
-B2_API int b2Replay_GetFrameQueryCount( const b2Replay* player );
+B2_API int b2Replay_GetFrameQueryCount( const b2Replay* replay );
 
 /// Get a recorded query from the most recently replayed frame by index.
-B2_API b2ReplayQueryInfo b2Replay_GetFrameQuery( const b2Replay* player, int index );
+B2_API b2ReplayQueryInfo b2Replay_GetFrameQuery( const b2Replay* replay, int index );
 
 /// Get one result of a recorded query from the most recently replayed frame.
-B2_API b2ReplayQueryHit b2Replay_GetFrameQueryHit( const b2Replay* player, int queryIndex, int hitIndex );
+B2_API b2ReplayQueryHit b2Replay_GetFrameQueryHit( const b2Replay* replay, int queryIndex, int hitIndex );
 
 /// Get the number of body slots tracked for the outliner. This is the creation-order span and
 /// includes holes for destroyed bodies, so it only grows as the replay advances.
-B2_API int b2Replay_GetBodyCount( const b2Replay* player );
+B2_API int b2Replay_GetBodyCount( const b2Replay* replay );
 
 /// Get a tracked body by creation ordinal. Returns b2_nullBodyId for a destroyed slot, an ordinal
 /// not yet reached at the current frame, or an out-of-range index. Validate with b2Body_IsValid.
-B2_API b2BodyId b2Replay_GetBodyId( const b2Replay* player, int index );
+B2_API b2BodyId b2Replay_GetBody( const b2Replay* replay, int index );
 
 /** @} */

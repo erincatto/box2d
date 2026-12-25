@@ -413,7 +413,7 @@ static int LargeWorldRecordingTest( void )
 	b2DestroyWorld( worldId );
 
 	const uint8_t* data = b2Recording_GetData( rec );
-	int size = b2Recording_GetSize( rec );
+	size_t size = b2Recording_GetSize( rec );
 	ENSURE( size > 0 );
 
 	// Replay at the recorded worker count and a different one. A demoted op stream position would

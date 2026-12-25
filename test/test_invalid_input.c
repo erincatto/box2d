@@ -470,7 +470,7 @@ static int RecordReplayTest( void )
 	b2DestroyWorld( worldId );
 
 	const uint8_t* data = b2Recording_GetData( recording );
-	int size = b2Recording_GetSize( recording );
+	size_t size = b2Recording_GetSize( recording );
 	ENSURE( size > 0 );
 	ENSURE( b2ValidateRecording( data, size, 0 ) );
 	ENSURE( b2ValidateRecording( data, size, 4 ) );

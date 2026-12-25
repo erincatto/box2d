@@ -1688,16 +1688,16 @@ typedef struct b2Recording b2Recording;
 /// @ingroup replay
 typedef struct b2Replay b2Replay;
 
-/// Static metadata describing a recording, resolved once when the player opens the file.
+/// Static metadata describing a recording, resolved once when the replay opens the file.
 /// @ingroup replay
 typedef struct b2ReplayInfo
 {
-	int frameCount;	   ///< total recorded steps
-	int workerCount;   ///< worker count used for the replay world
-	float timeStep;	   ///< dt of the recorded steps
-	int subStepCount;  ///< recorded sub-steps
-	float lengthScale; ///< length units per meter in effect when recorded
-	b2AABB bounds;	   ///< accumulated world bounds over the recording, zero-extent if unavailable
+	int frameCount;			   ///< total recorded steps
+	int workerCount;		   ///< worker count used for the replay world
+	float timeStep;			   ///< dt of the recorded steps
+	int subStepCount;		   ///< recorded sub-steps
+	float lengthUnitsPerMeter; ///< length units per meter in effect when recorded
+	b2AABB bounds;			   ///< accumulated world bounds over the recording, zero-extent if unavailable
 } b2ReplayInfo;
 
 /// The kind of a recorded spatial query, matching the public query and cast functions.

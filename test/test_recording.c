@@ -146,7 +146,7 @@ static float ReplaySafetyFactor( b2Replay* player, const char* name )
 	int count = b2Replay_GetBodyCount( player );
 	for ( int i = 0; i < count; ++i )
 	{
-		b2BodyId bodyId = b2Replay_GetBodyId( player, i );
+		b2BodyId bodyId = b2Replay_GetBody( player, i );
 		if ( b2Body_IsValid( bodyId ) && strcmp( b2Body_GetName( bodyId ), name ) == 0 )
 		{
 			return b2Body_GetSafetyFactor( bodyId );
@@ -532,7 +532,7 @@ int RecordingTest( void )
 
 	// The recording buffer now holds the full session
 	const uint8_t* recData = b2Recording_GetData( rec );
-	int recSize = b2Recording_GetSize( rec );
+	size_t recSize = b2Recording_GetSize( rec );
 	ENSURE( recSize > 0 );
 
 	// Replay from the buffer with the recorded worker count
@@ -602,7 +602,7 @@ int RecordingTest( void )
 
 		// The trailing DestroyWorld is an end marker; the world stays valid so a viewer can keep
 		// drawing the final step rather than blanking at the end
-		ENSURE( b2World_IsValid( b2Replay_GetWorldId( player ) ) );
+		ENSURE( b2World_IsValid( b2Replay_GetWorld( player ) ) );
 
 		// Restart reproduces the same run without reloading the file
 		b2Replay_Restart( player );
@@ -688,7 +688,7 @@ int RecordingOutlinerTest( void )
 	b2DestroyWorld( worldId );
 
 	const uint8_t* recData = b2Recording_GetData( rec );
-	int recSize = b2Recording_GetSize( rec );
+	size_t recSize = b2Recording_GetSize( rec );
 	ENSURE( recSize > 0 );
 
 	b2Replay* player = b2CreateReplay( recData, recSize, 0 );
@@ -696,7 +696,7 @@ int RecordingOutlinerTest( void )
 
 	// The outliner list must be populated from the seed snapshot before any frame is stepped, and
 	// match the live body count of the restored world (no destroys yet, so no nulled holes)
-	b2WorldId replayWorldId = b2Replay_GetWorldId( player );
+	b2WorldId replayWorldId = b2Replay_GetWorld( player );
 	int seedCount = b2Replay_GetBodyCount( player );
 	ENSURE( seedCount == expectedBodies );
 	ENSURE( seedCount == b2World_GetCounters( replayWorldId ).bodyCount );
@@ -704,7 +704,7 @@ int RecordingOutlinerTest( void )
 	// Each seeded id is a valid handle into the replay world
 	for ( int ord = 0; ord < seedCount; ++ord )
 	{
-		ENSURE( b2Body_IsValid( b2Replay_GetBodyId( player, ord ) ) );
+		ENSURE( b2Body_IsValid( b2Replay_GetBody( player, ord ) ) );
 	}
 
 	while ( b2Replay_StepFrame( player ) )
@@ -723,7 +723,7 @@ int RecordingOutlinerTest( void )
 // Deep hash of a replay world, the ground truth a keyframe seek must reproduce
 static uint64_t ReplayDeepHash( b2Replay* player )
 {
-	return b2HashWorldStateDeep( b2GetWorldFromId( b2Replay_GetWorldId( player ) ) );
+	return b2HashWorldStateDeep( b2GetWorldFromId( b2Replay_GetWorld( player ) ) );
 }
 
 // A backward seek restores the nearest keyframe and re-steps the gap, so it must land on the exact
@@ -731,7 +731,7 @@ static uint64_t ReplayDeepHash( b2Replay* player )
 // forward-only deep-hash table at the given worker count. A positive budgetBytes tightens the
 // keyframe policy on the player under test to force repeated budget eviction; the forward-only
 // reference is left at the default policy since it never seeks back.
-static int CheckKeyframeSeek( const uint8_t* recData, int recSize, int workerCount, int budgetBytes, int minInterval )
+static int CheckKeyframeSeek( const uint8_t* recData, size_t recSize, int workerCount, size_t budgetBytes, int minInterval )
 {
 	// Forward-only reference: a fresh player never seeks backward, so it never restores a keyframe
 	// and gives the linear ground truth deep hash at every frame
@@ -837,17 +837,17 @@ int RecordingKeyframeTest( void )
 	b2DestroyWorld( worldId );
 
 	const uint8_t* recData = b2Recording_GetData( rec );
-	int recSize = b2Recording_GetSize( rec );
+	size_t recSize = b2Recording_GetSize( rec );
 	ENSURE( recSize > 0 );
 
 	// Measure one snapshot so the tight budget holds only a handful of keyframes, forcing the
 	// interval-doubling eviction during the 320-frame replay
 	b2Replay* probe = b2CreateReplay( recData, recSize, 0 );
 	ENSURE( probe != NULL );
-	int snapSize = b2World_GetSnapshot( b2Replay_GetWorldId( probe ), NULL, 0 );
+	size_t snapSize = b2World_GetSnapshot( b2Replay_GetWorld( probe ), NULL, 0 );
 	b2DestroyReplay( probe );
 	ENSURE( snapSize > 0 );
-	int tightBudget = 6 * snapSize;
+	size_t tightBudget = 6 * snapSize;
 
 	// Default policy (capture + restore, no eviction) and a tight budget (forces eviction and the
 	// SetKeyframePolicy path), each at the recorded worker count and a different one
@@ -956,7 +956,7 @@ static b2Recording* RecordScene( void ( *build )( b2WorldId ), int workerCount, 
 // via the keyframe machinery and compare the replay deep hash against a linear forward reference. A
 // tight budget forces keyframe eviction so seeks restore from distant keyframes and re-step long gaps,
 // the stress a calm sparse seek list never reaches. Returns 0 on success, 1 on the first bad frame.
-static int CheckScrubAllFrames( const uint8_t* recData, int recSize, int workerCount, int budgetBytes, int minInterval )
+static int CheckScrubAllFrames( const uint8_t* recData, size_t recSize, int workerCount, size_t budgetBytes, int minInterval )
 {
 	b2Replay* ref = b2CreateReplay( recData, recSize, workerCount );
 	ENSURE( ref != NULL );
@@ -995,7 +995,7 @@ static int CheckScrubAllFrames( const uint8_t* recData, int recSize, int workerC
 			// Deep hash matches but the player diverged => an order sensitive query re-verification
 			// failed (broad-phase traversal order), not the simulation state
 			const char* kind = ( got == refHash[t] ) ? "query-order" : "state";
-			printf( "scrub mismatch at frame %d (wc %d budget %d): %s divergence (deep got %llu want %llu)\n", t, workerCount,
+			printf( "scrub mismatch at frame %d (wc %d budget %zu): %s divergence (deep got %llu want %llu)\n", t, workerCount,
 					budgetBytes, kind, (unsigned long long)got, (unsigned long long)refHash[t] );
 			free( refHash );
 			b2DestroyReplay( player );
@@ -1013,14 +1013,14 @@ static int CheckScrubAllFrames( const uint8_t* recData, int recSize, int workerC
 static int ScrubRecording( b2Recording* rec, int workerCount )
 {
 	const uint8_t* recData = b2Recording_GetData( rec );
-	int recSize = b2Recording_GetSize( rec );
+	size_t recSize = b2Recording_GetSize( rec );
 	ENSURE( recSize > 0 );
 
 	b2Replay* probe = b2CreateReplay( recData, recSize, 0 );
 	ENSURE( probe != NULL );
-	int snapSize = b2World_GetSnapshot( b2Replay_GetWorldId( probe ), NULL, 0 );
+	size_t snapSize = b2World_GetSnapshot( b2Replay_GetWorld( probe ), NULL, 0 );
 	b2DestroyReplay( probe );
-	int tightBudget = 4 * snapSize;
+	size_t tightBudget = 4 * snapSize;
 
 	ENSURE( CheckScrubAllFrames( recData, recSize, workerCount, tightBudget, 8 ) == 0 );
 	ENSURE( CheckScrubAllFrames( recData, recSize, workerCount, 0, 0 ) == 0 );
@@ -1063,7 +1063,7 @@ int ReplayFileScrubDiag( void )
 		return 0;
 	}
 
-	printf( "  ReplayFileScrubDiag: scrubbing %s (%d bytes)\n", path, b2Recording_GetSize( rec ) );
+	printf( "  ReplayFileScrubDiag: scrubbing %s (%zu bytes)\n", path, b2Recording_GetSize( rec ) );
 	int r = ScrubRecording( rec, 0 );
 	b2DestroyRecording( rec );
 	return r;
@@ -1088,7 +1088,7 @@ static int RestepRaceStress( void ( *build )( b2WorldId ), const char* name, int
 		b2World_Step( liveId, dt, subSteps );
 	}
 
-	int size = b2World_GetSnapshot( liveId, NULL, 0 );
+	size_t size = b2World_GetSnapshot( liveId, NULL, 0 );
 	uint8_t* image = b2Alloc( size );
 	b2World_GetSnapshot( liveId, image, size );
 	b2DestroyWorld( liveId );
