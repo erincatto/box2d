@@ -594,12 +594,12 @@ int b2CreateTreeProxyInternal( b2DynamicTree* tree, b2AABB aabb, uint64_t catego
 	return proxyId;
 }
 
-int b2CreateTreeProxy( b2DynamicTree* tree, b2AABB aabb, uint64_t categoryBits, uint64_t userData )
+int b2DynamicTree_CreateProxy( b2DynamicTree* tree, b2AABB aabb, uint64_t categoryBits, uint64_t userData )
 {
 	return b2CreateTreeProxyInternal( tree, aabb, categoryBits, userData, false );
 }
 
-void b2DestroyTreeProxy( b2DynamicTree* tree, int proxyId )
+void b2DynamicTree_DestroyProxy( b2DynamicTree* tree, int proxyId )
 {
 	B2_ASSERT( 0 <= proxyId && proxyId < tree->proxyCapacity );
 
@@ -881,7 +881,7 @@ b2AABB b2DynamicTree_GetProxyBounds( const b2DynamicTree* tree, int proxyId )
 	return tree->nodes[nodeIndex].aabb;
 }
 
-b2TreeStats b2DynamicTree_OverlapAABB( const b2DynamicTree* tree, b2AABB aabb, uint64_t maskBits, b2TreeQueryCallbackFcn* callback,
+b2TreeStats b2DynamicTree_OverlapAABB( const b2DynamicTree* tree, b2AABB aabb, uint64_t maskBits, b2TreeOverlapCallbackFcn* callback,
 								 void* context )
 {
 	b2TreeStats result = { 0 };
@@ -944,7 +944,7 @@ b2TreeStats b2DynamicTree_OverlapAABB( const b2DynamicTree* tree, b2AABB aabb, u
 }
 
 // This ignores the category bits. Useful for debug draw.
-b2TreeStats b2DynamicTree_OverlapAABBAll( const b2DynamicTree* tree, b2AABB aabb, b2TreeQueryCallbackFcn* callback, void* context )
+b2TreeStats b2DynamicTree_OverlapAABBAll( const b2DynamicTree* tree, b2AABB aabb, b2TreeOverlapCallbackFcn* callback, void* context )
 {
 	b2TreeStats result = { 0 };
 
