@@ -209,7 +209,7 @@ static int LoopMaterialTest( void )
 	material.userMaterialId = 99;
 
 	BeginCountingAsserts();
-	b2Chain_SetSurfaceMaterial( chainId, &material, 1 );
+	b2Chain_SetSurfaceMaterial( chainId, 1, &material );
 	int assertsTripped = EndCountingAsserts();
 
 	uint64_t updated[4];
@@ -255,9 +255,9 @@ static int OpenMaterialTest( void )
 	material.userMaterialId = 99;
 
 	BeginCountingAsserts();
-	b2Chain_SetSurfaceMaterial( chainId, &material, 0 );
+	b2Chain_SetSurfaceMaterial( chainId, 0, &material );
 	material.userMaterialId = 98;
-	b2Chain_SetSurfaceMaterial( chainId, &material, 4 );
+	b2Chain_SetSurfaceMaterial( chainId, 4, &material );
 	int assertsTripped = EndCountingAsserts();
 
 	uint64_t updated[5];
@@ -320,7 +320,7 @@ static int SingleMaterialTest( void )
 	// bound would have rejected here
 	material.userMaterialId = 98;
 	BeginCountingAsserts();
-	b2Chain_SetSurfaceMaterial( chainId, &material, 2 );
+	b2Chain_SetSurfaceMaterial( chainId, 2, &material );
 	assertsTripped += EndCountingAsserts();
 
 	uint64_t single[5];

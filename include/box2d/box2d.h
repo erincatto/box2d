@@ -951,7 +951,7 @@ B2_API int b2Chain_GetSegments( b2ChainId chainId, b2ShapeId* segmentArray, int 
 B2_API void b2Chain_SetAllSurfaceMaterials( b2ChainId chainId, const b2SurfaceMaterial* material );
 
 /// Set a chain material by segment index.
-B2_API void b2Chain_SetSurfaceMaterial( b2ChainId chainId, const b2SurfaceMaterial* material, int segmentIndex );
+B2_API void b2Chain_SetSurfaceMaterial( b2ChainId chainId, int segmentIndex, const b2SurfaceMaterial* material );
 
 /// Get a chain material by segment index.
 B2_API b2SurfaceMaterial b2Chain_GetSurfaceMaterial( b2ChainId chainId, int segmentIndex );

@@ -342,7 +342,7 @@ int RecordingTest( void )
 
 	// Leave one segment different from the broadcast so both opcodes are observable
 	chainSurface.friction = 0.7f;
-	b2Chain_SetSurfaceMaterial( chainId, &chainSurface, 3 );
+	b2Chain_SetSurfaceMaterial( chainId, 3, &chainSurface );
 
 	b2ChainId tmpChainId = b2CreateChain( chainBodyId, &chainDef );
 	b2DestroyChain( tmpChainId );

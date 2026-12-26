@@ -751,7 +751,7 @@ int b2Chain_GetSegments( b2ChainId chainId, b2ShapeId* segmentArray, int capacit
 	return count;
 }
 
-void b2Chain_SetSurfaceMaterial( b2ChainId chainId, const b2SurfaceMaterial* material, int segmentIndex )
+void b2Chain_SetSurfaceMaterial( b2ChainId chainId, int segmentIndex, const b2SurfaceMaterial* material )
 {
 	B2_CHECK_INPUT( b2IsValidMaterial( material ) );
 

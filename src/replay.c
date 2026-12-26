@@ -1222,7 +1222,7 @@ static void b2RecDispatch_DestroyChain( const b2RecArgs_DestroyChain* a, b2RecRe
 
 static void b2RecDispatch_ChainSetSurfaceMaterial( const b2RecArgs_ChainSetSurfaceMaterial* a, b2RecReader* rdr )
 {
-	b2Chain_SetSurfaceMaterial( b2RecMakeChainId( rdr, a->chain ), &a->material, a->segmentIndex );
+	b2Chain_SetSurfaceMaterial( b2RecMakeChainId( rdr, a->chain ), a->segmentIndex, &a->material );
 }
 
 static void b2RecDispatch_ChainSetAllSurfaceMaterials( const b2RecArgs_ChainSetAllSurfaceMaterials* a, b2RecReader* rdr )
