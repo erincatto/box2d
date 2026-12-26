@@ -21,6 +21,7 @@
 #include "task.h"
 
 #include <limits.h>
+#include <math.h>
 #include <stdbool.h>
 #include <stddef.h>
 #include <string.h>
@@ -78,51 +79,6 @@ static void b2IntegrateVelocitiesTask( b2SolverBlock block, b2StepContext* conte
 	}
 
 	b2TracyCZoneEnd( integrate_velocity );
-}
-
-static void b2IntegratePositionsTask( b2SolverBlock block, b2StepContext* context )
-{
-	b2TracyCZoneNC( integrate_positions, "IntPos", b2_colorDarkSeaGreen, true );
-
-	B2_VALIDATE( block.startIndex + block.count <= context->world->solverSets.data[b2_awakeSet].bodyStates.count );
-
-	b2BodyState* states = context->states;
-	float h = context->h;
-	float maxLinearSpeed = context->maxLinearVelocity;
-	float maxAngularSpeed = B2_MAX_ROTATION * context->inv_dt;
-	float maxLinearSpeedSquared = maxLinearSpeed * maxLinearSpeed;
-	float maxAngularSpeedSquared = maxAngularSpeed * maxAngularSpeed;
-
-	for ( int i = block.startIndex; i < block.startIndex + block.count; ++i )
-	{
-		b2BodyState* state = states + i;
-
-		b2Vec2 v = state->linearVelocity;
-		float w = state->angularVelocity;
-
-		// Clamp to max linear speed
-		if ( b2Dot( v, v ) > maxLinearSpeedSquared )
-		{
-			float ratio = maxLinearSpeed / b2Length( v );
-			v = b2MulSV( ratio, v );
-			state->flags |= b2_isSpeedCapped;
-		}
-
-		// Clamp to max angular speed
-		if ( w * w > maxAngularSpeedSquared && ( state->flags & b2_allowFastRotation ) == 0 )
-		{
-			float ratio = maxAngularSpeed / b2AbsFloat( w );
-			w *= ratio;
-			state->flags |= b2_isSpeedCapped;
-		}
-
-		state->linearVelocity = v;
-		state->angularVelocity = w;
-		state->deltaPosition = b2MulAdd( state->deltaPosition, h, state->linearVelocity );
-		state->deltaRotation = b2IntegrateRotation( state->deltaRotation, h * state->angularVelocity );
-	}
-
-	b2TracyCZoneEnd( integrate_positions );
 }
 
 #define B2_MAX_CONTINUOUS_SENSOR_HITS 8
@@ -626,6 +582,7 @@ static void b2FinalizeBodiesTask( int startIndex, int endIndex, int workerIndex,
 
 	bool enableSleep = world->enableSleep;
 	bool enableContinuous = world->enableContinuous;
+	bool hasStaticShapes = world->broadPhase.trees[b2_staticBody].proxyCount > 0;
 	float timeStep = stepContext->dt;
 	float invTimeStep = stepContext->inv_dt;
 	uint16_t worldId = world->worldId;
@@ -647,7 +604,7 @@ static void b2FinalizeBodiesTask( int startIndex, int endIndex, int workerIndex,
 		b2Vec2 v = state->linearVelocity;
 		float w = state->angularVelocity;
 
-		if ( b2IsValidVec2( v ) == false || b2IsValidFloat( w ) == false )
+		if ( isfinite( v.x ) == false || isfinite( v.y ) == false || isfinite( w ) == false )
 		{
 			b2Body* debugBody = bodies + sim->bodyId;
 			b2Log( "unstable: %s\n", debugBody->name );
@@ -719,9 +676,14 @@ static void b2FinalizeBodiesTask( int startIndex, int endIndex, int workerIndex,
 					int bulletIndex = b2AtomicFetchAddInt( &stepContext->bulletBodyCount, 1 );
 					stepContext->bulletBodies[bulletIndex] = simIndex;
 				}
-				else
+				else if ( hasStaticShapes )
 				{
 					b2SolveContinuous( world, simIndex, taskContext, stepContext->dt );
+				}
+				else
+				{
+					sim->center0 = sim->center;
+					sim->rotation0 = sim->transform.q;
 				}
 			}
 			else
@@ -763,12 +725,13 @@ static void b2FinalizeBodiesTask( int startIndex, int endIndex, int workerIndex,
 		// Update shapes AABBs
 		b2WorldTransform transform = sim->transform;
 		bool isFast = ( sim->flags & b2_isFast ) != 0;
+		bool aabbHandledByCCD = isFast && ( hasStaticShapes || ( sim->flags & b2_isBullet ) != 0 );
 		int shapeId = body->headShapeId;
 		while ( shapeId != B2_NULL_INDEX )
 		{
 			b2Shape* shape = b2Array_Get( world->shapes, shapeId );
 
-			if ( isFast )
+			if ( aabbHandledByCCD )
 			{
 				// For fast non-bullet bodies the AABB has already been updated in b2SolveContinuous
 				// For fast bullet bodies the AABB will be updated at a later stage
@@ -779,9 +742,10 @@ static void b2FinalizeBodiesTask( int startIndex, int endIndex, int workerIndex,
 			}
 			else
 			{
-				// Update bounds for slow bodies, including slow bullets.
-
-				b2AABB aabb = b2ComputeFatShapeAABB( shape, transform, speculativeDistance );
+				// Update bounds for slow bodies, including slow bullets, and fast non-bullet bodies
+				// when there are no static shapes to sweep against.
+				b2AABB aabb = isFast ? b2ComputeShapeAABB( shape, transform )
+									 : b2ComputeFatShapeAABB( shape, transform, speculativeDistance );
 				shape->aabb = aabb;
 
 				b2AABB* shapeFatAABB = world->fatAABBs.data + shapeId;
@@ -799,6 +763,10 @@ static void b2FinalizeBodiesTask( int startIndex, int endIndex, int workerIndex,
 					b2BroadPhase_MarkProxyMoved( &world->broadPhase, shape->proxyKey, fatAABB );
 
 					// Bit-set to keep the move array sorted
+					b2SetBit( enlargedSimBitSet, simIndex );
+				}
+				else if ( isFast )
+				{
 					b2SetBit( enlargedSimBitSet, simIndex );
 				}
 			}
@@ -944,7 +912,7 @@ static void b2ExecuteBlock( b2SolverStage* stage, b2StepContext* context, b2Solv
 			}
 			break;
 
-		case b2_stageSolve:
+		case b2_stagePush:
 			if ( blockType == b2_graphContactBlock )
 			{
 				b2PushContacts_Wide( block, context );
@@ -957,10 +925,10 @@ static void b2ExecuteBlock( b2SolverStage* stage, b2StepContext* context, b2Solv
 			break;
 
 		case b2_stageIntegratePositions:
-			b2IntegratePositionsTask( block, context );
+			b2IntegratePositions_Wide( block, context );
 			break;
 
-		case b2_stageRelax:
+		case b2_stageSolve:
 			if ( blockType == b2_graphContactBlock )
 			{
 				b2SolveContacts_Wide( block, context );
@@ -985,19 +953,6 @@ static void b2ExecuteBlock( b2SolverStage* stage, b2StepContext* context, b2Solv
 	}
 }
 
-// This staggers the worker start indices so they avoid touching the same solver blocks
-static inline int GetWorkerStartIndex( int workerIndex, int blockCount, int workerCount )
-{
-	if ( blockCount <= workerCount )
-	{
-		return workerIndex < blockCount ? workerIndex : B2_NULL_INDEX;
-	}
-
-	int blocksPerWorker = blockCount / workerCount;
-	int remainder = blockCount - blocksPerWorker * workerCount;
-	return blocksPerWorker * workerIndex + b2MinInt( remainder, workerIndex );
-}
-
 // Execute a stage, which is an array of solver blocks, each controlled with an atomic sync index.
 // Each worker starts at its home index and sweeps the ring, CAS-claiming any unclaimed blocks.
 static void b2ExecuteStage( b2SolverStage* stage, b2StepContext* context, int previousSyncIndex, int syncIndex,
@@ -1007,9 +962,10 @@ static void b2ExecuteStage( b2SolverStage* stage, b2StepContext* context, int pr
 	b2SyncBlock* blocks = stage->blocks;
 	int blockCount = stage->blockCount;
 
-	int startIndex = GetWorkerStartIndex( workerIndex, blockCount, context->workerCount );
-	if ( startIndex == B2_NULL_INDEX )
+	int startIndex = b2GetWorkerStartIndex( workerIndex, blockCount, context->workerCount );
+	if ( startIndex == blockCount )
 	{
+		// More workers than blocks
 		if ( workerIndex != context->orchestratorIndex )
 		{
 			return;
@@ -1043,7 +999,10 @@ static void b2ExecuteStage( b2SolverStage* stage, b2StepContext* context, int pr
 		}
 	}
 
-	(void)b2AtomicFetchAddInt( &stage->completionCount, completedCount );
+	if ( completedCount > 0 )
+	{
+		(void)b2AtomicFetchAddInt( &stage->completionCount, completedCount );
+	}
 }
 
 // Execute a stage on the orchestrator, whichever solver task claimed that role.
@@ -1071,10 +1030,13 @@ static void b2ExecuteMainStage( b2SolverStage* stage, b2StepContext* context, ui
 
 		b2ExecuteStage( stage, context, previousSyncIndex, syncIndex, workerIndex );
 
-		// Spin waiting for thieves to finish
-		while ( b2AtomicLoadInt( &stage->completionCount ) != blockCount )
+		if ( b2AtomicLoadInt( &stage->completionCount ) != blockCount )
 		{
-			b2Pause();
+			b2SpinWait wait = { 0 };
+			while ( b2AtomicLoadInt( &stage->completionCount ) != blockCount )
+			{
+				b2SpinWaitStep( &wait, 0.1f );
+			}
 		}
 
 		b2AtomicStoreInt( &stage->completionCount, 0 );
@@ -1112,9 +1074,9 @@ static void b2SolverTask( void* taskContext )
 		b2_stagePrepareContacts,
 		b2_stageIntegrateVelocities,
 		b2_stageWarmStart,
-		b2_stageSolve,
+		b2_stagePush,
 		b2_stageIntegratePositions,
-		b2_stageRelax,
+		b2_stageSolve,
 		b2_stageRestitution,
 		b2_stageStoreImpulses
 		*/
@@ -1189,7 +1151,7 @@ static void b2SolverTask( void* taskContext )
 				for ( int colorIndex = 0; colorIndex < activeColorCount; ++colorIndex )
 				{
 					syncBits = ( graphSyncIndex << 16 ) | iterationStageIndex;
-					B2_ASSERT( stages[iterationStageIndex].type == b2_stageSolve );
+					B2_ASSERT( stages[iterationStageIndex].type == b2_stagePush );
 					b2ExecuteMainStage( stages + iterationStageIndex, context, syncBits );
 					iterationStageIndex += 1;
 				}
@@ -1216,7 +1178,7 @@ static void b2SolverTask( void* taskContext )
 				for ( int colorIndex = 0; colorIndex < activeColorCount; ++colorIndex )
 				{
 					syncBits = ( graphSyncIndex << 16 ) | iterationStageIndex;
-					B2_ASSERT( stages[iterationStageIndex].type == b2_stageRelax );
+					B2_ASSERT( stages[iterationStageIndex].type == b2_stageSolve );
 					b2ExecuteMainStage( stages + iterationStageIndex, context, syncBits );
 					iterationStageIndex += 1;
 				}
@@ -1269,37 +1231,16 @@ static void b2SolverTask( void* taskContext )
 		return;
 	}
 
-	// Worker spins and waits for work
 	uint32_t lastSyncBits = 0;
-	// uint64_t maxSpinTime = 10;
 	while ( true )
 	{
-		// Spin until main thread bumps changes the sync bits. This can waste significant time overall, but it is
-		// necessary for parallel simulation with graph coloring. todo improve this spinner
-		uint32_t syncBits;
-		int spinCount = 0;
-		while ( ( syncBits = b2AtomicLoadU32( &context->atomicSyncBits ) ) == lastSyncBits )
+		uint32_t syncBits = b2AtomicLoadU32( &context->atomicSyncBits );
+		if ( syncBits == lastSyncBits )
 		{
-			if ( spinCount > 5 )
+			b2SpinWait wait = { 0 };
+			while ( ( syncBits = b2AtomicLoadU32( &context->atomicSyncBits ) ) == lastSyncBits )
 			{
-				b2Yield();
-				spinCount = 0;
-			}
-			else
-			{
-				// Using the cycle counter helps to account for variation in mm_pause timing across different
-				// CPUs. However, this is X64 only.
-				// uint64_t prev = __rdtsc();
-				// do
-				//{
-				//	_mm_pause();
-				//}
-				// while ((__rdtsc() - prev) < maxSpinTime);
-				// maxSpinTime += 10;
-
-				b2Pause();
-				b2Pause();
-				spinCount += 1;
+				b2SpinWaitStep( &wait, 0.1f );
 			}
 		}
 
@@ -1372,8 +1313,15 @@ bool b2BeginSolve( b2World* world, b2StepContext* stepContext )
 		b2ConstraintGraph* graph = &world->constraintGraph;
 		b2GraphColor* colors = graph->colors;
 
+		// Reserve a read-only identity body state on a separate 64-byte cache line past the awake states
+		// so wide gathers can index directly without per-lane null branches.
+		int identityStateIndex = awakeBodyCount + 2;
+		b2Array_Grow( awakeSet->bodyStates, identityStateIndex + 1 );
+		awakeSet->bodyStates.data[identityStateIndex] = b2_identityBodyState;
+
 		stepContext->sims = awakeSet->bodySims.data;
 		stepContext->states = awakeSet->bodyStates.data;
+		stepContext->identityStateIndex = identityStateIndex;
 
 		// count contacts, joints, and colors
 		int activeColorCount = 0;
@@ -1442,15 +1390,19 @@ bool b2BeginSolve( b2World* world, b2StepContext* stepContext )
 		}
 		activeColorCount = c;
 
-		// Prepare and store run as one flat parallel-for over the entire wide constraint range,
-		// partitioned into uniformly sized blocks. Color info is consulted inside the task via
-		// a small span array, so blocks do not need to honor color boundaries here.
-		b2BlockDim contactPrepareDim = b2ComputeBlockCount( wideContactCount, minContactsPerBlock, maxBlockCount );
+		// Prepare and store run as a single stage per step whose chunks match the per-color
+		// worker slices of graphColorBlocks so wide constraints stay resident in each worker's L2.
+		int contactChunkCount = wideContactCount == 0 ? 0 : ( wideContactCount <= minContactsPerBlock ? 1 : maxBlockCount );
+		b2BlockDim contactPrepareDim = { .size = 1, .count = contactChunkCount };
 		b2BlockDim jointPrepareDim = b2ComputeBlockCount( jointCount, minJointsPerBlock, maxBlockCount );
 
 		int wideContactConstraintByteCount = b2GetWideContactConstraintByteCount( world->simdWidth );
 		void* wideContactConstraints =
 			b2StackAlloc( &world->stack, wideContactCount * wideContactConstraintByteCount, "contact constraint" );
+
+		int wideRestitutionByteCount = b2GetWideRestitutionConstraintByteCount( world->simdWidth );
+		void* wideRestitutionConstraints =
+			b2StackAlloc( &world->stack, wideContactCount * wideRestitutionByteCount, "restitution constraint" );
 
 		b2GraphColor* overflow = colors + B2_OVERFLOW_INDEX;
 		int overflowCount = overflow->contactSims.count;
@@ -1458,9 +1410,10 @@ bool b2BeginSolve( b2World* world, b2StepContext* stepContext )
 			b2StackAlloc( &world->stack, overflowCount * sizeof( b2ContactConstraint ), "overflow contact constraint" );
 		overflow->overflowConstraints = overflowContacts;
 
-		// Build the span table for the flat prepare/store parallel-for while I slice the
-		// wide constraint buffer across colors. One entry per active color plus a sentinel
-		// at wideContactCount.
+		b2SortGraphContacts( world );
+
+		// Build the span table for the prepare/store chunks while I slice the wide constraint
+		// buffer across colors. One entry per active color plus a sentinel at wideContactCount.
 		b2ContactPrepareSpan* contactPrepareSpans = stepContext->contactPrepareSpans;
 		b2JointPrepareSpan* jointPrepareSpans = stepContext->jointPrepareSpans;
 
@@ -1476,20 +1429,31 @@ bool b2BeginSolve( b2World* world, b2StepContext* stepContext )
 				int colorContactCount = color->contactSims.count;
 				contactPrepareSpans[i].start = wideBase;
 				contactPrepareSpans[i].count = colorContactCount;
+				contactPrepareSpans[i].blockSize = graphContactDims[i].size;
+				contactPrepareSpans[i].blockCount = graphContactDims[i].count;
 				contactPrepareSpans[i].contacts = color->contactSims.data;
 
 				if ( colorContactCount == 0 )
 				{
 					color->wideConstraints = NULL;
+					color->wideRestitution = NULL;
 					color->wideConstraintCount = 0;
+					contactPrepareSpans[i].wideCount = 0;
+					contactPrepareSpans[i].wideConstraints = NULL;
+					contactPrepareSpans[i].wideRestitution = NULL;
 				}
 				else
 				{
 					color->wideConstraints =
 						(uint8_t*)wideContactConstraints + wideBase * wideContactConstraintByteCount;
+					color->wideRestitution =
+						(uint8_t*)wideRestitutionConstraints + wideBase * wideRestitutionByteCount;
 
 					int colorContactCountW = ( ( colorContactCount - 1 ) >> simdShift ) + 1;
 					color->wideConstraintCount = colorContactCountW;
+					contactPrepareSpans[i].wideCount = colorContactCountW;
+					contactPrepareSpans[i].wideConstraints = color->wideConstraints;
+					contactPrepareSpans[i].wideRestitution = color->wideRestitution;
 
 					// Zero remainder lanes in the tail wide slot so prepare workers don't need to
 					// initialize them.
@@ -1498,6 +1462,9 @@ bool b2BeginSolve( b2World* world, b2StepContext* stepContext )
 						memset( (uint8_t*)color->wideConstraints +
 									( colorContactCountW - 1 ) * wideContactConstraintByteCount,
 								0, wideContactConstraintByteCount );
+						memset( (uint8_t*)color->wideRestitution +
+									( colorContactCountW - 1 ) * wideRestitutionByteCount,
+								0, wideRestitutionByteCount );
 					}
 
 					wideBase += colorContactCountW;
@@ -1512,7 +1479,12 @@ bool b2BeginSolve( b2World* world, b2StepContext* stepContext )
 			// Sentinel
 			contactPrepareSpans[activeColorCount].start = wideContactCount;
 			contactPrepareSpans[activeColorCount].count = 0;
+			contactPrepareSpans[activeColorCount].wideCount = 0;
+			contactPrepareSpans[activeColorCount].blockSize = 0;
+			contactPrepareSpans[activeColorCount].blockCount = 0;
 			contactPrepareSpans[activeColorCount].contacts = NULL;
+			contactPrepareSpans[activeColorCount].wideConstraints = NULL;
+			contactPrepareSpans[activeColorCount].wideRestitution = NULL;
 			B2_ASSERT( wideBase == wideContactCount );
 
 			jointPrepareSpans[activeColorCount].start = jointCount;
@@ -1531,11 +1503,11 @@ bool b2BeginSolve( b2World* world, b2StepContext* stepContext )
 		stageCount += 1;
 		// b2_stageWarmStart
 		stageCount += activeColorCount;
-		// b2_stageSolve
+		// b2_stagePush
 		stageCount += ITERATIONS * activeColorCount;
 		// b2_stageIntegratePositions
 		stageCount += 1;
-		// b2_stageRelax
+		// b2_stageSolve
 		stageCount += RELAX_ITERATIONS * activeColorCount;
 		// b2_stageRestitution
 		stageCount += activeColorCount;
@@ -1554,9 +1526,8 @@ bool b2BeginSolve( b2World* world, b2StepContext* stepContext )
 		// Prepare body blocks
 		b2InitBlocks( bodyBlocks, bodyDim, awakeBodyCount, b2_bodyBlock, UINT8_MAX );
 
-		// Prepare blocks as a single flat parallel-for over the whole constraint range.
-		// The task walks spans to decode flat slot indices back to per-color arrays.
-		b2InitBlocks( contactBlocks, contactPrepareDim, wideContactCount, b2_contactBlock, UINT8_MAX );
+		// Prepare blocks as worker-aligned chunks across all active colors.
+		b2InitBlocks( contactBlocks, contactPrepareDim, contactChunkCount, b2_contactBlock, UINT8_MAX );
 		b2InitBlocks( jointBlocks, jointPrepareDim, jointCount, b2_jointBlock, UINT8_MAX );
 
 		// Prepare graph work blocks. Each color gets joint blocks followed by contact blocks.
@@ -1586,10 +1557,10 @@ bool b2BeginSolve( b2World* world, b2StepContext* stepContext )
 		stage = b2InitStage( stage, b2_stageIntegrateVelocities, bodyBlocks, bodyDim.count, UINT8_MAX );
 		stage = b2InitColorStages( stage, b2_stageWarmStart, 1, activeColorCount, graphColorBlocks, graphBlockCounts,
 								   activeColorIndices );
-		stage = b2InitColorStages( stage, b2_stageSolve, ITERATIONS, activeColorCount, graphColorBlocks,
+		stage = b2InitColorStages( stage, b2_stagePush, ITERATIONS, activeColorCount, graphColorBlocks,
 								   graphBlockCounts, activeColorIndices );
 		stage = b2InitStage( stage, b2_stageIntegratePositions, bodyBlocks, bodyDim.count, UINT8_MAX );
-		stage = b2InitColorStages( stage, b2_stageRelax, RELAX_ITERATIONS, activeColorCount, graphColorBlocks,
+		stage = b2InitColorStages( stage, b2_stageSolve, RELAX_ITERATIONS, activeColorCount, graphColorBlocks,
 								   graphBlockCounts, activeColorIndices );
 		stage = b2InitColorStages( stage, b2_stageRestitution, 1, activeColorCount, graphColorBlocks, graphBlockCounts,
 								   activeColorIndices );
@@ -1605,7 +1576,9 @@ bool b2BeginSolve( b2World* world, b2StepContext* stepContext )
 		stepContext->stageCount = stageCount;
 		stepContext->stages = stages;
 		stepContext->wideContactConstraints = wideContactConstraints;
+		stepContext->wideRestitutionConstraints = wideRestitutionConstraints;
 		stepContext->wideContactCount = wideContactCount;
+		stepContext->contactChunkCount = contactChunkCount;
 		stepContext->bodyBlocks = bodyBlocks;
 		stepContext->contactBlocks = contactBlocks;
 		stepContext->jointBlocks = jointBlocks;
@@ -1614,6 +1587,9 @@ bool b2BeginSolve( b2World* world, b2StepContext* stepContext )
 		stepContext->orchestratorIndex = B2_NULL_INDEX;
 		b2AtomicStoreU32( &stepContext->atomicSyncBits, 0 );
 		b2AtomicStoreInt( &stepContext->orchestratorClaimed, 0 );
+		b2AtomicStoreInt( &stepContext->anyHitEvents, 0 );
+		b2AtomicStoreInt( &stepContext->anyRollingResistance, 0 );
+		b2AtomicStoreInt( &stepContext->anyTangentSpeed, 0 );
 
 		int jointIdCapacity = b2GetIdCapacity( &world->jointIdPool );
 		int contactIdCapacity = b2GetIdCapacity( &world->contactIdPool );
@@ -1690,6 +1666,7 @@ void b2BeginBullets( b2World* world, b2StepContext* stepContext )
 	b2StackFree( &world->stack, stepContext->bodyBlocks );
 	b2StackFree( &world->stack, stepContext->stages );
 	b2StackFree( &world->stack, stepContext->overflowContacts );
+	b2StackFree( &world->stack, stepContext->wideRestitutionConstraints );
 	b2StackFree( &world->stack, stepContext->wideContactConstraints );
 	stepContext->graphBlocks = NULL;
 	stepContext->jointBlocks = NULL;
@@ -1697,6 +1674,7 @@ void b2BeginBullets( b2World* world, b2StepContext* stepContext )
 	stepContext->bodyBlocks = NULL;
 	stepContext->stages = NULL;
 	stepContext->overflowContacts = NULL;
+	stepContext->wideRestitutionConstraints = NULL;
 	stepContext->wideContactConstraints = NULL;
 
 	world->profile.transforms = b2GetMilliseconds( stepContext->transformTicks );

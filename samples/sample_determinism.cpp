@@ -174,7 +174,7 @@ public:
 		ImGui::Text( "reference sleep step %d", m_referenceSleepStep );
 		ImGui::Text( "reference hash 0x%08X", m_referenceHash );
 
-		int totalSize = 0;
+		size_t totalSize = 0;
 		for ( const Snapshot& snapshot : m_snapshots )
 		{
 			totalSize += snapshot.size;
@@ -186,7 +186,7 @@ public:
 			for ( int i = 0; i < int( m_snapshots.size() ); ++i )
 			{
 				char label[32];
-				snprintf( label, sizeof( label ), "step %d, %d kB", m_snapshots[i].step, m_snapshots[i].size / 1024 );
+				snprintf( label, sizeof( label ), "step %d, %zu kB", m_snapshots[i].step, m_snapshots[i].size / 1024 );
 
 				if ( ImGui::Selectable( label, i == m_selected ) )
 				{
@@ -275,7 +275,7 @@ public:
 	struct Snapshot
 	{
 		uint8_t* image;
-		int size;
+		size_t size;
 		int step;
 	};
 

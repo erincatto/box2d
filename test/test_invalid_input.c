@@ -314,12 +314,12 @@ static int JointInputTest( void )
 		REJECTS( b2RevoluteJoint_SetTargetAngle( jointId, bad ) );
 		REJECTS( b2RevoluteJoint_SetLimits( jointId, bad, 1.0f ) );
 		REJECTS( b2RevoluteJoint_SetLimits( jointId, -1.0f, bad ) );
-		REJECTS( b2RevoluteJoint_SetTargetMotorSpeed( jointId, bad ) );
+		REJECTS( b2RevoluteJoint_SetMotorVelocity( jointId, bad ) );
 		REJECTS( b2RevoluteJoint_SetMaxMotorTorque( jointId, bad ) );
 		REJECTS( b2RevoluteJoint_SetMaxSpringTorque( jointId, bad ) );
 	}
 
-	ACCEPTS( b2RevoluteJoint_SetTargetMotorSpeed( jointId, 2.0f ) );
+	ACCEPTS( b2RevoluteJoint_SetMotorVelocity( jointId, 2.0f ) );
 
 	for ( int i = 0; i < 30; ++i )
 	{
@@ -470,7 +470,7 @@ static int RecordReplayTest( void )
 	b2DestroyWorld( worldId );
 
 	const uint8_t* data = b2Recording_GetData( recording );
-	int size = b2Recording_GetSize( recording );
+	size_t size = b2Recording_GetSize( recording );
 	ENSURE( size > 0 );
 	ENSURE( b2ValidateRecording( data, size, 0 ) );
 	ENSURE( b2ValidateRecording( data, size, 4 ) );

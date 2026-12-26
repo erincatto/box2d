@@ -752,7 +752,7 @@ public:
 			revoluteDef.base.localFrameB.p = b2Vec2_zero;
 			revoluteDef.enableMotor = m_enableMotor;
 			revoluteDef.maxMotorTorque = m_motorTorque;
-			revoluteDef.motorSpeed = m_motorSpeed;
+			revoluteDef.motorVelocity = m_motorSpeed;
 			m_driverId = b2CreateRevoluteJoint( m_worldId, &revoluteDef );
 		}
 
@@ -880,7 +880,7 @@ public:
 				jointDef.base.localFrameB.q = b2MakeRotFromUnitVector( localAxis );
 				jointDef.maxMotorForce = 0.2f;
 				jointDef.enableMotor = true;
-				jointDef.base.collideConnected = true;
+				jointDef.base.enableCollision = true;
 				b2CreatePrismaticJoint( m_worldId, &jointDef );
 			}
 		}
@@ -938,7 +938,7 @@ public:
 
 		if ( ImGui::SliderFloat( "Speed", &m_motorSpeed, -0.3f, 0.3f, "%.2f" ) )
 		{
-			b2RevoluteJoint_SetTargetMotorSpeed( m_driverId, m_motorSpeed );
+			b2RevoluteJoint_SetMotorVelocity( m_driverId, m_motorSpeed );
 			b2Joint_WakeBodies( m_driverId );
 		}
 
@@ -952,14 +952,14 @@ public:
 		if ( glfwGetKey( m_context->window, GLFW_KEY_A ) )
 		{
 			m_motorSpeed = b2MaxFloat( -0.3f, m_motorSpeed - 0.01f );
-			b2RevoluteJoint_SetTargetMotorSpeed( m_driverId, m_motorSpeed );
+			b2RevoluteJoint_SetMotorVelocity( m_driverId, m_motorSpeed );
 			b2Joint_WakeBodies( m_driverId );
 		}
 
 		if ( glfwGetKey( m_context->window, GLFW_KEY_D ) )
 		{
 			m_motorSpeed = b2MinFloat( 0.3f, m_motorSpeed + 0.01f );
-			b2RevoluteJoint_SetTargetMotorSpeed( m_driverId, m_motorSpeed );
+			b2RevoluteJoint_SetMotorVelocity( m_driverId, m_motorSpeed );
 			b2Joint_WakeBodies( m_driverId );
 		}
 

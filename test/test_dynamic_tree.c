@@ -851,7 +851,7 @@ static int TreeOneProxyTest( void )
 	ENSURE( RootMarked( tree ) == false );
 	b2DynamicTree_ValidateNoMoved( tree );
 
-	b2DestroyTreeProxy( tree, proxyId );
+	b2DynamicTree_DestroyProxy( tree, proxyId );
 	b2DynamicTree_Validate( tree );
 	ENSURE( tree->proxyCount == 0 );
 	ENSURE( tree->nodeEnd == 2 );
@@ -882,7 +882,7 @@ static int TreeLeafRootTest( void )
 	ENSURE( b2IsLeaf( tree->nodes + B2_ROOT_NODE ) == false );
 	ENSURE( b2DynamicTree_GetHeight( tree ) == 1 );
 
-	b2DestroyTreeProxy( tree, idA );
+	b2DynamicTree_DestroyProxy( tree, idA );
 	b2DynamicTree_Validate( tree );
 	ENSURE( b2IsLeaf( tree->nodes + B2_ROOT_NODE ) );
 	ENSURE( tree->nodeEnd == 4 );
@@ -911,7 +911,7 @@ static int TreeLeafRootTest( void )
 	ENSURE( CompareQuery( tree, idsBCD, 3, boxC ) == 0 );
 
 	// A remove leaves a hole that the full build compacts
-	b2DestroyTreeProxy( tree, idB );
+	b2DynamicTree_DestroyProxy( tree, idB );
 	b2DynamicTree_Validate( tree );
 	ENSURE( tree->nodeEnd == 6 );
 	ENSURE( tree->pairFreeList != B2_NULL_INDEX );
@@ -923,11 +923,11 @@ static int TreeLeafRootTest( void )
 	ENSURE( tree->pairFreeList == B2_NULL_INDEX );
 	ENSURE( CompareQuery( tree, idsCD, 2, all ) == 0 );
 
-	b2DestroyTreeProxy( tree, idC );
+	b2DynamicTree_DestroyProxy( tree, idC );
 	b2DynamicTree_Validate( tree );
 	ENSURE( b2IsLeaf( tree->nodes + B2_ROOT_NODE ) );
 
-	b2DestroyTreeProxy( tree, idD );
+	b2DynamicTree_DestroyProxy( tree, idD );
 	b2DynamicTree_Validate( tree );
 	ENSURE( tree->proxyCount == 0 );
 	ENSURE( b2IsEmptyNode( tree->nodes + B2_ROOT_NODE ) );
@@ -1030,11 +1030,6 @@ static int TreeMarkAndRefitTest( void )
 		marked[proxyId] = true;
 	}
 
-	bool markedBelow = false;
-	ENSURE( CheckMarks( tree, B2_ROOT_NODE, marked, &markedBelow ) == 0 );
-	ENSURE( markedBelow );
-	ENSURE( RootMarked( tree ) );
-
 	// The leaf records took the fat boxes before the refit
 	for ( int i = 0; i < TREE_TEST_PROXY_COUNT; ++i )
 	{
@@ -1050,9 +1045,11 @@ static int TreeMarkAndRefitTest( void )
 	ENSURE( CheckBounds( tree, B2_ROOT_NODE, &bounds ) == 0 );
 	ENSURE( BoxEquals( bounds, b2DynamicTree_GetRootBounds( tree ) ) );
 
-	// Marks survive the refit
+	// Refit propagates marks to ancestors all the way to the root
+	bool markedBelow = false;
 	ENSURE( CheckMarks( tree, B2_ROOT_NODE, marked, &markedBelow ) == 0 );
 	ENSURE( markedBelow );
+	ENSURE( RootMarked( tree ) );
 	for ( int i = 0; i < 16; ++i )
 	{
 		ENSURE( CompareQuery( tree, proxyIds, TREE_TEST_PROXY_COUNT, RandomTreeBox( 8.0f ) ) == 0 );
@@ -1071,14 +1068,14 @@ static int TreeMarkAndRefitTest( void )
 		ENSURE( CompareQuery( tree, proxyIds, TREE_TEST_PROXY_COUNT, RandomTreeBox( 8.0f ) ) == 0 );
 	}
 
-	// A single deep leaf still marks the whole path to the root
+	// A single deep leaf marks the whole path to the root on refit
 	int loneId = proxyIds[TREE_TEST_PROXY_COUNT / 2];
 	enlarged[loneId] = EnlargeTreeBox( b2DynamicTree_GetProxyBounds( tree, loneId ), 0.5f );
 	b2DynamicTree_MarkProxyMoved( tree, loneId, enlarged[loneId] );
 	marked[loneId] = true;
+	b2DynamicTree_Refit( tree );
 	ENSURE( CheckMarks( tree, B2_ROOT_NODE, marked, &markedBelow ) == 0 );
 	ENSURE( markedBelow );
-	b2DynamicTree_Refit( tree );
 	ENSURE( CheckBounds( tree, B2_ROOT_NODE, &bounds ) == 0 );
 	ENSURE( b2DynamicTree_Rebuild( tree, false ) > 0 );
 	b2DynamicTree_ValidateNoMoved( tree );
@@ -1121,8 +1118,8 @@ static int TreeDfsOrderTest( void )
 	int orderedEnd = tree->nodeEnd;
 
 	// Removes leave holes but every survivor stays above its parent
-	b2DestroyTreeProxy( tree, proxyIds[3] );
-	b2DestroyTreeProxy( tree, proxyIds[20] );
+	b2DynamicTree_DestroyProxy( tree, proxyIds[3] );
+	b2DynamicTree_DestroyProxy( tree, proxyIds[20] );
 	proxyIds[3] = proxyIds[proxyCount - 1];
 	proxyIds[20] = proxyIds[proxyCount - 2];
 	proxyCount -= 2;
@@ -1133,8 +1130,8 @@ static int TreeDfsOrderTest( void )
 
 	b2AABB enlarged = EnlargeTreeBox( b2DynamicTree_GetProxyBounds( tree, proxyIds[10] ), 0.5f );
 	b2DynamicTree_MarkProxyMoved( tree, proxyIds[10], enlarged );
-	ENSURE( RootMarked( tree ) );
 	b2DynamicTree_Refit( tree );
+	ENSURE( RootMarked( tree ) );
 	b2DynamicTree_Validate( tree );
 	b2AABB bounds;
 	ENSURE( CheckBounds( tree, B2_ROOT_NODE, &bounds ) == 0 );
@@ -1206,7 +1203,7 @@ static int TreeStaleAfterInsertRemoveTest( void )
 	// Insert and remove between steps leaves no marks
 	b2AABB extra = { { 100.0f, 100.0f }, { 101.0f, 101.0f } };
 	int extraId = b2CreateTreeProxyInternal( tree, extra, 1, 99, true );
-	b2DestroyTreeProxy( tree, extraId );
+	b2DynamicTree_DestroyProxy( tree, extraId );
 	ENSURE( b2HasTreeMoved( tree ) == false );
 
 	// The world's rebuild call, then a proxy enlarges during the step

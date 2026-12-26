@@ -469,7 +469,7 @@ B2_INLINE b2Vec2 b2InvRotateVector( b2Rot q, b2Vec2 v )
 }
 
 /// Transform a point (e.g. local space to world space).
-B2_INLINE b2Vec2 b2TransformPoint( b2Transform t, const b2Vec2 p )
+B2_INLINE b2Vec2 b2TransformPoint( b2Transform t, b2Vec2 p )
 {
 	float x = ( t.q.c * p.x - t.q.s * p.y ) + t.p.x;
 	float y = ( t.q.s * p.x + t.q.c * p.y ) + t.p.y;
@@ -478,7 +478,7 @@ B2_INLINE b2Vec2 b2TransformPoint( b2Transform t, const b2Vec2 p )
 }
 
 /// Inverse transform a point (e.g. world space to local space).
-B2_INLINE b2Vec2 b2InvTransformPoint( b2Transform t, const b2Vec2 p )
+B2_INLINE b2Vec2 b2InvTransformPoint( b2Transform t, b2Vec2 p )
 {
 	float vx = p.x - t.p.x;
 	float vy = p.y - t.p.y;
@@ -834,6 +834,18 @@ inline bool operator!=( b2Vec2 a, b2Vec2 b )
 
 #if defined( BOX2D_DOUBLE_PRECISION )
 
+inline void operator+=( b2Pos& a, b2Vec2 b )
+{
+	a.x += b.x;
+	a.y += b.y;
+}
+
+inline void operator-=( b2Pos& a, b2Vec2 b )
+{
+	a.x -= b.x;
+	a.y -= b.y;
+}
+
 /// Offset a world position by a vector
 inline b2Pos operator+( b2Pos a, b2Vec2 b )
 {
@@ -850,6 +862,16 @@ inline b2Pos operator-( b2Pos a, b2Vec2 b )
 inline b2Vec2 operator-( b2Pos a, b2Pos b )
 {
 	return { (float)( a.x - b.x ), (float)( a.y - b.y ) };
+}
+
+inline bool operator==( b2Pos a, b2Pos b )
+{
+	return a.x == b.x && a.y == b.y;
+}
+
+inline bool operator!=( b2Pos a, b2Pos b )
+{
+	return a.x != b.x || a.y != b.y;
 }
 
 #endif

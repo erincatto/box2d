@@ -334,7 +334,7 @@ B2_API b2Hull b2ComputeHull( const b2Vec2* points, int count );
 /// This is expensive and should not be called at runtime.
 B2_API bool b2ValidateHull( const b2Hull* hull );
 
-/// Status after converging polygons to chains.
+/// Status after converting polygons to chains.
 typedef enum b2ChainStatus
 {
 	b2_chainStatusSuccess,
@@ -735,11 +735,11 @@ B2_API b2DynamicTree* b2CreateDynamicTree( int proxyCapacity );
 B2_API void b2DestroyDynamicTree( b2DynamicTree* tree );
 
 /// Create a proxy. Provide an AABB and a userData value.
-B2_API int b2CreateTreeProxy( b2DynamicTree* tree, b2AABB aabb, uint64_t categoryBits,
-							  uint64_t userData );
+B2_API int b2DynamicTree_CreateProxy( b2DynamicTree* tree, b2AABB aabb, uint64_t categoryBits,
+									  uint64_t userData );
 
 /// Destroy a proxy. This asserts if the id is invalid.
-B2_API void b2DestroyTreeProxy( b2DynamicTree* tree, int proxyId );
+B2_API void b2DynamicTree_DestroyProxy( b2DynamicTree* tree, int proxyId );
 
 /// Move a proxy to a new AABB by removing and reinserting into the tree.
 B2_API void b2DynamicTree_MoveProxy( b2DynamicTree* tree, int proxyId, b2AABB aabb );
@@ -749,24 +749,24 @@ B2_API void b2DynamicTree_SetCategoryBits( b2DynamicTree* tree, int proxyId,
 										   uint64_t categoryBits );
 
 /// Get the category bits on a proxy.
-B2_API uint64_t b2DynamicTree_GetCategoryBits( b2DynamicTree* tree, int proxyId );
+B2_API uint64_t b2DynamicTree_GetCategoryBits( const b2DynamicTree* tree, int proxyId );
 
 /// This function receives proxies found in the AABB query.
 /// @return true if the query should continue
-typedef bool b2TreeQueryCallbackFcn( int proxyId, uint64_t userData, void* context );
+typedef bool b2TreeOverlapCallbackFcn( int proxyId, uint64_t userData, void* context );
 
 /// Query an AABB for overlapping proxies. The callback is called for each proxy that overlaps the
 /// supplied AABB.
 /// @return performance data
 B2_API b2TreeStats b2DynamicTree_OverlapAABB( const b2DynamicTree* tree, b2AABB aabb,
-											  uint64_t maskBits, b2TreeQueryCallbackFcn* callback,
+											  uint64_t maskBits, b2TreeOverlapCallbackFcn* fcn,
 											  void* context );
 
 /// Query an AABB for overlapping proxies. The callback is called for each proxy that overlaps the
 /// supplied AABB. No filtering is performed.
 /// @return performance data
 B2_API b2TreeStats b2DynamicTree_OverlapAABBAll( const b2DynamicTree* tree, b2AABB aabb,
-												 b2TreeQueryCallbackFcn* callback, void* context );
+												 b2TreeOverlapCallbackFcn* fcn, void* context );
 
 /// This function receives clipped ray cast input for a proxy. The function returns the new ray
 /// fraction.
@@ -785,11 +785,11 @@ typedef float b2TreeRayCastCallbackFcn( const b2RayCastInput* input, int proxyId
 /// @param tree the dynamic tree to ray cast
 /// @param input the ray cast input data.
 /// @param maskBits mask bits used to filter proxies.
-/// @param callback a callback that is called for each proxy that is hit by the ray
+/// @param fcn a callback that is called for each proxy that is hit by the ray
 /// @param context user context that is passed to the callback
 /// @return performance data
 B2_API b2TreeStats b2DynamicTree_CastRay( const b2DynamicTree* tree, const b2RayCastInput* input,
-										  uint64_t maskBits, b2TreeRayCastCallbackFcn* callback,
+										  uint64_t maskBits, b2TreeRayCastCallbackFcn* fcn,
 										  void* context );
 
 /// Input for casting an AABB through a dynamic tree
@@ -819,11 +819,11 @@ typedef float b2TreeBoxCastCallbackFcn( const b2BoxCastInput* input, int proxyId
 /// @param input the AABB cast input. The box sweeps from its origin to origin + maxFraction *
 /// translation.
 /// @param maskBits filter bits: `bool accept = (maskBits & proxy->categoryBits) != 0;`
-/// @param callback a callback that is called for each proxy the swept box may hit
+/// @param fcn a callback that is called for each proxy the swept box may hit
 /// @param context user context that is passed to the callback
 /// @return performance data
 B2_API b2TreeStats b2DynamicTree_CastBox( const b2DynamicTree* tree, const b2BoxCastInput* input,
-										  uint64_t maskBits, b2TreeBoxCastCallbackFcn* callback,
+										  uint64_t maskBits, b2TreeBoxCastCallbackFcn* fcn,
 										  void* context );
 
 /// Get the height of the binary tree.

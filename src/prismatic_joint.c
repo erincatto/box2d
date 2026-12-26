@@ -141,23 +141,23 @@ bool b2PrismaticJoint_IsMotorEnabled( b2JointId jointId )
 	return joint->prismaticJoint.enableMotor;
 }
 
-void b2PrismaticJoint_SetTargetMotorSpeed( b2JointId jointId, float motorSpeed )
+void b2PrismaticJoint_SetMotorVelocity( b2JointId jointId, float motorVelocity )
 {
-	B2_CHECK_INPUT( b2IsValidFloat( motorSpeed ) );
+	B2_CHECK_INPUT( b2IsValidFloat( motorVelocity ) );
 
 	b2World* world = b2GetWorld( jointId.world0 );
-	B2_REC( world, PrismaticJointSetTargetMotorSpeed, jointId, motorSpeed );
+	B2_REC( world, PrismaticJointSetMotorVelocity, jointId, motorVelocity );
 	b2JointSim* joint = b2GetJointSimCheckType( jointId, b2_prismaticJoint );
-	joint->prismaticJoint.motorSpeed = motorSpeed;
+	joint->prismaticJoint.motorSpeed = motorVelocity;
 }
 
-float b2PrismaticJoint_GetTargetMotorSpeed( b2JointId jointId )
+float b2PrismaticJoint_GetMotorVelocity( b2JointId jointId )
 {
 	b2JointSim* joint = b2GetJointSimCheckType( jointId, b2_prismaticJoint );
 	return joint->prismaticJoint.motorSpeed;
 }
 
-float b2PrismaticJoint_GetCurrentMotorForce( b2JointId jointId )
+float b2PrismaticJoint_GetMotorForce( b2JointId jointId )
 {
 	b2World* world = b2GetWorld( jointId.world0 );
 	b2JointSim* base = b2GetJointSimCheckType( jointId, b2_prismaticJoint );
@@ -180,7 +180,7 @@ float b2PrismaticJoint_GetMaxMotorForce( b2JointId jointId )
 	return joint->prismaticJoint.maxMotorForce;
 }
 
-float b2PrismaticJoint_GetCurrentTranslation( b2JointId jointId )
+float b2PrismaticJoint_GetTranslation( b2JointId jointId )
 {
 	b2World* world = b2GetWorld( jointId.world0 );
 	b2JointSim* jointSim = b2GetJointSimCheckType( jointId, b2_prismaticJoint );
@@ -198,7 +198,7 @@ float b2PrismaticJoint_GetCurrentTranslation( b2JointId jointId )
 	return translation;
 }
 
-float b2PrismaticJoint_GetCurrentSpeed( b2JointId jointId )
+float b2PrismaticJoint_GetVelocity( b2JointId jointId )
 {
 	b2World* world = b2GetWorld( jointId.world0 );
 	b2Joint* joint = b2GetJointFullId( world, jointId );

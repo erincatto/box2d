@@ -164,17 +164,17 @@ bool b2RevoluteJoint_IsMotorEnabled( b2JointId jointId )
 	return joint->revoluteJoint.enableMotor;
 }
 
-void b2RevoluteJoint_SetTargetMotorSpeed( b2JointId jointId, float motorSpeed )
+void b2RevoluteJoint_SetMotorVelocity( b2JointId jointId, float motorVelocity )
 {
-	B2_CHECK_INPUT( b2IsValidFloat( motorSpeed ) );
+	B2_CHECK_INPUT( b2IsValidFloat( motorVelocity ) );
 
 	b2World* world = b2GetWorld( jointId.world0 );
-	B2_REC( world, RevoluteJointSetTargetMotorSpeed, jointId, motorSpeed );
+	B2_REC( world, RevoluteJointSetMotorVelocity, jointId, motorVelocity );
 	b2JointSim* joint = b2GetJointSimCheckType( jointId, b2_revoluteJoint );
-	joint->revoluteJoint.motorSpeed = motorSpeed;
+	joint->revoluteJoint.motorSpeed = motorVelocity;
 }
 
-float b2RevoluteJoint_GetTargetMotorSpeed( b2JointId jointId )
+float b2RevoluteJoint_GetMotorVelocity( b2JointId jointId )
 {
 	b2JointSim* joint = b2GetJointSimCheckType( jointId, b2_revoluteJoint );
 	return joint->revoluteJoint.motorSpeed;
@@ -212,7 +212,7 @@ float b2RevoluteJoint_GetMaxSpringTorque( b2JointId jointId )
 	return joint->revoluteJoint.maxSpringTorque;
 }
 
-float b2RevoluteJoint_GetCurrentAngle( b2JointId jointId )
+float b2RevoluteJoint_GetAngle( b2JointId jointId )
 {
 	b2World* world = b2GetWorld( jointId.world0 );
 	b2JointSim* jointSim = b2GetJointSimCheckType( jointId, b2_revoluteJoint );
@@ -223,7 +223,7 @@ float b2RevoluteJoint_GetCurrentAngle( b2JointId jointId )
 	return angle;
 }
 
-float b2RevoluteJoint_GetCurrentSpeed( b2JointId jointId )
+float b2RevoluteJoint_GetVelocity( b2JointId jointId )
 {
 	b2World* world = b2GetWorld( jointId.world0 );
 	b2JointSim* base = b2GetJointSimCheckType( jointId, b2_revoluteJoint );
@@ -239,7 +239,7 @@ float b2RevoluteJoint_GetCurrentSpeed( b2JointId jointId )
 	return wB - wA;
 }
 
-float b2RevoluteJoint_GetCurrentMotorTorque( b2JointId jointId )
+float b2RevoluteJoint_GetMotorTorque( b2JointId jointId )
 {
 	b2World* world = b2GetWorld( jointId.world0 );
 	b2JointSim* joint = b2GetJointSimCheckType( jointId, b2_revoluteJoint );

@@ -350,24 +350,24 @@ static void b2RecW_JointBase( b2RecBuffer* buf, const b2JointDef* base )
 	b2RecW_F32( buf, base->constraintHertz );
 	b2RecW_F32( buf, base->constraintDampingRatio );
 	b2RecW_F32( buf, base->drawScale );
-	b2RecW_BOOL( buf, base->collideConnected );
+	b2RecW_BOOL( buf, base->enableCollision );
 }
 
 void b2RecW_DISTANCEJOINTDEF( b2RecBuffer* buf, b2DistanceJointDef v )
 {
 	b2RecW_JointBase( buf, &v.base );
-	b2RecW_F32( buf, v.length );
+	b2RecW_F32( buf, v.restLength );
 	b2RecW_BOOL( buf, v.enableSpring );
 	b2RecW_F32( buf, v.lowerSpringForce );
 	b2RecW_F32( buf, v.upperSpringForce );
 	b2RecW_F32( buf, v.hertz );
 	b2RecW_F32( buf, v.dampingRatio );
 	b2RecW_BOOL( buf, v.enableLimit );
-	b2RecW_F32( buf, v.minLength );
-	b2RecW_F32( buf, v.maxLength );
+	b2RecW_F32( buf, v.lowerLength );
+	b2RecW_F32( buf, v.upperLength );
 	b2RecW_BOOL( buf, v.enableMotor );
 	b2RecW_F32( buf, v.maxMotorForce );
-	b2RecW_F32( buf, v.motorSpeed );
+	b2RecW_F32( buf, v.motorVelocity );
 }
 
 void b2RecW_FILTERJOINTDEF( b2RecBuffer* buf, b2FilterJointDef v )
@@ -422,7 +422,7 @@ void b2RecW_PRISMATICJOINTDEF( b2RecBuffer* buf, b2PrismaticJointDef v )
 	b2RecW_F32( buf, v.upperTranslation );
 	b2RecW_BOOL( buf, v.enableMotor );
 	b2RecW_F32( buf, v.maxMotorForce );
-	b2RecW_F32( buf, v.motorSpeed );
+	b2RecW_F32( buf, v.motorVelocity );
 }
 
 void b2RecW_REVOLUTEJOINTDEF( b2RecBuffer* buf, b2RevoluteJointDef v )
@@ -438,7 +438,7 @@ void b2RecW_REVOLUTEJOINTDEF( b2RecBuffer* buf, b2RevoluteJointDef v )
 	b2RecW_F32( buf, v.upperAngle );
 	b2RecW_BOOL( buf, v.enableMotor );
 	b2RecW_F32( buf, v.maxMotorTorque );
-	b2RecW_F32( buf, v.motorSpeed );
+	b2RecW_F32( buf, v.motorVelocity );
 }
 
 void b2RecW_WELDJOINTDEF( b2RecBuffer* buf, b2WeldJointDef v )
@@ -468,7 +468,7 @@ void b2RecW_WHEELJOINTDEF( b2RecBuffer* buf, b2WheelJointDef v )
 	b2RecW_F32( buf, v.upperTranslation );
 	b2RecW_BOOL( buf, v.enableMotor );
 	b2RecW_F32( buf, v.maxMotorTorque );
-	b2RecW_F32( buf, v.motorSpeed );
+	b2RecW_F32( buf, v.motorVelocity );
 }
 
 void b2RecW_AABB( b2RecBuffer* buf, b2AABB v )
@@ -715,14 +715,15 @@ void b2RecEndRecord( b2Recording* rec )
 
 // Lifecycle
 
-b2Recording* b2CreateRecording( int byteCapacity )
+b2Recording* b2CreateRecording( size_t byteCapacity )
 {
 	b2Recording* rec = b2Alloc( (int)sizeof( b2Recording ) );
 	*rec = (b2Recording){ 0 };
 
 	// Pre-size to taste; the buffer still doubles on demand. A few hundred KiB is plenty for a
 	// short session and avoids early reallocations.
-	int initCap = byteCapacity > 0 ? byteCapacity : 65536;
+	B2_ASSERT( byteCapacity <= (size_t)INT_MAX );
+	int initCap = byteCapacity > 0 ? (int)byteCapacity : 65536;
 	rec->buffer.data = b2Alloc( initCap );
 	rec->buffer.capacity = initCap;
 	rec->buffer.size = 0;
@@ -747,9 +748,9 @@ const uint8_t* b2Recording_GetData( const b2Recording* recording )
 	return recording->buffer.data;
 }
 
-int b2Recording_GetSize( const b2Recording* recording )
+size_t b2Recording_GetSize( const b2Recording* recording )
 {
-	return recording->buffer.size;
+	return (size_t)recording->buffer.size;
 }
 
 void b2RecAccumulateBounds( b2Recording* rec, b2AABB bounds )
@@ -873,7 +874,7 @@ b2Recording* b2CreateRecordingFromFile( const char* path )
 	}
 	fseek( f, 0, SEEK_SET );
 
-	b2Recording* rec = b2CreateRecording( (int)fileSize );
+	b2Recording* rec = b2CreateRecording( (size_t)fileSize );
 	size_t readSize = fread( rec->buffer.data, 1, (size_t)fileSize, f );
 	fclose( f );
 

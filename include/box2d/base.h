@@ -148,8 +148,6 @@ B2_API bool b2IsDoublePrecision( void );
 /// @return true if the current CPU has the AVX2 instruction set.
 B2_API bool b2IsAVX2Available( void );
 
-/**@}*/
-
 //! @cond
 
 // see https://github.com/scottt/debugbreak
@@ -199,3 +197,5 @@ B2_API void b2Yield( void );
 
 /// Simple djb2 hash function for determinism testing
 B2_API uint32_t b2Hash( uint32_t hash, const uint8_t* data, int count );
+
+/**@}*/

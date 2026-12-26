@@ -39,8 +39,8 @@ b2DistanceJointDef b2DefaultDistanceJointDef( void )
 	def.base = b2DefaultJointDef();
 	def.lowerSpringForce = -FLT_MAX;
 	def.upperSpringForce = FLT_MAX;
-	def.length = 1.0f;
-	def.maxLength = B2_HUGE;
+	def.restLength = 1.0f;
+	def.upperLength = B2_HUGE;
 	def.internalValue = B2_SECRET_COOKIE;
 	return def;
 }
@@ -232,7 +232,7 @@ static b2JointPair b2CreateJoint( b2World* world, const b2JointDef* def, b2Joint
 
 	// If the joint prevents collisions, then destroy all contacts between attached bodies.
 	// Do this first so world arrays are not disturbed in the following code.
-	if ( def->collideConnected == false )
+	if ( def->enableCollision == false )
 	{
 		b2DestroyContactsBetweenBodies( world, bodyA, bodyB );
 	}
@@ -259,7 +259,7 @@ static b2JointPair b2CreateJoint( b2World* world, const b2JointDef* def, b2Joint
 	joint->islandIndex = B2_NULL_INDEX;
 	joint->drawScale = def->drawScale;
 	joint->type = type;
-	joint->collideConnected = def->collideConnected;
+	joint->collideConnected = def->enableCollision;
 
 	// Doubly linked list on bodyA
 	joint->edges[0].bodyId = bodyIdA;
@@ -412,13 +412,13 @@ b2JointId b2CreateDistanceJoint( b2WorldId worldId, const b2DistanceJointDef* de
 {
 	B2_CHECK_DEF( def );
 	B2_CHECK_INPUT_RETURN( b2IsValidJointDef( &def->base ), (b2JointId){ 0 } );
-	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->length ) && def->length > 0.0f, (b2JointId){ 0 } );
+	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->restLength ) && def->restLength > 0.0f, (b2JointId){ 0 } );
 	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->hertz ), (b2JointId){ 0 } );
 	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->dampingRatio ), (b2JointId){ 0 } );
-	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->minLength ), (b2JointId){ 0 } );
-	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->maxLength ), (b2JointId){ 0 } );
+	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->lowerLength ), (b2JointId){ 0 } );
+	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->upperLength ), (b2JointId){ 0 } );
 	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->maxMotorForce ), (b2JointId){ 0 } );
-	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->motorSpeed ), (b2JointId){ 0 } );
+	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->motorVelocity ), (b2JointId){ 0 } );
 	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->lowerSpringForce ), (b2JointId){ 0 } );
 	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->upperSpringForce ), (b2JointId){ 0 } );
 	B2_ASSERT( def->lowerSpringForce <= def->upperSpringForce );
@@ -438,13 +438,13 @@ b2JointId b2CreateDistanceJoint( b2WorldId worldId, const b2DistanceJointDef* de
 
 	b2DistanceJoint empty = { 0 };
 	joint->distanceJoint = empty;
-	joint->distanceJoint.length = b2MaxFloat( def->length, B2_LINEAR_SLOP );
+	joint->distanceJoint.length = b2MaxFloat( def->restLength, B2_LINEAR_SLOP );
 	joint->distanceJoint.hertz = def->hertz;
 	joint->distanceJoint.dampingRatio = def->dampingRatio;
-	joint->distanceJoint.minLength = b2MaxFloat( def->minLength, B2_LINEAR_SLOP );
-	joint->distanceJoint.maxLength = b2MaxFloat( def->minLength, def->maxLength );
+	joint->distanceJoint.minLength = b2MaxFloat( def->lowerLength, B2_LINEAR_SLOP );
+	joint->distanceJoint.maxLength = b2MaxFloat( def->lowerLength, def->upperLength );
 	joint->distanceJoint.maxMotorForce = def->maxMotorForce;
-	joint->distanceJoint.motorSpeed = def->motorSpeed;
+	joint->distanceJoint.motorSpeed = def->motorVelocity;
 	joint->distanceJoint.enableSpring = def->enableSpring;
 	joint->distanceJoint.lowerSpringForce = b2MinFloat( def->lowerSpringForce, def->upperSpringForce );
 	joint->distanceJoint.upperSpringForce = b2MaxFloat( def->lowerSpringForce, def->upperSpringForce );
@@ -620,7 +620,7 @@ b2JointId b2CreatePrismaticJoint( b2WorldId worldId, const b2PrismaticJointDef* 
 	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->lowerTranslation ), (b2JointId){ 0 } );
 	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->upperTranslation ), (b2JointId){ 0 } );
 	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->maxMotorForce ), (b2JointId){ 0 } );
-	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->motorSpeed ), (b2JointId){ 0 } );
+	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->motorVelocity ), (b2JointId){ 0 } );
 	B2_ASSERT( def->lowerTranslation <= def->upperTranslation );
 
 	b2World* world = b2GetWorldFromId( worldId );
@@ -643,7 +643,7 @@ b2JointId b2CreatePrismaticJoint( b2WorldId worldId, const b2PrismaticJointDef* 
 	joint->prismaticJoint.lowerTranslation = b2MinFloat( def->lowerTranslation, def->upperTranslation );
 	joint->prismaticJoint.upperTranslation = b2MaxFloat( def->lowerTranslation, def->upperTranslation );
 	joint->prismaticJoint.maxMotorForce = def->maxMotorForce;
-	joint->prismaticJoint.motorSpeed = def->motorSpeed;
+	joint->prismaticJoint.motorSpeed = def->motorVelocity;
 	joint->prismaticJoint.enableSpring = def->enableSpring;
 	joint->prismaticJoint.enableLimit = def->enableLimit;
 	joint->prismaticJoint.enableMotor = def->enableMotor;
@@ -670,7 +670,7 @@ b2JointId b2CreateRevoluteJoint( b2WorldId worldId, const b2RevoluteJointDef* de
 	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->lowerAngle ), (b2JointId){ 0 } );
 	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->upperAngle ), (b2JointId){ 0 } );
 	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->maxMotorTorque ), (b2JointId){ 0 } );
-	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->motorSpeed ), (b2JointId){ 0 } );
+	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->motorVelocity ), (b2JointId){ 0 } );
 	B2_ASSERT( def->lowerAngle <= def->upperAngle );
 
 	b2World* world = b2GetWorldFromId( worldId );
@@ -700,7 +700,7 @@ b2JointId b2CreateRevoluteJoint( b2WorldId worldId, const b2RevoluteJointDef* de
 	joint->revoluteJoint.upperAngle = b2ClampFloat( upperAngle, -0.99f * B2_PI, 0.99f * B2_PI );
 
 	joint->revoluteJoint.maxMotorTorque = def->maxMotorTorque;
-	joint->revoluteJoint.motorSpeed = def->motorSpeed;
+	joint->revoluteJoint.motorSpeed = def->motorVelocity;
 	joint->revoluteJoint.enableSpring = def->enableSpring;
 	joint->revoluteJoint.enableLimit = def->enableLimit;
 	joint->revoluteJoint.enableMotor = def->enableMotor;
@@ -759,7 +759,7 @@ b2JointId b2CreateWheelJoint( b2WorldId worldId, const b2WheelJointDef* def )
 	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->lowerTranslation ), (b2JointId){ 0 } );
 	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->upperTranslation ), (b2JointId){ 0 } );
 	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->maxMotorTorque ), (b2JointId){ 0 } );
-	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->motorSpeed ), (b2JointId){ 0 } );
+	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->motorVelocity ), (b2JointId){ 0 } );
 	B2_ASSERT( def->lowerTranslation <= def->upperTranslation );
 
 	b2World* world = b2GetWorldFromId( worldId );
@@ -784,7 +784,7 @@ b2JointId b2CreateWheelJoint( b2WorldId worldId, const b2WheelJointDef* def )
 	joint->wheelJoint.lowerTranslation = b2MinFloat( def->lowerTranslation, def->upperTranslation );
 	joint->wheelJoint.upperTranslation = b2MaxFloat( def->lowerTranslation, def->upperTranslation );
 	joint->wheelJoint.maxMotorTorque = def->maxMotorTorque;
-	joint->wheelJoint.motorSpeed = def->motorSpeed;
+	joint->wheelJoint.motorSpeed = def->motorVelocity;
 	joint->wheelJoint.hertz = def->hertz;
 	joint->wheelJoint.dampingRatio = def->dampingRatio;
 	joint->wheelJoint.enableSpring = def->enableSpring;
@@ -1013,7 +1013,7 @@ b2Transform b2Joint_GetLocalFrameB( b2JointId jointId )
 	return jointSim->localFrameB;
 }
 
-void b2Joint_SetCollideConnected( b2JointId jointId, bool shouldCollide )
+void b2Joint_EnableCollision( b2JointId jointId, bool enableCollision )
 {
 	b2World* world = b2GetWorldLocked( jointId.world0 );
 	if ( world == NULL )
@@ -1021,20 +1021,20 @@ void b2Joint_SetCollideConnected( b2JointId jointId, bool shouldCollide )
 		return;
 	}
 
-	B2_REC( world, JointSetCollideConnected, jointId, shouldCollide );
+	B2_REC( world, JointEnableCollision, jointId, enableCollision );
 
 	b2Joint* joint = b2GetJointFullId( world, jointId );
-	if ( joint->collideConnected == shouldCollide )
+	if ( joint->collideConnected == enableCollision )
 	{
 		return;
 	}
 
-	joint->collideConnected = shouldCollide;
+	joint->collideConnected = enableCollision;
 
 	b2Body* bodyA = b2Array_Get( world->bodies, joint->edges[0].bodyId );
 	b2Body* bodyB = b2Array_Get( world->bodies, joint->edges[1].bodyId );
 
-	if ( shouldCollide )
+	if ( enableCollision )
 	{
 		b2BodyType typeA = bodyA->type;
 		b2BodyType typeB = bodyB->type;
@@ -1071,7 +1071,7 @@ void b2Joint_SetCollideConnected( b2JointId jointId, bool shouldCollide )
 	}
 }
 
-bool b2Joint_GetCollideConnected( b2JointId jointId )
+bool b2Joint_IsCollisionEnabled( b2JointId jointId )
 {
 	b2World* world = b2GetWorld( jointId.world0 );
 	b2Joint* joint = b2GetJointFullId( world, jointId );

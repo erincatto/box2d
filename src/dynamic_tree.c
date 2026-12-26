@@ -594,12 +594,12 @@ int b2CreateTreeProxyInternal( b2DynamicTree* tree, b2AABB aabb, uint64_t catego
 	return proxyId;
 }
 
-int b2CreateTreeProxy( b2DynamicTree* tree, b2AABB aabb, uint64_t categoryBits, uint64_t userData )
+int b2DynamicTree_CreateProxy( b2DynamicTree* tree, b2AABB aabb, uint64_t categoryBits, uint64_t userData )
 {
 	return b2CreateTreeProxyInternal( tree, aabb, categoryBits, userData, false );
 }
 
-void b2DestroyTreeProxy( b2DynamicTree* tree, int proxyId )
+void b2DynamicTree_DestroyProxy( b2DynamicTree* tree, int proxyId )
 {
 	B2_ASSERT( 0 <= proxyId && proxyId < tree->proxyCapacity );
 
@@ -688,7 +688,7 @@ void b2DynamicTree_SetCategoryBits( b2DynamicTree* tree, int proxyId, uint64_t c
 	tree->proxies[proxyId].categoryBits = categoryBits;
 }
 
-uint64_t b2DynamicTree_GetCategoryBits( b2DynamicTree* tree, int proxyId )
+uint64_t b2DynamicTree_GetCategoryBits( const b2DynamicTree* tree, int proxyId )
 {
 	B2_ASSERT( 0 <= proxyId && proxyId < tree->proxyCapacity );
 	return tree->proxies[proxyId].categoryBits;
@@ -881,7 +881,7 @@ b2AABB b2DynamicTree_GetProxyBounds( const b2DynamicTree* tree, int proxyId )
 	return tree->nodes[nodeIndex].aabb;
 }
 
-b2TreeStats b2DynamicTree_OverlapAABB( const b2DynamicTree* tree, b2AABB aabb, uint64_t maskBits, b2TreeQueryCallbackFcn* callback,
+b2TreeStats b2DynamicTree_OverlapAABB( const b2DynamicTree* tree, b2AABB aabb, uint64_t maskBits, b2TreeOverlapCallbackFcn* callback,
 								 void* context )
 {
 	b2TreeStats result = { 0 };
@@ -944,7 +944,7 @@ b2TreeStats b2DynamicTree_OverlapAABB( const b2DynamicTree* tree, b2AABB aabb, u
 }
 
 // This ignores the category bits. Useful for debug draw.
-b2TreeStats b2DynamicTree_OverlapAABBAll( const b2DynamicTree* tree, b2AABB aabb, b2TreeQueryCallbackFcn* callback, void* context )
+b2TreeStats b2DynamicTree_OverlapAABBAll( const b2DynamicTree* tree, b2AABB aabb, b2TreeOverlapCallbackFcn* callback, void* context )
 {
 	b2TreeStats result = { 0 };
 
@@ -1293,7 +1293,8 @@ b2TreeStats b2DynamicTree_CastBox( const b2DynamicTree* tree, const b2BoxCastInp
 
 #if B2_TREE_HEURISTIC == 0
 
-// Median split heuristic
+// Median split heuristic with branchless Lomuto partition.
+// https://en.wikipedia.org/wiki/Quicksort
 static int b2PartitionMid( int* indices, b2Vec2* centers, int count )
 {
 	// Handle trivial case
@@ -1302,101 +1303,85 @@ static int b2PartitionMid( int* indices, b2Vec2* centers, int count )
 		return count / 2;
 	}
 
-	b2Vec2 lowerBound = centers[0];
-	b2Vec2 upperBound = centers[0];
+	b2Vec2 lowerBound;
+	b2Vec2 upperBound;
 
+#if defined( B2_SIMD_SSE2 ) || defined( B2_SIMD_AVX2 )
+	{
+		__m128 minV = _mm_set_ps( centers[0].y, centers[0].x, centers[0].y, centers[0].x );
+		__m128 maxV = minV;
+		int i = 1;
+		for ( ; i + 2 <= count; i += 2 )
+		{
+			__m128 v = _mm_loadu_ps( &centers[i].x );
+			minV = _mm_min_ps( minV, v );
+			maxV = _mm_max_ps( maxV, v );
+		}
+		if ( i < count )
+		{
+			__m128 v = _mm_set_ps( centers[i].y, centers[i].x, centers[i].y, centers[i].x );
+			minV = _mm_min_ps( minV, v );
+			maxV = _mm_max_ps( maxV, v );
+		}
+		minV = _mm_min_ps( minV, _mm_movehl_ps( minV, minV ) );
+		maxV = _mm_max_ps( maxV, _mm_movehl_ps( maxV, maxV ) );
+		float minArr[4], maxArr[4];
+		_mm_storeu_ps( minArr, minV );
+		_mm_storeu_ps( maxArr, maxV );
+		lowerBound = (b2Vec2){ minArr[0], minArr[1] };
+		upperBound = (b2Vec2){ maxArr[0], maxArr[1] };
+	}
+#else
+	lowerBound = centers[0];
+	upperBound = centers[0];
 	for ( int i = 1; i < count; ++i )
 	{
 		lowerBound = b2Min( lowerBound, centers[i] );
 		upperBound = b2Max( upperBound, centers[i] );
 	}
+#endif
 
 	b2Vec2 d = b2Sub( upperBound, lowerBound );
 	b2Vec2 c = { 0.5f * ( lowerBound.x + upperBound.x ), 0.5f * ( lowerBound.y + upperBound.y ) };
 
-	// Partition longest axis using the Hoare partition scheme
-	// https://en.wikipedia.org/wiki/Quicksort
-	// https://nicholasvadivelu.com/2021/01/11/array-partition/
-	int i1 = 0, i2 = count;
+	// Partition longest axis branchlessly to avoid 50/50 data-dependent branch mispredictions.
+	int left = 0;
 	if ( d.x > d.y )
 	{
 		float pivot = c.x;
-
-		while ( i1 < i2 )
+		for ( int i = 0; i < count; ++i )
 		{
-			while ( i1 < i2 && centers[i1].x < pivot )
-			{
-				i1 += 1;
-			};
-
-			while ( i1 < i2 && centers[i2 - 1].x >= pivot )
-			{
-				i2 -= 1;
-			};
-
-			if ( i1 < i2 )
-			{
-				// Swap indices
-				{
-					int temp = indices[i1];
-					indices[i1] = indices[i2 - 1];
-					indices[i2 - 1] = temp;
-				}
-
-				// Swap centers
-				{
-					b2Vec2 temp = centers[i1];
-					centers[i1] = centers[i2 - 1];
-					centers[i2 - 1] = temp;
-				}
-
-				i1 += 1;
-				i2 -= 1;
-			}
+			b2Vec2 ci = centers[i];
+			int idxi = indices[i];
+			b2Vec2 cl = centers[left];
+			int idxl = indices[left];
+			centers[i] = cl;
+			centers[left] = ci;
+			indices[i] = idxl;
+			indices[left] = idxi;
+			left += ci.x < pivot ? 1 : 0;
 		}
 	}
 	else
 	{
 		float pivot = c.y;
-
-		while ( i1 < i2 )
+		for ( int i = 0; i < count; ++i )
 		{
-			while ( i1 < i2 && centers[i1].y < pivot )
-			{
-				i1 += 1;
-			};
-
-			while ( i1 < i2 && centers[i2 - 1].y >= pivot )
-			{
-				i2 -= 1;
-			};
-
-			if ( i1 < i2 )
-			{
-				// Swap indices
-				{
-					int temp = indices[i1];
-					indices[i1] = indices[i2 - 1];
-					indices[i2 - 1] = temp;
-				}
-
-				// Swap centers
-				{
-					b2Vec2 temp = centers[i1];
-					centers[i1] = centers[i2 - 1];
-					centers[i2 - 1] = temp;
-				}
-
-				i1 += 1;
-				i2 -= 1;
-			}
+			b2Vec2 ci = centers[i];
+			int idxi = indices[i];
+			b2Vec2 cl = centers[left];
+			int idxl = indices[left];
+			centers[i] = cl;
+			centers[left] = ci;
+			indices[i] = idxl;
+			indices[left] = idxi;
+			left += ci.y < pivot ? 1 : 0;
 		}
 	}
-	B2_ASSERT( i1 == i2 );
 
-	if ( i1 > 0 && i1 < count )
+	if ( left > 0 && left < count )
 	{
-		return i1;
+		return left;
 	}
 
 	return count / 2;
@@ -1762,6 +1747,14 @@ static void b2BuildTree( b2DynamicTree* tree, int leafCount )
 			b2PlaceLeaf( tree, leaves[leafIndices[startIndex]], nodeIndex );
 			continue;
 		}
+		if ( count == 2 )
+		{
+			int pair = b2BumpPair( tree, nodeIndex );
+			b2PlaceLeaf( tree, leaves[leafIndices[startIndex]], pair );
+			b2PlaceLeaf( tree, leaves[leafIndices[startIndex + 1]], pair + 1 );
+			nodes[nodeIndex] = b2MakeInternalNode( nodes, pair );
+			continue;
+		}
 
 		// todo fail gracefully if the stack runs out in release
 		B2_ASSERT( top < B2_TREE_STACK_SIZE - 1 );
@@ -1895,6 +1888,7 @@ int b2DynamicTree_Rebuild( b2DynamicTree* tree, bool fullBuild )
 	B2_SWAP( tree->nodes, tree->swapNodes );
 	tree->pairFreeList = B2_NULL_INDEX;
 	tree->dfsOrdered = true;
+	b2AtomicStoreInt( &tree->hasMoved, 0 );
 
 	b2DynamicTree_Validate( tree );
 	b2DynamicTree_ValidateNoMoved( tree );
@@ -1940,6 +1934,17 @@ void b2DynamicTree_MarkProxyMoved( b2DynamicTree* tree, int proxyId, b2AABB aabb
 	node->aabb = aabb;
 	node->flagIndex |= B2_MOVED_NODE;
 
+	// For DFS-ordered trees, b2DynamicTree_Refit propagates B2_MOVED_NODE bottom-up in one linear sweep,
+	// avoiding atomic ancestor walks and cross-core contention here.
+	if ( tree->dfsOrdered )
+	{
+		if ( b2AtomicLoadInt( &tree->hasMoved ) == 0 )
+		{
+			b2AtomicStoreInt( &tree->hasMoved, 1 );
+		}
+		return;
+	}
+
 	index = parents[index];
 	while ( index != B2_NULL_INDEX )
 	{
@@ -1965,6 +1970,7 @@ void b2DynamicTree_MarkProxyMoved( b2DynamicTree* tree, int proxyId, b2AABB aabb
 // Clear the moved flags from the entire tree.
 void b2DynamicTree_ClearMoved( b2DynamicTree* tree )
 {
+	b2AtomicStoreInt( &tree->hasMoved, 0 );
 	b2TreeNode* nodes = tree->nodes;
 
 	b2TreeNode* root = nodes + B2_ROOT_NODE;
@@ -2112,10 +2118,13 @@ static void b2RefitSubtree( b2TreeNode* nodes, int rootIndex )
 
 void b2DynamicTree_Refit( b2DynamicTree* tree )
 {
-	if ( b2HasTreeMoved( tree ) == false )
+	bool deferredMoved = b2AtomicLoadInt( &tree->hasMoved ) != 0;
+	if ( b2HasTreeMoved( tree ) == false && deferredMoved == false )
 	{
 		return;
 	}
+
+	b2AtomicStoreInt( &tree->hasMoved, 0 );
 
 	b2TreeNode* nodes = tree->nodes;
 
@@ -2126,30 +2135,17 @@ void b2DynamicTree_Refit( b2DynamicTree* tree )
 		return;
 	}
 
-	for ( int pair = tree->nodeEnd - 2; pair >= 0; pair -= 2 )
+	const int32_t* parents = tree->parents;
+	for ( int pair = tree->nodeEnd - 2; pair >= 2; pair -= 2 )
 	{
-		b2TreeNode* node = nodes + pair;
-		uint32_t flags1 = node[0].flagIndex;
-		uint32_t flags2 = node[1].flagIndex;
-
-		// Did either move?
-		if ( ( ( flags1 | flags2 ) & B2_MOVED_NODE ) == 0 )
+		const b2TreeNode* node = nodes + pair;
+		if ( ( ( node[0].flagIndex | node[1].flagIndex ) & B2_MOVED_NODE ) == 0 )
 		{
 			continue;
 		}
 
-		// Is the node internal and moved?
-		bool refit1 = ( flags1 & ( B2_LEAF_NODE | B2_MOVED_NODE ) ) == B2_MOVED_NODE;
-		bool refit2 = ( flags2 & ( B2_LEAF_NODE | B2_MOVED_NODE ) ) == B2_MOVED_NODE;
-
-		// If the node needs a refit then get the child index. Otherwise use a valid dummy index.
-		// The store function won't actually modify the node at the dummy index. This
-		// avoids an unpredictable branch. SIMD FTW.
-		int children1 = refit1 ? (int)( flags1 & B2_NODE_INDEX_MASK ) : pair;
-		int children2 = refit2 ? (int)( flags2 & B2_NODE_INDEX_MASK ) : pair;
-
-		// Conditionally store the union.
-		b2StoreAABBV( &node[0].aabb, b2UnionPairV( nodes + children1 ), refit1 );
-		b2StoreAABBV( &node[1].aabb, b2UnionPairV( nodes + children2 ), refit2 );
+		int parent = parents[pair];
+		nodes[parent].aabb = b2UnionV( node[0].aabb, node[1].aabb );
+		nodes[parent].flagIndex |= B2_MOVED_NODE;
 	}
 }

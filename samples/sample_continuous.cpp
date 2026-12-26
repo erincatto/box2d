@@ -1591,14 +1591,14 @@ public:
 			jointDef.maxMotorTorque = 1000.0f;
 			jointDef.enableLimit = true;
 
-			jointDef.motorSpeed = 0.0f;
+			jointDef.motorVelocity = 0.0f;
 			jointDef.base.localFrameA.p = b2ToVec2( p1 );
 			jointDef.base.bodyIdB = leftFlipperId;
 			jointDef.lowerAngle = -30.0f * B2_PI / 180.0f;
 			jointDef.upperAngle = 5.0f * B2_PI / 180.0f;
 			m_leftJointId = b2CreateRevoluteJoint( m_worldId, &jointDef );
 
-			jointDef.motorSpeed = 0.0f;
+			jointDef.motorVelocity = 0.0f;
 			jointDef.base.localFrameA.p = b2ToVec2( p2 );
 			jointDef.base.bodyIdB = rightFlipperId;
 			jointDef.lowerAngle = -5.0f * B2_PI / 180.0f;
@@ -1684,13 +1684,13 @@ public:
 
 		if ( glfwGetKey( m_context->window, GLFW_KEY_A ) == GLFW_PRESS )
 		{
-			b2RevoluteJoint_SetTargetMotorSpeed( m_leftJointId, 20.0f );
-			b2RevoluteJoint_SetTargetMotorSpeed( m_rightJointId, -20.0f );
+			b2RevoluteJoint_SetMotorVelocity( m_leftJointId, 20.0f );
+			b2RevoluteJoint_SetMotorVelocity( m_rightJointId, -20.0f );
 		}
 		else
 		{
-			b2RevoluteJoint_SetTargetMotorSpeed( m_leftJointId, -10.0f );
-			b2RevoluteJoint_SetTargetMotorSpeed( m_rightJointId, 10.0f );
+			b2RevoluteJoint_SetMotorVelocity( m_leftJointId, -10.0f );
+			b2RevoluteJoint_SetMotorVelocity( m_rightJointId, 10.0f );
 		}
 	}
 

@@ -189,7 +189,7 @@ B2_ID_INLINE void b2StoreContactId( b2ContactId id, uint32_t values[3] )
 }
 
 /// Load a contact id.
-B2_ID_INLINE b2ContactId b2LoadContactId( uint32_t values[3] )
+B2_ID_INLINE b2ContactId b2LoadContactId( const uint32_t values[3] )
 {
 	b2ContactId id;
 	id.index1 = (int32_t)values[0];

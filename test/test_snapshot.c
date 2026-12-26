@@ -123,7 +123,7 @@ static b2WorldId BuildScene( int workerCount, SnapshotIds* outIds )
 	// Distance joint
 	{
 		b2DistanceJointDef dd = b2DefaultDistanceJointDef();
-		dd.length = 2.0f;
+		dd.restLength = 2.0f;
 		dd.base.bodyIdA = jbC;
 		dd.base.bodyIdB = jbD;
 		dd.base.localFrameA.p = (b2Vec2){ 0.3f, 0.0f };
@@ -350,10 +350,10 @@ int SnapshotTest( void )
 	b2World* rWorld = b2GetWorldFromId( rId );
 
 	// Producer: size query, then fill a caller-owned buffer
-	int imageSize = b2World_GetSnapshot( rId, NULL, 0 );
+	size_t imageSize = b2World_GetSnapshot( rId, NULL, 0 );
 	ENSURE( imageSize > 0 );
 	uint8_t* image = b2Alloc( imageSize );
-	int written = b2World_GetSnapshot( rId, image, imageSize );
+	size_t written = b2World_GetSnapshot( rId, image, imageSize );
 	ENSURE( written == imageSize );
 
 	uint64_t snapHash = b2HashWorldStateDeep( rWorld );
@@ -405,11 +405,11 @@ int SnapshotTest( void )
 							(int32_t)staticTree->proxyCapacity, (int32_t)staticTree->proxyFreeList,
 							staticTree->dfsOrdered ? 1 : 0 };
 	int treeOffset = -1;
-	for ( int i = 0; i + 28 <= imageSize; ++i )
+	for ( size_t i = 0; i + 28 <= imageSize; ++i )
 	{
 		if ( memcmp( image + i, &treeHead, 4 ) == 0 && memcmp( image + i + 8, treeTail, 20 ) == 0 )
 		{
-			treeOffset = i;
+			treeOffset = (int)i;
 			break;
 		}
 	}
@@ -479,7 +479,7 @@ int SnapshotTest( void )
 		b2DestroyWorld( wId );
 
 		const uint8_t* recData = b2Recording_GetData( rec );
-		int recSize = b2Recording_GetSize( rec );
+		size_t recSize = b2Recording_GetSize( rec );
 		ENSURE( b2ValidateRecording( recData, recSize, 0 ) );
 		ENSURE( b2ValidateRecording( recData, recSize, 4 ) );
 
@@ -493,7 +493,7 @@ int SnapshotTest( void )
 		// The player opens the recording and the replay world id is stable across a restart
 		b2Replay* player = b2CreateReplay( recData, recSize, 0 );
 		ENSURE( player != NULL );
-		b2WorldId pid0 = b2Replay_GetWorldId( player );
+		b2WorldId pid0 = b2Replay_GetWorld( player );
 
 		int frames = 0;
 		while ( b2Replay_StepFrame( player ) )
@@ -504,7 +504,7 @@ int SnapshotTest( void )
 		ENSURE( b2Replay_HasDiverged( player ) == false );
 
 		b2Replay_Restart( player );
-		b2WorldId pid1 = b2Replay_GetWorldId( player );
+		b2WorldId pid1 = b2Replay_GetWorld( player );
 		ENSURE( pid0.index1 == pid1.index1 && pid0.generation == pid1.generation );
 		ENSURE( b2Replay_GetFrame( player ) == 0 );
 
@@ -531,7 +531,7 @@ int SnapshotTest( void )
 			b2World_Step( wId, dt, subSteps );
 		}
 
-		int snapSize = b2World_GetSnapshot( wId, NULL, 0 );
+		size_t snapSize = b2World_GetSnapshot( wId, NULL, 0 );
 		uint8_t* snap = b2Alloc( snapSize );
 		b2World_GetSnapshot( wId, snap, snapSize );
 
@@ -593,13 +593,13 @@ int SnapshotTest( void )
 
 		b2Replay* player = b2CreateReplay( b2Recording_GetData( rec ), b2Recording_GetSize( rec ), 0 );
 		ENSURE( player != NULL );
-		b2WorldId pid0 = b2Replay_GetWorldId( player );
+		b2WorldId pid0 = b2Replay_GetWorld( player );
 		for ( int i = 0; i < 5; ++i )
 		{
 			b2Replay_StepFrame( player );
 		}
 		b2Replay_Restart( player );
-		b2WorldId pid1 = b2Replay_GetWorldId( player );
+		b2WorldId pid1 = b2Replay_GetWorld( player );
 		ENSURE( pid0.index1 == pid1.index1 && pid0.generation == pid1.generation );
 		ENSURE( b2Replay_GetFrame( player ) == 0 );
 		b2DestroyReplay( player );
@@ -640,7 +640,7 @@ int SnapshotTest( void )
 		// The public state hash accessor must match the internal deep hash
 		ENSURE( b2World_GetStateHash( wId ) == b2HashWorldStateDeep( w ) );
 
-		int snapSize = b2World_GetSnapshot( wId, NULL, 0 );
+		size_t snapSize = b2World_GetSnapshot( wId, NULL, 0 );
 		uint8_t* snap = b2Alloc( snapSize );
 		b2World_GetSnapshot( wId, snap, snapSize );
 

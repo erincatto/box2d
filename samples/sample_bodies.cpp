@@ -104,7 +104,7 @@ public:
 			prismaticDef.base.localFrameA.p = b2Body_GetLocalPoint( groundId, anchor );
 			prismaticDef.base.localFrameB.p = b2Body_GetLocalPoint( m_platformId, anchor );
 			prismaticDef.maxMotorForce = 1000.0f;
-			prismaticDef.motorSpeed = 0.0f;
+			prismaticDef.motorVelocity = 0.0f;
 			prismaticDef.enableMotor = true;
 			prismaticDef.lowerTranslation = -10.0f;
 			prismaticDef.upperTranslation = 10.0f;

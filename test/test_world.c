@@ -1041,11 +1041,11 @@ static int PairCollideConnected( int workerCount )
 	StepPairWorld( worldId );
 	ENSURE( PairContactCount( worldId ) == 0 );
 
-	b2Joint_SetCollideConnected( jointId, true );
+	b2Joint_EnableCollision( jointId, true );
 	StepPairWorld( worldId );
 	ENSURE( PairContactCount( worldId ) == 1 );
 
-	b2Joint_SetCollideConnected( jointId, false );
+	b2Joint_EnableCollision( jointId, false );
 	StepPairWorld( worldId );
 	ENSURE( PairContactCount( worldId ) == 0 );
 
@@ -1058,7 +1058,7 @@ static int PairCollideConnected( int workerCount )
 	StepPairWorld( worldId );
 	ENSURE( PairContactCount( worldId ) == 0 );
 
-	b2Joint_SetCollideConnected( wallJointId, true );
+	b2Joint_EnableCollision( wallJointId, true );
 	StepPairWorld( worldId );
 	ENSURE( PairContactCount( worldId ) == 1 );
 
@@ -1595,7 +1595,7 @@ static int LocatorSetMerge( int workerCount, uint64_t* hash )
 	b2DistanceJointDef jointDef = b2DefaultDistanceJointDef();
 	jointDef.base.bodyIdA = left;
 	jointDef.base.bodyIdB = right;
-	jointDef.length = 10.0f;
+	jointDef.restLength = 10.0f;
 	b2JointId jointId = b2CreateDistanceJoint( worldId, &jointDef );
 
 	ENSURE( b2Body_IsAwake( left ) == false );
@@ -1985,7 +1985,7 @@ static b2JointId CreateReleaseJoint( b2BodyId groundId, b2BodyId bodyId, int rel
 			def.base.bodyIdA = groundId;
 			def.base.bodyIdB = bodyId;
 			def.base.localFrameA.p = (b2Vec2){ 0.0f, 6.0f };
-			def.length = 2.0f;
+			def.restLength = 2.0f;
 			def.enableSpring = true;
 			if ( releaseCase == e_distanceHertz )
 			{
@@ -1995,7 +1995,7 @@ static b2JointId CreateReleaseJoint( b2BodyId groundId, b2BodyId bodyId, int rel
 			else
 			{
 				def.enableLimit = true;
-				def.maxLength = 2.0f;
+				def.upperLength = 2.0f;
 			}
 			return b2CreateDistanceJoint( b2Body_GetWorld( groundId ), &def );
 		}

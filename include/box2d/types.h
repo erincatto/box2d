@@ -5,6 +5,7 @@
 
 #include "base.h"
 #include "collision.h"
+#include "constants.h"
 #include "id.h"
 #include "math_types.h"
 
@@ -645,7 +646,7 @@ typedef struct b2Counters
 	int treeHeight;		  ///<
 	int taskCount;		  ///<
 	int enqueueCount;	  ///<
-	int colorCounts[24];  ///<
+	int colorCounts[B2_GRAPH_COLOR_COUNT]; ///<
 
 	/// Number of contacts touched by the collide pass (graph contacts + awake-set non-touching).
 	int awakeContactCount;
@@ -664,6 +665,7 @@ typedef enum b2JointType
 {
 	b2_distanceJoint,	///< constrain the distance between two points
 	b2_filterJoint,		///< filter collision between two bodies
+	b2_motionLockJoint, ///< restrict translation to a line or a point
 	b2_motorJoint,		///< fully control the movement of a body
 	b2_moverJoint,		///< control the movement of the dynamic character mover
 	b2_pogoJoint,		///< ground interaction for the dynamic character mover
@@ -671,7 +673,7 @@ typedef enum b2JointType
 	b2_revoluteJoint,	///< rotate around a pivot
 	b2_weldJoint,		///< bring two bodies together with some flex
 	b2_wheelJoint,		///< wheel spins with shock absorber
-	b2_motionLockJoint, ///< restrict translation to a line or a point
+	b2_jointTypeCount,	///< the number of joint types
 } b2JointType;
 
 /// Base joint definition used by all joint types. The local frames are measured from the body's
@@ -712,7 +714,7 @@ typedef struct b2JointDef
 	float drawScale;
 
 	/// Set this flag to true if the attached bodies should collide
-	bool collideConnected;
+	bool enableCollision;
 
 } b2JointDef;
 
@@ -725,7 +727,7 @@ typedef struct b2DistanceJointDef
 	b2JointDef base;
 
 	/// The rest length of this joint. Clamped to a stable minimum value.
-	float length;
+	float restLength;
 
 	/// Enable the distance constraint to behave like a spring. If false then the distance joint
 	/// will be rigid, overriding the limit and motor.
@@ -746,11 +748,11 @@ typedef struct b2DistanceJointDef
 	/// Enable/disable the joint limit
 	bool enableLimit;
 
-	/// Minimum length for limit. Clamped to a stable minimum value.
-	float minLength;
+	/// Lower length limit. Clamped to a stable minimum value.
+	float lowerLength;
 
-	/// Maximum length for limit. Must be greater than or equal to the minimum length.
-	float maxLength;
+	/// Upper length limit. Must be greater than or equal to the lower length.
+	float upperLength;
 
 	/// Enable/disable the joint motor
 	bool enableMotor;
@@ -758,8 +760,8 @@ typedef struct b2DistanceJointDef
 	/// The maximum motor force, usually in newtons
 	float maxMotorForce;
 
-	/// The desired motor speed, usually in meters per second
-	float motorSpeed;
+	/// The desired motor velocity, usually in meters per second
+	float motorVelocity;
 
 	/// Used internally to detect a valid definition. DO NOT SET.
 	int internalValue;
@@ -784,6 +786,28 @@ typedef struct b2FilterJointDef
 /// Use this to initialize your joint definition
 /// @ingroup filter_joint
 B2_API b2FilterJointDef b2DefaultFilterJointDef( void );
+
+/// A motion lock joint is designed to restrict motion to a line or a point. All restrictions are
+/// relative to the joint frame in body A.
+/// @ingroup motion_lock_joint
+typedef struct b2MotionLockJointDef
+{
+	/// Base joint definition
+	b2JointDef base;
+
+	/// Lock movement along the x axis.
+	bool lockLinearX;
+
+	/// Lock movement along the y axis.
+	bool lockLinearY;
+
+	/// Used internally to detect a valid definition. DO NOT SET.
+	int internalValue;
+} b2MotionLockJointDef;
+
+/// Use this to initialize your joint definition.
+/// @ingroup motion_lock_joint
+B2_API b2MotionLockJointDef b2DefaultMotionLockJointDef( void );
 
 /// A motor joint is used to control the relative velocity and/or transform between two bodies. With
 /// a velocity of zero this acts like top-down friction.
@@ -932,8 +956,8 @@ typedef struct b2PrismaticJointDef
 	/// The maximum motor force, typically in newtons
 	float maxMotorForce;
 
-	/// The desired motor speed, typically in meters per second
-	float motorSpeed;
+	/// The desired motor velocity, typically in meters per second
+	float motorVelocity;
 
 	/// Used internally to detect a valid definition. DO NOT SET.
 	int internalValue;
@@ -951,9 +975,6 @@ typedef struct b2RevoluteJointDef
 	/// Base joint definition
 	b2JointDef base;
 
-	/// The target angle for the joint in radians. The spring-damper will drive to this angle.
-	float targetAngle;
-
 	/// Enable a rotational spring on the revolute hinge axis
 	bool enableSpring;
 
@@ -965,6 +986,9 @@ typedef struct b2RevoluteJointDef
 
 	/// The maximum spring torque, typically in newton-meters.
 	float maxSpringTorque;
+
+	/// The target angle for the joint in radians. The spring-damper will drive to this angle.
+	float targetAngle;
 
 	/// A flag to enable joint limits
 	bool enableLimit;
@@ -981,8 +1005,8 @@ typedef struct b2RevoluteJointDef
 	/// The maximum motor torque, typically in newton-meters
 	float maxMotorTorque;
 
-	/// The desired motor speed in radians per second
-	float motorSpeed;
+	/// The desired motor velocity in radians per second
+	float motorVelocity;
 
 	/// Used internally to detect a valid definition. DO NOT SET.
 	int internalValue;
@@ -1004,11 +1028,11 @@ typedef struct b2WeldJointDef
 	/// Linear stiffness expressed as Hertz (cycles per second). Use zero for maximum stiffness.
 	float linearHertz;
 
-	/// Angular stiffness as Hertz (cycles per second). Use zero for maximum stiffness.
-	float angularHertz;
-
 	/// Linear damping ratio, non-dimensional. Use 1 for critical damping.
 	float linearDampingRatio;
+
+	/// Angular stiffness as Hertz (cycles per second). Use zero for maximum stiffness.
+	float angularHertz;
 
 	/// Angular damping ratio, non-dimensional. Use 1 for critical damping.
 	float angularDampingRatio;
@@ -1020,28 +1044,6 @@ typedef struct b2WeldJointDef
 /// Use this to initialize your joint definition
 /// @ingroup weld_joint
 B2_API b2WeldJointDef b2DefaultWeldJointDef( void );
-
-/// A motion lock joint is designed to restrict motion to a line or a point. All restrictions are
-/// relative to the joint frame in body A.
-/// @ingroup motion_lock_joint
-typedef struct b2MotionLockJointDef
-{
-	/// Base joint definition
-	b2JointDef base;
-
-	/// Lock movement along the x axis.
-	bool lockLinearX;
-
-	/// Lock movement along the y axis.
-	bool lockLinearY;
-
-	/// Used internally to detect a valid definition. DO NOT SET.
-	int internalValue;
-} b2MotionLockJointDef;
-
-/// Use this to initialize your joint definition.
-/// @ingroup motion_lock_joint
-B2_API b2MotionLockJointDef b2DefaultMotionLockJointDef( void );
 
 /// Wheel joint definition Body B is a wheel that may rotate freely and slide along the local x-axis
 /// in frame A. The joint translation is zero when the local frame origins coincide in world space.
@@ -1075,8 +1077,8 @@ typedef struct b2WheelJointDef
 	/// The maximum motor torque, typically in newton-meters
 	float maxMotorTorque;
 
-	/// The desired motor speed in radians per second
-	float motorSpeed;
+	/// The desired motor velocity in radians per second
+	float motorVelocity;
 
 	/// Used internally to detect a valid definition. DO NOT SET.
 	int internalValue;
@@ -1679,20 +1681,24 @@ typedef struct b2DebugDraw
 /// @ingroup debug
 B2_API b2DebugDraw b2DefaultDebugDraw( void );
 
+/// Opaque handle for a recording buffer.
+/// @ingroup recording
+typedef struct b2Recording b2Recording;
+
 /// Opaque handle for incremental playback of a recording.
 /// @ingroup replay
 typedef struct b2Replay b2Replay;
 
-/// Static metadata describing a recording, resolved once when the player opens the file.
+/// Static metadata describing a recording, resolved once when the replay opens the file.
 /// @ingroup replay
 typedef struct b2ReplayInfo
 {
-	int frameCount;	   ///< total recorded steps
-	int workerCount;   ///< worker count used for the replay world
-	float timeStep;	   ///< dt of the recorded steps
-	int subStepCount;  ///< recorded sub-steps
-	float lengthScale; ///< length units per meter in effect when recorded
-	b2AABB bounds;	   ///< accumulated world bounds over the recording, zero-extent if unavailable
+	int frameCount;			   ///< total recorded steps
+	int workerCount;		   ///< worker count used for the replay world
+	float timeStep;			   ///< dt of the recorded steps
+	int subStepCount;		   ///< recorded sub-steps
+	float lengthUnitsPerMeter; ///< length units per meter in effect when recorded
+	b2AABB bounds;			   ///< accumulated world bounds over the recording, zero-extent if unavailable
 } b2ReplayInfo;
 
 /// The kind of a recorded spatial query, matching the public query and cast functions.

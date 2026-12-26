@@ -188,7 +188,7 @@ constraint Hertz is clamped to a fourth of the sub-step Hertz. For example, at a
 float hertz = min(constraintHertz, 0.25 * subStepCount / timeStep);
 ```
 
-Don't set `collideConnected` on welded bodies that overlap. The weld and the contacts fight each
+Don't set `enableCollision` on welded bodies that overlap. The weld and the contacts fight each
 other.
 
 Use [fixed rotation](@ref fixed-rotation) to stop a body from rotating. To pin a body to a point
