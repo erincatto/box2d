@@ -461,7 +461,7 @@ void CreateSpinner( b2WorldId worldId )
 		jointDef.base.bodyIdB = spinnerId;
 		jointDef.base.localFrameA.p = b2Body_GetLocalPoint( groundId, bodyDef.position );
 		jointDef.enableMotor = true;
-		jointDef.motorSpeed = motorSpeed;
+		jointDef.motorVelocity = motorSpeed;
 		jointDef.maxMotorTorque = maxMotorTorque;
 
 		g_spinnerData.spinnerId = b2CreateRevoluteJoint( worldId, &jointDef );
@@ -515,7 +515,7 @@ float StepSpinner( b2WorldId worldId, int stepCount )
 	(void)worldId;
 	(void)stepCount;
 
-	return b2RevoluteJoint_GetCurrentAngle( g_spinnerData.spinnerId );
+	return b2RevoluteJoint_GetAngle( g_spinnerData.spinnerId );
 }
 
 b2Capacity GetSmashCapacity( void )
@@ -619,7 +619,7 @@ void CreateTumbler( b2WorldId worldId )
 		jointDef.base.bodyIdB = bodyId;
 		jointDef.base.localFrameA.p = (b2Vec2){ 0.0f, 10.0f };
 		jointDef.base.localFrameB.p = (b2Vec2){ 0.0f, 0.0f };
-		jointDef.motorSpeed = ( B2_PI / 180.0f ) * motorSpeed;
+		jointDef.motorVelocity = ( B2_PI / 180.0f ) * motorSpeed;
 		jointDef.maxMotorTorque = 1e8f;
 		jointDef.enableMotor = true;
 
@@ -756,7 +756,7 @@ void CreateWasher( b2WorldId worldId )
 			jointDef.base.bodyIdB = bodyId;
 			jointDef.base.localFrameA.p = (b2Vec2){ 0.0f, 10.0f };
 			jointDef.base.localFrameB.p = (b2Vec2){ 0.0f, 0.0f };
-			jointDef.motorSpeed = ( B2_PI / 180.0f ) * motorSpeed;
+			jointDef.motorVelocity = ( B2_PI / 180.0f ) * motorSpeed;
 			jointDef.maxMotorTorque = 1e8f;
 			jointDef.enableMotor = true;
 

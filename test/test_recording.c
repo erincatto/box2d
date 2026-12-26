@@ -371,7 +371,7 @@ int RecordingTest( void )
 	b2RevoluteJoint_EnableLimit( revId, true );
 	b2RevoluteJoint_SetLimits( revId, -1.0f, 1.0f );
 	b2RevoluteJoint_EnableMotor( revId, true );
-	b2RevoluteJoint_SetTargetMotorSpeed( revId, 0.5f );
+	b2RevoluteJoint_SetMotorVelocity( revId, 0.5f );
 	b2RevoluteJoint_SetMaxMotorTorque( revId, 10.0f );
 	b2RevoluteJoint_EnableSpring( revId, true );
 	b2RevoluteJoint_SetSpringHertz( revId, 2.0f );
@@ -383,14 +383,14 @@ int RecordingTest( void )
 	b2Joint_SetConstraintTuning( revId, 60.0f, 2.0f );
 	b2Joint_SetForceThreshold( revId, 100.0f );
 	b2Joint_SetTorqueThreshold( revId, 50.0f );
-	b2Joint_SetCollideConnected( revId, false );
+	b2Joint_EnableCollision( revId, false );
 	b2Joint_WakeBodies( revId );
 
 	// Distance joint
 	b2DistanceJointDef distDef = b2DefaultDistanceJointDef();
 	distDef.base.bodyIdA = jb[1];
 	distDef.base.bodyIdB = jb[2];
-	distDef.length = 1.0f;
+	distDef.restLength = 1.0f;
 	b2JointId distId = b2CreateDistanceJoint( worldId, &distDef );
 	b2DistanceJoint_SetRestLength( distId, 1.2f );
 	b2DistanceJoint_EnableSpring( distId, true );
@@ -400,7 +400,7 @@ int RecordingTest( void )
 	b2DistanceJoint_EnableLimit( distId, true );
 	b2DistanceJoint_SetLimits( distId, 0.5f, 2.0f );
 	b2DistanceJoint_EnableMotor( distId, true );
-	b2DistanceJoint_SetTargetMotorSpeed( distId, 0.3f );
+	b2DistanceJoint_SetMotorVelocity( distId, 0.3f );
 	b2DistanceJoint_SetMaxMotorForce( distId, 5.0f );
 
 	// Prismatic joint
@@ -415,7 +415,7 @@ int RecordingTest( void )
 	b2PrismaticJoint_EnableLimit( prisId, true );
 	b2PrismaticJoint_SetLimits( prisId, -1.0f, 1.0f );
 	b2PrismaticJoint_EnableMotor( prisId, true );
-	b2PrismaticJoint_SetTargetMotorSpeed( prisId, 0.2f );
+	b2PrismaticJoint_SetMotorVelocity( prisId, 0.2f );
 	b2PrismaticJoint_SetMaxMotorForce( prisId, 8.0f );
 
 	// Wheel joint
@@ -429,7 +429,7 @@ int RecordingTest( void )
 	b2WheelJoint_EnableLimit( wheelId, true );
 	b2WheelJoint_SetLimits( wheelId, -0.5f, 0.5f );
 	b2WheelJoint_EnableMotor( wheelId, true );
-	b2WheelJoint_SetTargetMotorSpeed( wheelId, 1.0f );
+	b2WheelJoint_SetMotorVelocity( wheelId, 1.0f );
 	b2WheelJoint_SetMaxMotorTorque( wheelId, 6.0f );
 
 	// Weld joint
@@ -476,7 +476,7 @@ int RecordingTest( void )
 	b2DistanceJointDef tmpJointDef = b2DefaultDistanceJointDef();
 	tmpJointDef.base.bodyIdA = jb[0];
 	tmpJointDef.base.bodyIdB = jb[7];
-	tmpJointDef.length = 5.0f;
+	tmpJointDef.restLength = 5.0f;
 	b2JointId tmpJointId = b2CreateDistanceJoint( worldId, &tmpJointDef );
 	b2DestroyJoint( tmpJointId );
 

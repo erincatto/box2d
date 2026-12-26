@@ -83,7 +83,7 @@ float b2DistanceJoint_GetUpperLimit( b2JointId jointId )
 	return joint->maxLength;
 }
 
-float b2DistanceJoint_GetCurrentLength( b2JointId jointId )
+float b2DistanceJoint_GetLength( b2JointId jointId )
 {
 	b2JointSim* base = b2GetJointSimCheckType( jointId, b2_distanceJoint );
 
@@ -205,23 +205,23 @@ bool b2DistanceJoint_IsMotorEnabled( b2JointId jointId )
 	return joint->distanceJoint.enableMotor;
 }
 
-void b2DistanceJoint_SetTargetMotorSpeed( b2JointId jointId, float motorSpeed )
+void b2DistanceJoint_SetMotorVelocity( b2JointId jointId, float motorVelocity )
 {
-	B2_CHECK_INPUT( b2IsValidFloat( motorSpeed ) );
+	B2_CHECK_INPUT( b2IsValidFloat( motorVelocity ) );
 
 	b2World* world = b2GetWorld( jointId.world0 );
-	B2_REC( world, DistanceJointSetTargetMotorSpeed, jointId, motorSpeed );
+	B2_REC( world, DistanceJointSetMotorVelocity, jointId, motorVelocity );
 	b2JointSim* joint = b2GetJointSimCheckType( jointId, b2_distanceJoint );
-	joint->distanceJoint.motorSpeed = motorSpeed;
+	joint->distanceJoint.motorSpeed = motorVelocity;
 }
 
-float b2DistanceJoint_GetTargetMotorSpeed( b2JointId jointId )
+float b2DistanceJoint_GetMotorVelocity( b2JointId jointId )
 {
 	b2JointSim* joint = b2GetJointSimCheckType( jointId, b2_distanceJoint );
 	return joint->distanceJoint.motorSpeed;
 }
 
-float b2DistanceJoint_GetCurrentMotorForce( b2JointId jointId )
+float b2DistanceJoint_GetMotorForce( b2JointId jointId )
 {
 	b2World* world = b2GetWorld( jointId.world0 );
 	b2JointSim* base = b2GetJointSimCheckType( jointId, b2_distanceJoint );

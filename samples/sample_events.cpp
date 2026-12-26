@@ -125,7 +125,7 @@ public:
 				revoluteDef.base.localFrameA.p = b2ToVec2( bodyDef.position );
 				revoluteDef.base.localFrameB.p = b2Vec2_zero;
 				revoluteDef.maxMotorTorque = 200.0f;
-				revoluteDef.motorSpeed = 2.0f * sign;
+				revoluteDef.motorVelocity = 2.0f * sign;
 				revoluteDef.enableMotor = true;
 
 				b2CreateRevoluteJoint( m_worldId, &revoluteDef );
@@ -1656,10 +1656,10 @@ public:
 			jointDef.base.bodyIdB = bodyId;
 			jointDef.base.localFrameA.p = b2Body_GetLocalPoint( jointDef.base.bodyIdA, pivot1 );
 			jointDef.base.localFrameB.p = b2Body_GetLocalPoint( jointDef.base.bodyIdB, pivot2 );
-			jointDef.length = length;
+			jointDef.restLength = length;
 			jointDef.base.forceThreshold = forceThreshold;
 			jointDef.base.torqueThreshold = torqueThreshold;
-			jointDef.base.collideConnected = true;
+			jointDef.base.enableCollision = true;
 			jointDef.base.userData = (void*)(intptr_t)index;
 			m_jointIds[index] = b2CreateDistanceJoint( m_worldId, &jointDef );
 		}
@@ -1683,7 +1683,7 @@ public:
 			jointDef.maxVelocityTorque = 20.0f;
 			jointDef.base.forceThreshold = forceThreshold;
 			jointDef.base.torqueThreshold = torqueThreshold;
-			jointDef.base.collideConnected = true;
+			jointDef.base.enableCollision = true;
 			jointDef.base.userData = (void*)(intptr_t)index;
 			m_jointIds[index] = b2CreateMotorJoint( m_worldId, &jointDef );
 		}
@@ -1707,7 +1707,7 @@ public:
 			jointDef.base.localFrameB.p = b2Body_GetLocalPoint( jointDef.base.bodyIdB, pivot );
 			jointDef.base.forceThreshold = forceThreshold;
 			jointDef.base.torqueThreshold = torqueThreshold;
-			jointDef.base.collideConnected = true;
+			jointDef.base.enableCollision = true;
 			jointDef.base.userData = (void*)(intptr_t)index;
 			m_jointIds[index] = b2CreatePrismaticJoint( m_worldId, &jointDef );
 		}
@@ -1731,7 +1731,7 @@ public:
 			jointDef.base.localFrameB.p = b2Body_GetLocalPoint( jointDef.base.bodyIdB, pivot );
 			jointDef.base.forceThreshold = forceThreshold;
 			jointDef.base.torqueThreshold = torqueThreshold;
-			jointDef.base.collideConnected = true;
+			jointDef.base.enableCollision = true;
 			jointDef.base.userData = (void*)(intptr_t)index;
 			m_jointIds[index] = b2CreateRevoluteJoint( m_worldId, &jointDef );
 		}
@@ -1757,7 +1757,7 @@ public:
 			jointDef.angularDampingRatio = 0.5f;
 			jointDef.base.forceThreshold = forceThreshold;
 			jointDef.base.torqueThreshold = torqueThreshold;
-			jointDef.base.collideConnected = true;
+			jointDef.base.enableCollision = true;
 			jointDef.base.userData = (void*)(intptr_t)index;
 			m_jointIds[index] = b2CreateWeldJoint( m_worldId, &jointDef );
 		}
@@ -1786,10 +1786,10 @@ public:
 			jointDef.enableLimit = true;
 			jointDef.enableMotor = true;
 			jointDef.maxMotorTorque = 10.0f;
-			jointDef.motorSpeed = 1.0f;
+			jointDef.motorVelocity = 1.0f;
 			jointDef.base.forceThreshold = forceThreshold;
 			jointDef.base.torqueThreshold = torqueThreshold;
-			jointDef.base.collideConnected = true;
+			jointDef.base.enableCollision = true;
 			jointDef.base.userData = (void*)(intptr_t)index;
 			m_jointIds[index] = b2CreateWheelJoint( m_worldId, &jointDef );
 		}
@@ -2021,7 +2021,7 @@ public:
 			jointDef.base.localFrameB.p = b2Body_GetLocalPoint( m_dynamicBodyId, pivot );
 			jointDef.enableMotor = true;
 			jointDef.maxMotorForce = 1000.0f;
-			jointDef.motorSpeed = 0.5f;
+			jointDef.motorVelocity = 0.5f;
 
 			m_jointId = b2CreatePrismaticJoint( m_worldId, &jointDef );
 		}
@@ -2101,14 +2101,14 @@ public:
 			b2Body_SetLinearVelocity( m_kinematicBodyId, { 0.5f, 0.0f } );
 		}
 
-		float x = b2PrismaticJoint_GetCurrentTranslation( m_jointId );
+		float x = b2PrismaticJoint_GetTranslation( m_jointId );
 		if ( x > 1.0f )
 		{
-			b2PrismaticJoint_SetTargetMotorSpeed( m_jointId, -0.5f );
+			b2PrismaticJoint_SetMotorVelocity( m_jointId, -0.5f );
 		}
 		else if ( x < -1.0f )
 		{
-			b2PrismaticJoint_SetTargetMotorSpeed( m_jointId, 0.5f );
+			b2PrismaticJoint_SetMotorVelocity( m_jointId, 0.5f );
 		}
 
 		Sample::Step();

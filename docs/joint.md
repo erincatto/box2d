@@ -95,14 +95,14 @@ asleep.
 
 ### Collide connected
 
-By default the bodies attached to a joint don't collide with each other. Set `collideConnected` to
+By default the bodies attached to a joint don't collide with each other. Set `enableCollision` to
 allow collision between two connected bodies.
 
 ```c
-jointDef.base.collideConnected = true;
+jointDef.base.enableCollision = true;
 
-b2Joint_SetCollideConnected(myJointId, false);
-bool collideConnected = b2Joint_GetCollideConnected(myJointId);
+b2Joint_EnableCollision(myJointId, false);
+bool enableCollision = b2Joint_IsCollisionEnabled(myJointId);
 ```
 
 ### User data
@@ -186,8 +186,8 @@ jointDef.base.localFrameA.p = (b2Vec2){1.0f, -3.0f};
 jointDef.base.localFrameB.p = (b2Vec2){0.0f, 0.5f};
 b2Pos anchorA = b2Body_GetWorldPoint(myBodyIdA, jointDef.base.localFrameA.p);
 b2Pos anchorB = b2Body_GetWorldPoint(myBodyIdB, jointDef.base.localFrameB.p);
-jointDef.length = b2Length(b2SubPos(anchorB, anchorA));
-jointDef.base.collideConnected = true;
+jointDef.restLength = b2Length(b2SubPos(anchorB, anchorA));
+jointDef.base.enableCollision = true;
 
 b2JointId myJointId = b2CreateDistanceJoint(myWorldId, &jointDef);
 ```
@@ -367,7 +367,7 @@ jointDef.lowerTranslation = -5.0f;
 jointDef.upperTranslation = 2.5f;
 jointDef.enableLimit = true;
 jointDef.maxMotorForce = 1.0f;
-jointDef.motorSpeed = 0.0f;
+jointDef.motorVelocity = 0.0f;
 jointDef.enableMotor = true;
 ```
 
@@ -381,10 +381,10 @@ stiffness.
 Using a prismatic joint is similar to using a revolute joint. Here are the relevant functions:
 
 ```c
-float b2PrismaticJoint_GetCurrentTranslation(b2JointId jointId);
-float b2PrismaticJoint_GetCurrentSpeed(b2JointId jointId);
-float b2PrismaticJoint_GetCurrentMotorForce(b2JointId jointId);
-void b2PrismaticJoint_SetTargetMotorSpeed(b2JointId jointId, float motorSpeed);
+float b2PrismaticJoint_GetTranslation(b2JointId jointId);
+float b2PrismaticJoint_GetVelocity(b2JointId jointId);
+float b2PrismaticJoint_GetMotorForce(b2JointId jointId);
+void b2PrismaticJoint_SetMotorVelocity(b2JointId jointId, float motorVelocity);
 void b2PrismaticJoint_SetMaxMotorForce(b2JointId jointId, float force);
 ```
 
@@ -449,32 +449,32 @@ jointDef.lowerAngle = -0.5f * B2_PI; // -90 degrees
 jointDef.upperAngle = 0.25f * B2_PI; // 45 degrees
 jointDef.enableLimit = true;
 jointDef.maxMotorTorque = 10.0f;
-jointDef.motorSpeed = 0.0f;
+jointDef.motorVelocity = 0.0f;
 jointDef.enableMotor = true;
 ```
 
 You can access a revolute joint's current angle, speed, and motor torque.
 
 ```c
-float angleInRadians = b2RevoluteJoint_GetCurrentAngle(myJointId);
-float speed = b2RevoluteJoint_GetCurrentSpeed(myJointId);
-float currentTorque = b2RevoluteJoint_GetCurrentMotorTorque(myJointId);
+float angleInRadians = b2RevoluteJoint_GetAngle(myJointId);
+float velocity = b2RevoluteJoint_GetVelocity(myJointId);
+float currentTorque = b2RevoluteJoint_GetMotorTorque(myJointId);
 ```
 
 You can also update the motor parameters each step.
 
 ```c
-b2RevoluteJoint_SetTargetMotorSpeed(myJointId, 20.0f);
+b2RevoluteJoint_SetMotorVelocity(myJointId, 20.0f);
 b2RevoluteJoint_SetMaxMotorTorque(myJointId, 100.0f);
 ```
 
-Joint motors have some interesting abilities. You can update the joint speed every time step so you
+Joint motors have some interesting abilities. You can update the joint velocity every time step so you
 can make the joint move back-and-forth like a sine-wave or according to whatever function you want.
 
 ```c
 // ... Game Loop Begin ...
 
-b2RevoluteJoint_SetTargetMotorSpeed(myJointId, cosf(0.5f * time));
+b2RevoluteJoint_SetMotorVelocity(myJointId, cosf(0.5f * time));
 
 // ... Game Loop End ...
 ```
@@ -484,9 +484,9 @@ You can also use joint motors to track a desired joint angle. For example:
 ```c
 // ... Game Loop Begin ...
 
-float angleError = b2RevoluteJoint_GetCurrentAngle(myJointId) - angleTarget;
+float angleError = b2RevoluteJoint_GetAngle(myJointId) - angleTarget;
 float gain = 0.1f;
-b2RevoluteJoint_SetTargetMotorSpeed(myJointId, -gain * angleError);
+b2RevoluteJoint_SetMotorVelocity(myJointId, -gain * angleError);
 
 // ... Game Loop End ...
 ```

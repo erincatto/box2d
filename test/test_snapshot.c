@@ -123,7 +123,7 @@ static b2WorldId BuildScene( int workerCount, SnapshotIds* outIds )
 	// Distance joint
 	{
 		b2DistanceJointDef dd = b2DefaultDistanceJointDef();
-		dd.length = 2.0f;
+		dd.restLength = 2.0f;
 		dd.base.bodyIdA = jbC;
 		dd.base.bodyIdB = jbD;
 		dd.base.localFrameA.p = (b2Vec2){ 0.3f, 0.0f };

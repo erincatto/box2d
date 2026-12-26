@@ -1061,20 +1061,20 @@ public:
 		ImGui::Text( "type     %s", ReplayJointTypeName( type ) );
 		ImGui::Text( "body A   %d", b2Joint_GetBodyA( joint ).index1 );
 		ImGui::Text( "body B   %d", b2Joint_GetBodyB( joint ).index1 );
-		ImGui::Text( "collide  %s", b2Joint_GetCollideConnected( joint ) ? "yes" : "no" );
+		ImGui::Text( "collide  %s", b2Joint_IsCollisionEnabled( joint ) ? "yes" : "no" );
 		ImGui::Text( "force    %.3g", b2Length( b2Joint_GetConstraintForce( joint ) ) );
 		ImGui::Text( "torque   %.3g", b2Joint_GetConstraintTorque( joint ) );
 
 		switch ( type )
 		{
 			case b2_revoluteJoint:
-				ImGui::Text( "angle    %.1f deg", b2RevoluteJoint_GetCurrentAngle( joint ) * 57.2957795f );
+				ImGui::Text( "angle    %.1f deg", b2RevoluteJoint_GetAngle( joint ) * 57.2957795f );
 				break;
 			case b2_prismaticJoint:
-				ImGui::Text( "translation %.3f", b2PrismaticJoint_GetCurrentTranslation( joint ) );
+				ImGui::Text( "translation %.3f", b2PrismaticJoint_GetTranslation( joint ) );
 				break;
 			case b2_distanceJoint:
-				ImGui::Text( "length   %.3f", b2DistanceJoint_GetCurrentLength( joint ) );
+				ImGui::Text( "length   %.3f", b2DistanceJoint_GetLength( joint ) );
 				break;
 			default:
 				break;

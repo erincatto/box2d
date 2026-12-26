@@ -314,12 +314,12 @@ static int JointInputTest( void )
 		REJECTS( b2RevoluteJoint_SetTargetAngle( jointId, bad ) );
 		REJECTS( b2RevoluteJoint_SetLimits( jointId, bad, 1.0f ) );
 		REJECTS( b2RevoluteJoint_SetLimits( jointId, -1.0f, bad ) );
-		REJECTS( b2RevoluteJoint_SetTargetMotorSpeed( jointId, bad ) );
+		REJECTS( b2RevoluteJoint_SetMotorVelocity( jointId, bad ) );
 		REJECTS( b2RevoluteJoint_SetMaxMotorTorque( jointId, bad ) );
 		REJECTS( b2RevoluteJoint_SetMaxSpringTorque( jointId, bad ) );
 	}
 
-	ACCEPTS( b2RevoluteJoint_SetTargetMotorSpeed( jointId, 2.0f ) );
+	ACCEPTS( b2RevoluteJoint_SetMotorVelocity( jointId, 2.0f ) );
 
 	for ( int i = 0; i < 30; ++i )
 	{

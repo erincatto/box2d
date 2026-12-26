@@ -665,6 +665,7 @@ typedef enum b2JointType
 {
 	b2_distanceJoint,	///< constrain the distance between two points
 	b2_filterJoint,		///< filter collision between two bodies
+	b2_motionLockJoint, ///< restrict translation to a line or a point
 	b2_motorJoint,		///< fully control the movement of a body
 	b2_moverJoint,		///< control the movement of the dynamic character mover
 	b2_pogoJoint,		///< ground interaction for the dynamic character mover
@@ -672,7 +673,7 @@ typedef enum b2JointType
 	b2_revoluteJoint,	///< rotate around a pivot
 	b2_weldJoint,		///< bring two bodies together with some flex
 	b2_wheelJoint,		///< wheel spins with shock absorber
-	b2_motionLockJoint, ///< restrict translation to a line or a point
+	b2_jointTypeCount,	///< the number of joint types
 } b2JointType;
 
 /// Base joint definition used by all joint types. The local frames are measured from the body's
@@ -713,7 +714,7 @@ typedef struct b2JointDef
 	float drawScale;
 
 	/// Set this flag to true if the attached bodies should collide
-	bool collideConnected;
+	bool enableCollision;
 
 } b2JointDef;
 
@@ -726,7 +727,7 @@ typedef struct b2DistanceJointDef
 	b2JointDef base;
 
 	/// The rest length of this joint. Clamped to a stable minimum value.
-	float length;
+	float restLength;
 
 	/// Enable the distance constraint to behave like a spring. If false then the distance joint
 	/// will be rigid, overriding the limit and motor.
@@ -747,11 +748,11 @@ typedef struct b2DistanceJointDef
 	/// Enable/disable the joint limit
 	bool enableLimit;
 
-	/// Minimum length for limit. Clamped to a stable minimum value.
-	float minLength;
+	/// Lower length limit. Clamped to a stable minimum value.
+	float lowerLength;
 
-	/// Maximum length for limit. Must be greater than or equal to the minimum length.
-	float maxLength;
+	/// Upper length limit. Must be greater than or equal to the lower length.
+	float upperLength;
 
 	/// Enable/disable the joint motor
 	bool enableMotor;
@@ -759,8 +760,8 @@ typedef struct b2DistanceJointDef
 	/// The maximum motor force, usually in newtons
 	float maxMotorForce;
 
-	/// The desired motor speed, usually in meters per second
-	float motorSpeed;
+	/// The desired motor velocity, usually in meters per second
+	float motorVelocity;
 
 	/// Used internally to detect a valid definition. DO NOT SET.
 	int internalValue;
@@ -955,8 +956,8 @@ typedef struct b2PrismaticJointDef
 	/// The maximum motor force, typically in newtons
 	float maxMotorForce;
 
-	/// The desired motor speed, typically in meters per second
-	float motorSpeed;
+	/// The desired motor velocity, typically in meters per second
+	float motorVelocity;
 
 	/// Used internally to detect a valid definition. DO NOT SET.
 	int internalValue;
@@ -974,9 +975,6 @@ typedef struct b2RevoluteJointDef
 	/// Base joint definition
 	b2JointDef base;
 
-	/// The target angle for the joint in radians. The spring-damper will drive to this angle.
-	float targetAngle;
-
 	/// Enable a rotational spring on the revolute hinge axis
 	bool enableSpring;
 
@@ -988,6 +986,9 @@ typedef struct b2RevoluteJointDef
 
 	/// The maximum spring torque, typically in newton-meters.
 	float maxSpringTorque;
+
+	/// The target angle for the joint in radians. The spring-damper will drive to this angle.
+	float targetAngle;
 
 	/// A flag to enable joint limits
 	bool enableLimit;
@@ -1004,8 +1005,8 @@ typedef struct b2RevoluteJointDef
 	/// The maximum motor torque, typically in newton-meters
 	float maxMotorTorque;
 
-	/// The desired motor speed in radians per second
-	float motorSpeed;
+	/// The desired motor velocity in radians per second
+	float motorVelocity;
 
 	/// Used internally to detect a valid definition. DO NOT SET.
 	int internalValue;
@@ -1027,11 +1028,11 @@ typedef struct b2WeldJointDef
 	/// Linear stiffness expressed as Hertz (cycles per second). Use zero for maximum stiffness.
 	float linearHertz;
 
-	/// Angular stiffness as Hertz (cycles per second). Use zero for maximum stiffness.
-	float angularHertz;
-
 	/// Linear damping ratio, non-dimensional. Use 1 for critical damping.
 	float linearDampingRatio;
+
+	/// Angular stiffness as Hertz (cycles per second). Use zero for maximum stiffness.
+	float angularHertz;
 
 	/// Angular damping ratio, non-dimensional. Use 1 for critical damping.
 	float angularDampingRatio;
@@ -1076,8 +1077,8 @@ typedef struct b2WheelJointDef
 	/// The maximum motor torque, typically in newton-meters
 	float maxMotorTorque;
 
-	/// The desired motor speed in radians per second
-	float motorSpeed;
+	/// The desired motor velocity in radians per second
+	float motorVelocity;
 
 	/// Used internally to detect a valid definition. DO NOT SET.
 	int internalValue;

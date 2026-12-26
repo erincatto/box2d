@@ -995,11 +995,11 @@ B2_API void b2Joint_SetLocalFrameB( b2JointId jointId, b2Transform localFrame );
 /// Get the local frame on bodyB
 B2_API b2Transform b2Joint_GetLocalFrameB( b2JointId jointId );
 
-/// Toggle collision between connected bodies
-B2_API void b2Joint_SetCollideConnected( b2JointId jointId, bool shouldCollide );
+/// Enable/disable collision between connected bodies
+B2_API void b2Joint_EnableCollision( b2JointId jointId, bool enableCollision );
 
-/// Is collision allowed between connected bodies?
-B2_API bool b2Joint_GetCollideConnected( b2JointId jointId );
+/// Is collision enabled between connected bodies?
+B2_API bool b2Joint_IsCollisionEnabled( b2JointId jointId );
 
 /// Set the user data on a joint
 B2_API void b2Joint_SetUserData( b2JointId jointId, void* userData );
@@ -1057,8 +1057,8 @@ B2_API b2JointId b2CreateDistanceJoint( b2WorldId worldId, const b2DistanceJoint
 
 /// Set the rest length of a distance joint
 /// @param jointId The id for a distance joint
-/// @param length The new distance joint length
-B2_API void b2DistanceJoint_SetRestLength( b2JointId jointId, float length );
+/// @param restLength The new distance joint rest length
+B2_API void b2DistanceJoint_SetRestLength( b2JointId jointId, float restLength );
 
 /// Get the rest length of a distance joint
 B2_API float b2DistanceJoint_GetRestLength( b2JointId jointId );
@@ -1097,17 +1097,17 @@ B2_API void b2DistanceJoint_EnableLimit( b2JointId jointId, bool enableLimit );
 /// Is the distance joint limit enabled?
 B2_API bool b2DistanceJoint_IsLimitEnabled( b2JointId jointId );
 
-/// Set the minimum and maximum length parameters of a distance joint
-B2_API void b2DistanceJoint_SetLimits( b2JointId jointId, float minLength, float maxLength );
+/// Set the lower and upper length limits of a distance joint
+B2_API void b2DistanceJoint_SetLimits( b2JointId jointId, float lowerLength, float upperLength );
 
-/// Get the distance joint minimum length
+/// Get the distance joint lower length limit
 B2_API float b2DistanceJoint_GetLowerLimit( b2JointId jointId );
 
-/// Get the distance joint maximum length
+/// Get the distance joint upper length limit
 B2_API float b2DistanceJoint_GetUpperLimit( b2JointId jointId );
 
 /// Get the current length of a distance joint
-B2_API float b2DistanceJoint_GetCurrentLength( b2JointId jointId );
+B2_API float b2DistanceJoint_GetLength( b2JointId jointId );
 
 /// Enable/disable the distance joint motor
 B2_API void b2DistanceJoint_EnableMotor( b2JointId jointId, bool enableMotor );
@@ -1115,11 +1115,11 @@ B2_API void b2DistanceJoint_EnableMotor( b2JointId jointId, bool enableMotor );
 /// Is the distance joint motor enabled?
 B2_API bool b2DistanceJoint_IsMotorEnabled( b2JointId jointId );
 
-/// Set the distance joint motor speed, usually in meters per second
-B2_API void b2DistanceJoint_SetTargetMotorSpeed( b2JointId jointId, float motorSpeed );
+/// Set the distance joint motor velocity, usually in meters per second
+B2_API void b2DistanceJoint_SetMotorVelocity( b2JointId jointId, float motorVelocity );
 
-/// Get the distance joint motor speed, usually in meters per second
-B2_API float b2DistanceJoint_GetTargetMotorSpeed( b2JointId jointId );
+/// Get the distance joint motor velocity, usually in meters per second
+B2_API float b2DistanceJoint_GetMotorVelocity( b2JointId jointId );
 
 /// Set the distance joint maximum motor force, usually in newtons
 B2_API void b2DistanceJoint_SetMaxMotorForce( b2JointId jointId, float force );
@@ -1128,7 +1128,7 @@ B2_API void b2DistanceJoint_SetMaxMotorForce( b2JointId jointId, float force );
 B2_API float b2DistanceJoint_GetMaxMotorForce( b2JointId jointId );
 
 /// Get the distance joint current motor force, usually in newtons
-B2_API float b2DistanceJoint_GetCurrentMotorForce( b2JointId jointId );
+B2_API float b2DistanceJoint_GetMotorForce( b2JointId jointId );
 
 /** @} */
 
@@ -1285,8 +1285,8 @@ B2_API b2JointId b2CreatePogoJoint( b2WorldId worldId, const b2PogoJointDef* def
 
 /// Set the rest length of a pogo joint
 /// @param jointId The id for a pogo joint
-/// @param length The new pogo joint length
-B2_API void b2PogoJoint_SetRestLength( b2JointId jointId, float length );
+/// @param restLength The new pogo joint rest length
+B2_API void b2PogoJoint_SetRestLength( b2JointId jointId, float restLength );
 
 /// Get the rest length of a pogo joint
 B2_API float b2PogoJoint_GetRestLength( b2JointId jointId );
@@ -1304,10 +1304,10 @@ B2_API void b2PogoJoint_SetSpringDampingRatio( b2JointId jointId, float dampingR
 B2_API float b2PogoJoint_GetSpringDampingRatio( b2JointId jointId );
 
 /// Get the current length of the pogo.
-B2_API float b2PogoJoint_GetCurrentLength( b2JointId jointId );
+B2_API float b2PogoJoint_GetLength( b2JointId jointId );
 
 /// Get the internal pogo velocity.
-B2_API float b2PogoJoint_GetCurrentSpeed( b2JointId jointId );
+B2_API float b2PogoJoint_GetVelocity( b2JointId jointId );
 
 /// Get the internal pogo impulse.
 B2_API float b2PogoJoint_GetImpulse( b2JointId jointId );
@@ -1374,11 +1374,11 @@ B2_API void b2PrismaticJoint_EnableMotor( b2JointId jointId, bool enableMotor );
 /// Is the prismatic joint motor enabled?
 B2_API bool b2PrismaticJoint_IsMotorEnabled( b2JointId jointId );
 
-/// Set the prismatic joint motor speed, usually in meters per second
-B2_API void b2PrismaticJoint_SetTargetMotorSpeed( b2JointId jointId, float motorSpeed );
+/// Set the prismatic joint motor velocity, usually in meters per second
+B2_API void b2PrismaticJoint_SetMotorVelocity( b2JointId jointId, float motorVelocity );
 
-/// Get the prismatic joint motor speed, usually in meters per second
-B2_API float b2PrismaticJoint_GetTargetMotorSpeed( b2JointId jointId );
+/// Get the prismatic joint motor velocity, usually in meters per second
+B2_API float b2PrismaticJoint_GetMotorVelocity( b2JointId jointId );
 
 /// Set the prismatic joint maximum motor force, usually in newtons
 B2_API void b2PrismaticJoint_SetMaxMotorForce( b2JointId jointId, float force );
@@ -1387,13 +1387,13 @@ B2_API void b2PrismaticJoint_SetMaxMotorForce( b2JointId jointId, float force );
 B2_API float b2PrismaticJoint_GetMaxMotorForce( b2JointId jointId );
 
 /// Get the current joint translation, usually in meters.
-B2_API float b2PrismaticJoint_GetCurrentTranslation( b2JointId jointId );
+B2_API float b2PrismaticJoint_GetTranslation( b2JointId jointId );
 
 /// Get the current joint translation velocity, usually in meters per second.
-B2_API float b2PrismaticJoint_GetCurrentSpeed( b2JointId jointId );
+B2_API float b2PrismaticJoint_GetVelocity( b2JointId jointId );
 
 /// Get the prismatic joint current motor force, usually in newtons
-B2_API float b2PrismaticJoint_GetCurrentMotorForce( b2JointId jointId );
+B2_API float b2PrismaticJoint_GetMotorForce( b2JointId jointId );
 
 /** @} */
 
@@ -1462,11 +1462,11 @@ B2_API void b2RevoluteJoint_EnableMotor( b2JointId jointId, bool enableMotor );
 /// Is the revolute joint motor enabled?
 B2_API bool b2RevoluteJoint_IsMotorEnabled( b2JointId jointId );
 
-/// Set the revolute joint motor speed in radians per second
-B2_API void b2RevoluteJoint_SetTargetMotorSpeed( b2JointId jointId, float motorSpeed );
+/// Set the revolute joint motor velocity in radians per second
+B2_API void b2RevoluteJoint_SetMotorVelocity( b2JointId jointId, float motorVelocity );
 
-/// Get the revolute joint motor speed in radians per second
-B2_API float b2RevoluteJoint_GetTargetMotorSpeed( b2JointId jointId );
+/// Get the revolute joint motor velocity in radians per second
+B2_API float b2RevoluteJoint_GetMotorVelocity( b2JointId jointId );
 
 /// Set the revolute joint maximum motor torque, usually in newton-meters
 B2_API void b2RevoluteJoint_SetMaxMotorTorque( b2JointId jointId, float torque );
@@ -1476,13 +1476,13 @@ B2_API float b2RevoluteJoint_GetMaxMotorTorque( b2JointId jointId );
 
 /// Get the revolute joint current angle in radians. This is the relative rotation of the joint
 /// frames.
-B2_API float b2RevoluteJoint_GetCurrentAngle( b2JointId jointId );
+B2_API float b2RevoluteJoint_GetAngle( b2JointId jointId );
 
-/// Get the current revolute joint motor speed in radians per second
-B2_API float b2RevoluteJoint_GetCurrentSpeed( b2JointId jointId );
+/// Get the current revolute joint angular velocity in radians per second
+B2_API float b2RevoluteJoint_GetVelocity( b2JointId jointId );
 
 /// Get the revolute joint current motor torque, usually in newton-meters
-B2_API float b2RevoluteJoint_GetCurrentMotorTorque( b2JointId jointId );
+B2_API float b2RevoluteJoint_GetMotorTorque( b2JointId jointId );
 
 /**@}*/
 
@@ -1582,11 +1582,11 @@ B2_API void b2WheelJoint_EnableMotor( b2JointId jointId, bool enableMotor );
 /// Is the wheel joint motor enabled?
 B2_API bool b2WheelJoint_IsMotorEnabled( b2JointId jointId );
 
-/// Set the wheel joint motor speed in radians per second
-B2_API void b2WheelJoint_SetTargetMotorSpeed( b2JointId jointId, float motorSpeed );
+/// Set the wheel joint motor velocity in radians per second
+B2_API void b2WheelJoint_SetMotorVelocity( b2JointId jointId, float motorVelocity );
 
-/// Get the wheel joint motor speed in radians per second
-B2_API float b2WheelJoint_GetTargetMotorSpeed( b2JointId jointId );
+/// Get the wheel joint motor velocity in radians per second
+B2_API float b2WheelJoint_GetMotorVelocity( b2JointId jointId );
 
 /// Set the wheel joint maximum motor torque, usually in newton-meters
 B2_API void b2WheelJoint_SetMaxMotorTorque( b2JointId jointId, float torque );
@@ -1595,7 +1595,7 @@ B2_API void b2WheelJoint_SetMaxMotorTorque( b2JointId jointId, float torque );
 B2_API float b2WheelJoint_GetMaxMotorTorque( b2JointId jointId );
 
 /// Get the wheel joint current motor torque, usually in newton-meters
-B2_API float b2WheelJoint_GetCurrentMotorTorque( b2JointId jointId );
+B2_API float b2WheelJoint_GetMotorTorque( b2JointId jointId );
 
 /**@}*/
 

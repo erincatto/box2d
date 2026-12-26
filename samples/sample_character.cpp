@@ -237,7 +237,7 @@ public:
 			jointDef.base.localFrameA.p = b2Body_GetLocalPoint( jointDef.base.bodyIdA, pivot );
 			jointDef.base.localFrameB.p = b2Body_GetLocalPoint( jointDef.base.bodyIdB, pivot );
 			jointDef.enableMotor = true;
-			jointDef.motorSpeed = 1.0f;
+			jointDef.motorVelocity = 1.0f;
 			jointDef.maxMotorTorque = 500.0f;
 
 			b2CreateRevoluteJoint( m_worldId, &jointDef );
@@ -614,7 +614,7 @@ public:
 			jointDef.base.localFrameA.p = b2Body_GetLocalPoint( jointDef.base.bodyIdA, pivot );
 			jointDef.base.localFrameB.p = b2Body_GetLocalPoint( jointDef.base.bodyIdB, pivot );
 			jointDef.enableMotor = true;
-			jointDef.motorSpeed = 1.0f;
+			jointDef.motorVelocity = 1.0f;
 			jointDef.maxMotorTorque = 500.0f;
 
 			b2CreateRevoluteJoint( m_worldId, &jointDef );

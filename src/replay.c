@@ -439,7 +439,7 @@ static void b2RecR_JointBase( b2RecReader* rdr, b2JointDef* base )
 	base->constraintHertz = b2RecR_F32( rdr );
 	base->constraintDampingRatio = b2RecR_F32( rdr );
 	base->drawScale = b2RecR_F32( rdr );
-	base->collideConnected = b2RecR_BOOL( rdr );
+	base->enableCollision = b2RecR_BOOL( rdr );
 	base->userData = NULL;
 }
 
@@ -447,18 +447,18 @@ b2DistanceJointDef b2RecR_DISTANCEJOINTDEF( b2RecReader* rdr )
 {
 	b2DistanceJointDef def = b2DefaultDistanceJointDef();
 	b2RecR_JointBase( rdr, &def.base );
-	def.length = b2RecR_F32( rdr );
+	def.restLength = b2RecR_F32( rdr );
 	def.enableSpring = b2RecR_BOOL( rdr );
 	def.lowerSpringForce = b2RecR_F32( rdr );
 	def.upperSpringForce = b2RecR_F32( rdr );
 	def.hertz = b2RecR_F32( rdr );
 	def.dampingRatio = b2RecR_F32( rdr );
 	def.enableLimit = b2RecR_BOOL( rdr );
-	def.minLength = b2RecR_F32( rdr );
-	def.maxLength = b2RecR_F32( rdr );
+	def.lowerLength = b2RecR_F32( rdr );
+	def.upperLength = b2RecR_F32( rdr );
 	def.enableMotor = b2RecR_BOOL( rdr );
 	def.maxMotorForce = b2RecR_F32( rdr );
-	def.motorSpeed = b2RecR_F32( rdr );
+	def.motorVelocity = b2RecR_F32( rdr );
 	return def;
 }
 
@@ -508,7 +508,7 @@ b2PrismaticJointDef b2RecR_PRISMATICJOINTDEF( b2RecReader* rdr )
 	def.upperTranslation = b2RecR_F32( rdr );
 	def.enableMotor = b2RecR_BOOL( rdr );
 	def.maxMotorForce = b2RecR_F32( rdr );
-	def.motorSpeed = b2RecR_F32( rdr );
+	def.motorVelocity = b2RecR_F32( rdr );
 	return def;
 }
 
@@ -541,7 +541,7 @@ b2RevoluteJointDef b2RecR_REVOLUTEJOINTDEF( b2RecReader* rdr )
 	def.upperAngle = b2RecR_F32( rdr );
 	def.enableMotor = b2RecR_BOOL( rdr );
 	def.maxMotorTorque = b2RecR_F32( rdr );
-	def.motorSpeed = b2RecR_F32( rdr );
+	def.motorVelocity = b2RecR_F32( rdr );
 	return def;
 }
 
@@ -577,7 +577,7 @@ b2WheelJointDef b2RecR_WHEELJOINTDEF( b2RecReader* rdr )
 	def.upperTranslation = b2RecR_F32( rdr );
 	def.enableMotor = b2RecR_BOOL( rdr );
 	def.maxMotorTorque = b2RecR_F32( rdr );
-	def.motorSpeed = b2RecR_F32( rdr );
+	def.motorVelocity = b2RecR_F32( rdr );
 	return def;
 }
 
@@ -1330,9 +1330,9 @@ static void b2RecDispatch_JointSetLocalFrameB( const b2RecArgs_JointSetLocalFram
 	b2Joint_SetLocalFrameB( b2RecMakeJointId( rdr, a->joint ), a->localFrame );
 }
 
-static void b2RecDispatch_JointSetCollideConnected( const b2RecArgs_JointSetCollideConnected* a, b2RecReader* rdr )
+static void b2RecDispatch_JointEnableCollision( const b2RecArgs_JointEnableCollision* a, b2RecReader* rdr )
 {
-	b2Joint_SetCollideConnected( b2RecMakeJointId( rdr, a->joint ), a->shouldCollide );
+	b2Joint_EnableCollision( b2RecMakeJointId( rdr, a->joint ), a->enableCollision );
 }
 
 static void b2RecDispatch_JointWakeBodies( const b2RecArgs_JointWakeBodies* a, b2RecReader* rdr )
@@ -1399,9 +1399,9 @@ static void b2RecDispatch_DistanceJointEnableMotor( const b2RecArgs_DistanceJoin
 	b2DistanceJoint_EnableMotor( b2RecMakeJointId( rdr, a->joint ), a->enableMotor );
 }
 
-static void b2RecDispatch_DistanceJointSetTargetMotorSpeed( const b2RecArgs_DistanceJointSetTargetMotorSpeed* a, b2RecReader* rdr )
+static void b2RecDispatch_DistanceJointSetMotorVelocity( const b2RecArgs_DistanceJointSetMotorVelocity* a, b2RecReader* rdr )
 {
-	b2DistanceJoint_SetTargetMotorSpeed( b2RecMakeJointId( rdr, a->joint ), a->motorSpeed );
+	b2DistanceJoint_SetMotorVelocity( b2RecMakeJointId( rdr, a->joint ), a->motorVelocity );
 }
 
 static void b2RecDispatch_DistanceJointSetMaxMotorForce( const b2RecArgs_DistanceJointSetMaxMotorForce* a, b2RecReader* rdr )
@@ -1529,9 +1529,9 @@ static void b2RecDispatch_PrismaticJointEnableMotor( const b2RecArgs_PrismaticJo
 	b2PrismaticJoint_EnableMotor( b2RecMakeJointId( rdr, a->joint ), a->enableMotor );
 }
 
-static void b2RecDispatch_PrismaticJointSetTargetMotorSpeed( const b2RecArgs_PrismaticJointSetTargetMotorSpeed* a, b2RecReader* rdr )
+static void b2RecDispatch_PrismaticJointSetMotorVelocity( const b2RecArgs_PrismaticJointSetMotorVelocity* a, b2RecReader* rdr )
 {
-	b2PrismaticJoint_SetTargetMotorSpeed( b2RecMakeJointId( rdr, a->joint ), a->motorSpeed );
+	b2PrismaticJoint_SetMotorVelocity( b2RecMakeJointId( rdr, a->joint ), a->motorVelocity );
 }
 
 static void b2RecDispatch_PrismaticJointSetMaxMotorForce( const b2RecArgs_PrismaticJointSetMaxMotorForce* a, b2RecReader* rdr )
@@ -1577,9 +1577,9 @@ static void b2RecDispatch_RevoluteJointEnableMotor( const b2RecArgs_RevoluteJoin
 	b2RevoluteJoint_EnableMotor( b2RecMakeJointId( rdr, a->joint ), a->enableMotor );
 }
 
-static void b2RecDispatch_RevoluteJointSetTargetMotorSpeed( const b2RecArgs_RevoluteJointSetTargetMotorSpeed* a, b2RecReader* rdr )
+static void b2RecDispatch_RevoluteJointSetMotorVelocity( const b2RecArgs_RevoluteJointSetMotorVelocity* a, b2RecReader* rdr )
 {
-	b2RevoluteJoint_SetTargetMotorSpeed( b2RecMakeJointId( rdr, a->joint ), a->motorSpeed );
+	b2RevoluteJoint_SetMotorVelocity( b2RecMakeJointId( rdr, a->joint ), a->motorVelocity );
 }
 
 static void b2RecDispatch_RevoluteJointSetMaxMotorTorque( const b2RecArgs_RevoluteJointSetMaxMotorTorque* a, b2RecReader* rdr )
@@ -1641,9 +1641,9 @@ static void b2RecDispatch_WheelJointEnableMotor( const b2RecArgs_WheelJointEnabl
 	b2WheelJoint_EnableMotor( b2RecMakeJointId( rdr, a->joint ), a->enableMotor );
 }
 
-static void b2RecDispatch_WheelJointSetTargetMotorSpeed( const b2RecArgs_WheelJointSetTargetMotorSpeed* a, b2RecReader* rdr )
+static void b2RecDispatch_WheelJointSetMotorVelocity( const b2RecArgs_WheelJointSetMotorVelocity* a, b2RecReader* rdr )
 {
-	b2WheelJoint_SetTargetMotorSpeed( b2RecMakeJointId( rdr, a->joint ), a->motorSpeed );
+	b2WheelJoint_SetMotorVelocity( b2RecMakeJointId( rdr, a->joint ), a->motorVelocity );
 }
 
 static void b2RecDispatch_WheelJointSetMaxMotorTorque( const b2RecArgs_WheelJointSetMaxMotorTorque* a, b2RecReader* rdr )
