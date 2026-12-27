@@ -406,7 +406,7 @@ public:
 		{
 			m_explosionPosition.x = ( 0.5f + m_cycleIndex ) * m_period - span;
 
-			b2ExplosionDef def = b2DefaultExplosionDef();
+			b2Explosion def = b2DefaultExplosion();
 			def.position = m_explosionPosition;
 			def.radius = radius;
 			def.falloff = 0.1f;

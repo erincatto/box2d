@@ -48,7 +48,7 @@ Bullets are not a general fix for tunneling. They cost a time of impact computat
 nearby body, so many bullets make the step slow. A bullet only stops at its first impact and loses
 the rest of its motion for that step, so it can look like it hits an invisible wall. Two bullets can
 still pass through each other. Before reaching for bullets, try making the thin shapes thicker,
-lowering `b2WorldDef::maximumLinearSpeed`, or using a smaller time step. For gunfire and other
+lowering `b2WorldDef::maxLinearSpeed`, or using a smaller time step. For gunfire and other
 projectiles that only need a hit result, a ray cast or shape cast is cheaper and more reliable. You
 can simulate a traveling bullet with multiple ray casts following a parabola with a straight segment
 for each time step in your game code.
@@ -76,7 +76,7 @@ Resting shapes may overlap slightly due to the soft constraint system. This is a
 trade-off. You can make contacts stiffer by using a smaller time step and more sub-steps. If you
 try that then you can increase `b2WorldDef::contactHertz` to reduce the softness.
 
-Deeper overlap is pushed apart at a limited speed, set by `b2WorldDef::contactSpeed`, so bodies
+Deeper overlap is pushed apart at a limited speed, set by `b2WorldDef::contactPushSpeed`, so bodies
 that start out overlapping separate over several steps instead of exploding. In large stacks some
 overlap can persist, because the weight has to pass down through every contact and the solver
 converges slowly. More sub-steps help. You should normally not need to tune the contact softness

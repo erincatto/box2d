@@ -263,8 +263,8 @@ b2SurfaceMaterial b2RecR_MATERIAL( b2RecReader* rdr )
 	m.friction = b2RecR_F32( rdr );
 	m.restitution = b2RecR_F32( rdr );
 	m.rollingResistance = b2RecR_F32( rdr );
-	m.tangentSpeed = b2RecR_F32( rdr );
-	m.userMaterialId = b2RecR_U64( rdr );
+	m.tangentVelocity = b2RecR_F32( rdr );
+	m.userMaterial = b2RecR_U64( rdr );
 	m.customColor = b2RecR_U32( rdr );
 	return m;
 }
@@ -338,7 +338,7 @@ b2BodyDef b2RecR_BODYDEF( b2RecReader* rdr )
 	def.name = b2RecR_STR( rdr );
 
 	(void)b2RecR_U64( rdr ); // userData (not preserved)
-	def.fixedRotation = b2RecR_BOOL( rdr );
+	def.isRotationFixed = b2RecR_BOOL( rdr );
 	def.enableSleep = b2RecR_BOOL( rdr );
 	def.isAwake = b2RecR_BOOL( rdr );
 	def.isBullet = b2RecR_BOOL( rdr );
@@ -415,9 +415,9 @@ b2ChainDef b2RecR_CHAINDEF( b2RecReader* rdr )
 	return def;
 }
 
-b2ExplosionDef b2RecR_EXPLOSIONDEF( b2RecReader* rdr )
+b2Explosion b2RecR_EXPLOSIONDEF( b2RecReader* rdr )
 {
-	b2ExplosionDef def = b2DefaultExplosionDef();
+	b2Explosion def = b2DefaultExplosion();
 	def.maskBits = b2RecR_U64( rdr );
 	def.position = b2RecR_POSITION( rdr );
 	def.radius = b2RecR_F32( rdr );
@@ -623,8 +623,6 @@ b2RayResult b2RecR_RAYRESULT( b2RecReader* rdr )
 	v.point = b2RecR_POSITION( rdr );
 	v.normal = b2RecR_VEC2( rdr );
 	v.fraction = b2RecR_F32( rdr );
-	v.nodeVisits = b2RecR_I32( rdr );
-	v.leafVisits = b2RecR_I32( rdr );
 	v.hit = b2RecR_BOOL( rdr );
 	return v;
 }
@@ -636,14 +634,6 @@ b2PlaneResult b2RecR_PLANERESULT( b2RecReader* rdr )
 	v.plane.offset = b2RecR_F32( rdr );
 	v.point = b2RecR_VEC2( rdr );
 	v.hit = b2RecR_BOOL( rdr );
-	return v;
-}
-
-b2TreeStats b2RecR_TREESTATS( b2RecReader* rdr )
-{
-	b2TreeStats v;
-	v.nodeVisits = b2RecR_I32( rdr );
-	v.leafVisits = b2RecR_I32( rdr );
 	return v;
 }
 
@@ -791,9 +781,9 @@ static void b2RecDispatch_Step( const b2RecArgs_Step* a, b2RecReader* rdr )
 	b2World_Step( rdr->replayWorldId, a->dt, a->subStepCount );
 }
 
-static void b2RecDispatch_WorldEnableSleeping( const b2RecArgs_WorldEnableSleeping* a, b2RecReader* rdr )
+static void b2RecDispatch_WorldEnableSleep( const b2RecArgs_WorldEnableSleep* a, b2RecReader* rdr )
 {
-	b2World_EnableSleeping( rdr->replayWorldId, a->flag );
+	b2World_EnableSleep( rdr->replayWorldId, a->flag );
 }
 
 static void b2RecDispatch_WorldEnableContinuous( const b2RecArgs_WorldEnableContinuous* a, b2RecReader* rdr )
@@ -1021,9 +1011,9 @@ static void b2RecDispatch_BodyWakeTouching( const b2RecArgs_BodyWakeTouching* a,
 	b2Body_WakeTouching( b2RecMakeBodyId( rdr, a->body ) );
 }
 
-static void b2RecDispatch_BodyEnableSleeping( const b2RecArgs_BodyEnableSleeping* a, b2RecReader* rdr )
+static void b2RecDispatch_BodyEnableSleep( const b2RecArgs_BodyEnableSleep* a, b2RecReader* rdr )
 {
-	b2Body_EnableSleeping( b2RecMakeBodyId( rdr, a->body ), a->flag );
+	b2Body_EnableSleep( b2RecMakeBodyId( rdr, a->body ), a->flag );
 }
 
 static void b2RecDispatch_BodySetSleepThreshold( const b2RecArgs_BodySetSleepThreshold* a, b2RecReader* rdr )
@@ -1046,9 +1036,9 @@ static void b2RecDispatch_BodyEnable( const b2RecArgs_BodyEnable* a, b2RecReader
 	b2Body_Enable( b2RecMakeBodyId( rdr, a->body ) );
 }
 
-static void b2RecDispatch_BodySetFixedRotation( const b2RecArgs_BodySetFixedRotation* a, b2RecReader* rdr )
+static void b2RecDispatch_BodySetRotationFixed( const b2RecArgs_BodySetRotationFixed* a, b2RecReader* rdr )
 {
-	b2Body_SetFixedRotation( b2RecMakeBodyId( rdr, a->body ), a->flag );
+	b2Body_SetRotationFixed( b2RecMakeBodyId( rdr, a->body ), a->flag );
 }
 
 static void b2RecDispatch_BodySetBullet( const b2RecArgs_BodySetBullet* a, b2RecReader* rdr )
@@ -1761,7 +1751,6 @@ static void b2RecDispatch_QueryOverlapAABB( const b2RecArgs_QueryOverlapAABB* a,
 		rdr->hits[i].id = b2RecMakeShapeId( rdr, b2RecR_SHAPEID( rdr ) );
 		rdr->hits[i].userReturnB = b2RecR_BOOL( rdr );
 	}
-	(void)b2RecR_TREESTATS( rdr );
 	if ( !rdr->ok )
 		return;
 	b2RecReplayQueryCtx rc = { rdr, rdr->hits, (int)n, 0 };
@@ -1790,7 +1779,6 @@ static void b2RecDispatch_QueryOverlapShape( const b2RecArgs_QueryOverlapShape* 
 		rdr->hits[i].id = b2RecMakeShapeId( rdr, b2RecR_SHAPEID( rdr ) );
 		rdr->hits[i].userReturnB = b2RecR_BOOL( rdr );
 	}
-	(void)b2RecR_TREESTATS( rdr );
 	if ( !rdr->ok )
 		return;
 	b2RecReplayQueryCtx rc = { rdr, rdr->hits, (int)n, 0 };
@@ -1844,7 +1832,6 @@ static void b2RecDispatch_QueryCastRay( const b2RecArgs_QueryCastRay* a, b2RecRe
 		rdr->hits[i].fraction = b2RecR_F32( rdr );
 		rdr->hits[i].userReturnF = b2RecR_F32( rdr );
 	}
-	(void)b2RecR_TREESTATS( rdr );
 	if ( !rdr->ok )
 		return;
 	b2RecReplayQueryCtx rc = { rdr, rdr->hits, (int)n, 0 };
@@ -1876,7 +1863,6 @@ static void b2RecDispatch_QueryCastShape( const b2RecArgs_QueryCastShape* a, b2R
 		rdr->hits[i].fraction = b2RecR_F32( rdr );
 		rdr->hits[i].userReturnF = b2RecR_F32( rdr );
 	}
-	(void)b2RecR_TREESTATS( rdr );
 	if ( !rdr->ok )
 		return;
 	b2RecReplayQueryCtx rc = { rdr, rdr->hits, (int)n, 0 };

@@ -171,7 +171,7 @@ b2SurfaceMaterial b2RecR_MATERIAL( b2RecReader* rdr );
 b2MassData b2RecR_MASSDATA( b2RecReader* rdr );
 b2Plane b2RecR_PLANE( b2RecReader* rdr );
 const char* b2RecR_STR( b2RecReader* rdr );
-b2ExplosionDef b2RecR_EXPLOSIONDEF( b2RecReader* rdr );
+b2Explosion b2RecR_EXPLOSIONDEF( b2RecReader* rdr );
 b2BodyDef b2RecR_BODYDEF( b2RecReader* rdr );
 b2ShapeDef b2RecR_SHAPEDEF( b2RecReader* rdr );
 b2ChainDef b2RecR_CHAINDEF( b2RecReader* rdr );
@@ -190,7 +190,6 @@ b2QueryFilter b2RecR_QUERYFILTER( b2RecReader* rdr );
 b2ShapeProxy b2RecR_SHAPEPROXY( b2RecReader* rdr );
 b2RayResult b2RecR_RAYRESULT( b2RecReader* rdr );
 b2PlaneResult b2RecR_PLANERESULT( b2RecReader* rdr );
-b2TreeStats b2RecR_TREESTATS( b2RecReader* rdr );
 
 // Grow the reader's hit scratch to at least n entries
 void b2RecEnsureHits( b2RecReader* rdr, int n );

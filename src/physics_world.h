@@ -217,6 +217,7 @@ typedef struct b2World
 	bool locked;
 	bool enableWarmStarting;
 	bool enableContinuous;
+	bool enableSSE2Fallback;
 	bool inUse;
 } b2World;
 

@@ -502,7 +502,7 @@ public:
 	{
 		if ( ImGui::Button( "Explode" ) )
 		{
-			b2ExplosionDef def = b2DefaultExplosionDef();
+			b2Explosion def = b2DefaultExplosion();
 			def.position = { 0.0f, 10.0f };
 			def.radius = 10.0f;
 			def.falloff = 5.0f;
@@ -1818,7 +1818,7 @@ public:
 			b2Pos position = { 0.0f, 8.0f };
 			bodyDef.name = "platform";
 			bodyDef.position = position;
-			bodyDef.fixedRotation = true;
+			bodyDef.isRotationFixed = true;
 			b2BodyId platformId = b2CreateBody( m_worldId, &bodyDef );
 			b2Polygon platform = b2MakeBox( 2.0f, 0.05f );
 			b2CreatePolygonShape( platformId, &shapeDef, &platform );
@@ -1838,7 +1838,7 @@ public:
 
 			bodyDef.name = nullptr;
 			bodyDef.position = { 0.0f, 9.0f };
-			bodyDef.fixedRotation = false;
+			bodyDef.isRotationFixed = false;
 			m_circleId = b2CreateBody( m_worldId, &bodyDef );
 			b2Circle circle = { b2Vec2_zero, 0.5f };
 			b2CreateCircleShape( m_circleId, &shapeDef, &circle );

@@ -294,12 +294,12 @@ int RecordingTest( void )
 	b2Body_SetGravityScale( bodyId, 0.9f );
 	b2Body_SetSleepThreshold( bodyId, 0.02f );
 	b2Body_SetSafetyFactor( disableId, 0.25f );
-	b2Body_EnableSleeping( bodyId, false );
+	b2Body_EnableSleep( bodyId, false );
 	b2Body_SetBullet( bodyId, true );
 	b2Body_EnableContactRecycling( bodyId, false );
 	b2Body_EnableContactEvents( bodyId, true );
 	b2Body_EnableHitEvents( bodyId, true );
-	b2Body_SetFixedRotation( bodyId, true );
+	b2Body_SetRotationFixed( bodyId, true );
 	b2MassData md = { 2.0f, { 0.0f, 0.0f }, 0.5f };
 	b2Body_SetMassData( bodyId, md );
 	b2Body_UpdateMassFromShapes( bodyId );
@@ -482,7 +482,7 @@ int RecordingTest( void )
 
 	// Exercise world config mutators
 	b2World_SetGravity( worldId, (b2Vec2){ 0.0f, -9.8f } );
-	b2World_EnableSleeping( worldId, true );
+	b2World_EnableSleep( worldId, true );
 	b2World_EnableContinuous( worldId, true );
 	b2World_EnableWarmStarting( worldId, true );
 	b2World_SetRestitutionThreshold( worldId, 1.5f );
@@ -493,7 +493,7 @@ int RecordingTest( void )
 	b2World_SetContactRecycleDistance( worldId, 0.05f );
 	b2World_SetMaxLinearSpeed( worldId, 100.0f );
 	b2World_RebuildStaticTree( worldId );
-	b2ExplosionDef explosion = b2DefaultExplosionDef();
+	b2Explosion explosion = b2DefaultExplosion();
 	explosion.position = (b2Pos){ 0.0f, 4.0f };
 	explosion.radius = 3.0f;
 	explosion.falloff = 1.0f;

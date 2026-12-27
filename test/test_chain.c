@@ -69,7 +69,7 @@ static b2ChainId CreateTaggedChain( b2BodyId bodyId, const b2Vec2* points, int p
 	for ( int i = 0; i < materialCount; ++i )
 	{
 		materials[i] = b2DefaultSurfaceMaterial();
-		materials[i].userMaterialId = (uint64_t)( i + 1 );
+		materials[i].userMaterial = (uint64_t)( i + 1 );
 	}
 
 	b2ChainDef chainDef = b2DefaultChainDef();
@@ -90,7 +90,7 @@ static void ReadSegmentTags( b2ChainId chainId, uint64_t* tags, int count )
 	b2Chain_GetSegments( chainId, segments, count );
 	for ( int i = 0; i < count; ++i )
 	{
-		tags[i] = b2Shape_GetSurfaceMaterial( segments[i] ).userMaterialId;
+		tags[i] = b2Shape_GetSurfaceMaterial( segments[i] ).userMaterial;
 	}
 }
 
@@ -206,7 +206,7 @@ static int LoopMaterialTest( void )
 	ReadSegmentTags( chainId, created, 4 );
 
 	b2SurfaceMaterial material = b2DefaultSurfaceMaterial();
-	material.userMaterialId = 99;
+	material.userMaterial = 99;
 
 	BeginCountingAsserts();
 	b2Chain_SetSurfaceMaterial( chainId, 1, &material );
@@ -217,7 +217,7 @@ static int LoopMaterialTest( void )
 	ReadSegmentTags( chainId, updated, 4 );
 	for ( int i = 0; i < 4; ++i )
 	{
-		reported[i] = b2Chain_GetSurfaceMaterial( chainId, i ).userMaterialId;
+		reported[i] = b2Chain_GetSurfaceMaterial( chainId, i ).userMaterial;
 	}
 
 	b2DestroyWorld( worldId );
@@ -252,11 +252,11 @@ static int OpenMaterialTest( void )
 	ReadSegmentTags( chainId, created, 5 );
 
 	b2SurfaceMaterial material = b2DefaultSurfaceMaterial();
-	material.userMaterialId = 99;
+	material.userMaterial = 99;
 
 	BeginCountingAsserts();
 	b2Chain_SetSurfaceMaterial( chainId, 0, &material );
-	material.userMaterialId = 98;
+	material.userMaterial = 98;
 	b2Chain_SetSurfaceMaterial( chainId, 4, &material );
 	int assertsTripped = EndCountingAsserts();
 
@@ -265,7 +265,7 @@ static int OpenMaterialTest( void )
 	ReadSegmentTags( chainId, updated, 5 );
 	for ( int i = 0; i < 5; ++i )
 	{
-		reported[i] = b2Chain_GetSurfaceMaterial( chainId, i ).userMaterialId;
+		reported[i] = b2Chain_GetSurfaceMaterial( chainId, i ).userMaterial;
 	}
 
 	b2DestroyWorld( worldId );
@@ -307,7 +307,7 @@ static int SingleMaterialTest( void )
 	ReadSegmentTags( chainId, created, 5 );
 
 	b2SurfaceMaterial material = b2DefaultSurfaceMaterial();
-	material.userMaterialId = 99;
+	material.userMaterial = 99;
 
 	BeginCountingAsserts();
 	b2Chain_SetAllSurfaceMaterials( chainId, &material );
@@ -318,7 +318,7 @@ static int SingleMaterialTest( void )
 
 	// One material at creation must not narrow the segment index, which is what the old count
 	// bound would have rejected here
-	material.userMaterialId = 98;
+	material.userMaterial = 98;
 	BeginCountingAsserts();
 	b2Chain_SetSurfaceMaterial( chainId, 2, &material );
 	assertsTripped += EndCountingAsserts();
@@ -328,7 +328,7 @@ static int SingleMaterialTest( void )
 	ReadSegmentTags( chainId, single, 5 );
 	for ( int i = 0; i < 5; ++i )
 	{
-		reported[i] = b2Chain_GetSurfaceMaterial( chainId, i ).userMaterialId;
+		reported[i] = b2Chain_GetSurfaceMaterial( chainId, i ).userMaterial;
 	}
 
 	b2DestroyWorld( worldId );

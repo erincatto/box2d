@@ -467,14 +467,6 @@ int main( int argc, char** argv )
 			}
 		}
 
-		if ( benchmark->stepFcn == StepQueries || benchmark->stepFcn == StepTreeCast || benchmark->stepFcn == StepTileWorld )
-		{
-			b2TreeStats stats = benchmark->stepFcn == StepQueries	 ? GetQueryBenchmarkStats()
-								: benchmark->stepFcn == StepTreeCast ? GetTreeCastBenchmarkStats()
-																	 : GetTileWorldBenchmarkStats();
-			printf( "query visits per step: %d node, %d leaf\n", stats.nodeVisits / stepCount, stats.leafVisits / stepCount );
-		}
-
 		printf( "body %d / shape %d / contact %d / joint %d / stack %d\n", counters.bodyCount, counters.shapeCount,
 				counters.contactCount, counters.jointCount, counters.stackUsed );
 		printf( "color counts:" );

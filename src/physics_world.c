@@ -151,8 +151,8 @@ b2WorldId b2CreateWorld( const b2WorldDef* def )
 	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->hitEventThreshold ), (b2WorldId){ 0 } );
 	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->contactHertz ), (b2WorldId){ 0 } );
 	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->contactDampingRatio ), (b2WorldId){ 0 } );
-	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->contactSpeed ), (b2WorldId){ 0 } );
-	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->maximumLinearSpeed ) && def->maximumLinearSpeed > 0.0f,
+	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->contactPushSpeed ), (b2WorldId){ 0 } );
+	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->maxLinearSpeed ) && def->maxLinearSpeed > 0.0f,
 						   (b2WorldId){ 0 } );
 
 	if ( b2IsDenormalFlushEnabled() )
@@ -257,8 +257,8 @@ b2WorldId b2CreateWorld( const b2WorldDef* def )
 	// Clamp this to avoid overflowing the solver sync flags.
 	world->restitutionIterations = b2ClampInt( def->restitutionIterations, 0, B2_MAX_RESTITUTION_ITERATIONS );
 	world->enableRestitutionPropagation = def->enableRestitutionPropagation;
-	world->maxLinearSpeed = def->maximumLinearSpeed;
-	world->contactSpeed = b2ClampFloat( def->contactSpeed, 0.0f, FLT_MAX );
+	world->maxLinearSpeed = def->maxLinearSpeed;
+	world->contactSpeed = b2ClampFloat( def->contactPushSpeed, 0.0f, FLT_MAX );
 	world->contactHertz = b2ClampFloat( def->contactHertz, 0.0f, FLT_MAX );
 	world->contactDampingRatio = b2ClampFloat( def->contactDampingRatio, 0.0f, FLT_MAX );
 	world->contactRecycleDistance = B2_CONTACT_RECYCLE_DISTANCE;
@@ -2150,7 +2150,7 @@ bool b2Contact_IsValid( b2ContactId id )
 	return id.generation == contact->generation;
 }
 
-void b2World_EnableSleeping( b2WorldId worldId, bool flag )
+void b2World_EnableSleep( b2WorldId worldId, bool flag )
 {
 	b2World* world = b2GetWorldFromId( worldId );
 	B2_ASSERT( world->locked == false );
@@ -2159,7 +2159,7 @@ void b2World_EnableSleeping( b2WorldId worldId, bool flag )
 		return;
 	}
 
-	B2_REC( world, WorldEnableSleeping, worldId, flag );
+	B2_REC( world, WorldEnableSleep, worldId, flag );
 
 	if ( flag == world->enableSleep )
 	{
@@ -2182,7 +2182,7 @@ void b2World_EnableSleeping( b2WorldId worldId, bool flag )
 	}
 }
 
-bool b2World_IsSleepingEnabled( b2WorldId worldId )
+bool b2World_IsSleepEnabled( b2WorldId worldId )
 {
 	b2World* world = b2GetWorldFromId( worldId );
 	return world->enableSleep;
@@ -2217,7 +2217,14 @@ void b2World_EnableSSE2Fallback( b2WorldId worldId, bool flag )
 		return;
 	}
 
+	world->enableSSE2Fallback = flag;
 	world->simdWidth = flag ? 4 : b2GetSIMDWidth();
+}
+
+bool b2World_IsSSE2FallbackEnabled( b2WorldId worldId )
+{
+	b2World* world = b2GetWorldFromId( worldId );
+	return world->enableSSE2Fallback;
 }
 
 int b2World_GetAwakeBodyCount( b2WorldId worldId )
@@ -2383,9 +2390,9 @@ float b2World_GetContactRecycleDistance( b2WorldId worldId )
 	return world->contactRecycleDistance;
 }
 
-void b2World_SetMaxLinearSpeed( b2WorldId worldId, float maximumLinearSpeed )
+void b2World_SetMaxLinearSpeed( b2WorldId worldId, float maxLinearSpeed )
 {
-	B2_CHECK_INPUT( b2IsValidFloat( maximumLinearSpeed ) && maximumLinearSpeed > 0.0f );
+	B2_CHECK_INPUT( b2IsValidFloat( maxLinearSpeed ) && maxLinearSpeed > 0.0f );
 
 	b2World* world = b2GetWorldFromId( worldId );
 	B2_ASSERT( world->locked == false );
@@ -2394,9 +2401,9 @@ void b2World_SetMaxLinearSpeed( b2WorldId worldId, float maximumLinearSpeed )
 		return;
 	}
 
-	B2_REC( world, WorldSetMaxLinearSpeed, worldId, maximumLinearSpeed );
+	B2_REC( world, WorldSetMaxLinearSpeed, worldId, maxLinearSpeed );
 
-	world->maxLinearSpeed = maximumLinearSpeed;
+	world->maxLinearSpeed = maxLinearSpeed;
 }
 
 float b2World_GetMaxLinearSpeed( b2WorldId worldId )
@@ -2834,16 +2841,14 @@ static bool TreeQueryCallback( int proxyId, uint64_t userData, void* context )
 	return result;
 }
 
-b2TreeStats b2World_OverlapAABB( b2WorldId worldId, b2Pos origin, b2AABB aabb, b2QueryFilter filter,
-								 b2OverlapResultCallbackFcn* fcn, void* context )
+void b2World_OverlapAABB( b2WorldId worldId, b2Pos origin, b2AABB aabb, b2QueryFilter filter,
+						  b2OverlapResultCallbackFcn* fcn, void* context )
 {
-	b2TreeStats treeStats = { 0 };
-
 	b2World* world = b2GetWorldFromId( worldId );
 	B2_ASSERT( world->locked == false );
 	if ( world->locked )
 	{
-		return treeStats;
+		return;
 	}
 
 	B2_ASSERT( b2IsValidPos( origin ) );
@@ -2870,21 +2875,14 @@ b2TreeStats b2World_OverlapAABB( b2WorldId worldId, b2Pos origin, b2AABB aabb, b
 
 	for ( int i = 0; i < b2_bodyTypeCount; ++i )
 	{
-		b2TreeStats treeResult = b2DynamicTree_OverlapAABB( world->broadPhase.trees + i, worldBox, filter.maskBits,
-															TreeQueryCallback, &worldContext );
-
-		treeStats.nodeVisits += treeResult.nodeVisits;
-		treeStats.leafVisits += treeResult.leafVisits;
+		b2DynamicTree_OverlapAABB( world->broadPhase.trees + i, worldBox, filter.maskBits, TreeQueryCallback, &worldContext );
 	}
 
 	if ( world->recording != NULL )
 	{
 		b2RecPatchU32( &recWriter.buf, recWriter.countOffset, recWriter.hitCount );
-		b2RecW_TREESTATS( &recWriter.buf, treeStats );
 		b2RecQueryCommit( world->recording, 0xE0, &recWriter );
 	}
-
-	return treeStats;
 }
 
 typedef struct WorldOverlapContext
@@ -2938,16 +2936,14 @@ static bool TreeOverlapCallback( int proxyId, uint64_t userData, void* context )
 	return result;
 }
 
-b2TreeStats b2World_OverlapShape( b2WorldId worldId, b2Pos origin, const b2ShapeProxy* proxy, b2QueryFilter filter,
-								  b2OverlapResultCallbackFcn* fcn, void* context )
+void b2World_OverlapShape( b2WorldId worldId, b2Pos origin, const b2ShapeProxy* proxy, b2QueryFilter filter,
+						   b2OverlapResultCallbackFcn* fcn, void* context )
 {
-	b2TreeStats treeStats = { 0 };
-
 	b2World* world = b2GetWorldFromId( worldId );
 	B2_ASSERT( world->locked == false );
 	if ( world->locked )
 	{
-		return treeStats;
+		return;
 	}
 
 	B2_ASSERT( b2IsValidPos( origin ) );
@@ -2974,21 +2970,14 @@ b2TreeStats b2World_OverlapShape( b2WorldId worldId, b2Pos origin, const b2Shape
 
 	for ( int i = 0; i < b2_bodyTypeCount; ++i )
 	{
-		b2TreeStats treeResult = b2DynamicTree_OverlapAABB( world->broadPhase.trees + i, aabb, filter.maskBits,
-															TreeOverlapCallback, &worldContext );
-
-		treeStats.nodeVisits += treeResult.nodeVisits;
-		treeStats.leafVisits += treeResult.leafVisits;
+		b2DynamicTree_OverlapAABB( world->broadPhase.trees + i, aabb, filter.maskBits, TreeOverlapCallback, &worldContext );
 	}
 
 	if ( world->recording != NULL )
 	{
 		b2RecPatchU32( &recWriter.buf, recWriter.countOffset, recWriter.hitCount );
-		b2RecW_TREESTATS( &recWriter.buf, treeStats );
 		b2RecQueryCommit( world->recording, 0xE1, &recWriter );
 	}
-
-	return treeStats;
 }
 
 typedef struct WorldRayCastContext
@@ -3043,16 +3032,14 @@ static float RayCastCallback( const b2RayCastInput* input, int proxyId, uint64_t
 	return input->maxFraction;
 }
 
-b2TreeStats b2World_CastRay( b2WorldId worldId, b2Pos origin, b2Vec2 translation, b2QueryFilter filter,
-							 b2CastResultCallbackFcn* fcn, void* context )
+void b2World_CastRay( b2WorldId worldId, b2Pos origin, b2Vec2 translation, b2QueryFilter filter,
+					  b2CastResultCallbackFcn* fcn, void* context )
 {
-	b2TreeStats treeStats = { 0 };
-
 	b2World* world = b2GetWorldFromId( worldId );
 	B2_ASSERT( world->locked == false );
 	if ( world->locked )
 	{
-		return treeStats;
+		return;
 	}
 
 	B2_ASSERT( b2IsValidPos( origin ) );
@@ -3081,10 +3068,7 @@ b2TreeStats b2World_CastRay( b2WorldId worldId, b2Pos origin, b2Vec2 translation
 
 	for ( int i = 0; i < b2_bodyTypeCount; ++i )
 	{
-		b2TreeStats treeResult = b2DynamicTree_CastRay( world->broadPhase.trees + i, &input, filter.maskBits,
-														RayCastCallback, &worldContext );
-		treeStats.nodeVisits += treeResult.nodeVisits;
-		treeStats.leafVisits += treeResult.leafVisits;
+		b2DynamicTree_CastRay( world->broadPhase.trees + i, &input, filter.maskBits, RayCastCallback, &worldContext );
 
 		if ( worldContext.fraction == 0.0f )
 		{
@@ -3097,11 +3081,8 @@ b2TreeStats b2World_CastRay( b2WorldId worldId, b2Pos origin, b2Vec2 translation
 	if ( world->recording != NULL )
 	{
 		b2RecPatchU32( &recWriter.buf, recWriter.countOffset, recWriter.hitCount );
-		b2RecW_TREESTATS( &recWriter.buf, treeStats );
 		b2RecQueryCommit( world->recording, 0xE2, &recWriter );
 	}
-
-	return treeStats;
 }
 
 // This callback finds the closest hit. This is the most common callback used in games.
@@ -3141,10 +3122,7 @@ b2RayResult b2World_CastRayClosest( b2WorldId worldId, b2Pos origin, b2Vec2 tran
 
 	for ( int i = 0; i < b2_bodyTypeCount; ++i )
 	{
-		b2TreeStats treeResult = b2DynamicTree_CastRay( world->broadPhase.trees + i, &input, filter.maskBits,
-														RayCastCallback, &worldContext );
-		result.nodeVisits += treeResult.nodeVisits;
-		result.leafVisits += treeResult.leafVisits;
+		b2DynamicTree_CastRay( world->broadPhase.trees + i, &input, filter.maskBits, RayCastCallback, &worldContext );
 
 		if ( worldContext.fraction == 0.0f )
 		{
@@ -3227,16 +3205,14 @@ static float ShapeCastCallback( const b2BoxCastInput* input, int proxyId, uint64
 	return input->maxFraction;
 }
 
-b2TreeStats b2World_CastShape( b2WorldId worldId, b2Pos origin, const b2ShapeProxy* proxy, b2Vec2 translation,
-							   b2QueryFilter filter, b2CastResultCallbackFcn* fcn, void* context )
+void b2World_CastShape( b2WorldId worldId, b2Pos origin, const b2ShapeProxy* proxy, b2Vec2 translation,
+						b2QueryFilter filter, b2CastResultCallbackFcn* fcn, void* context )
 {
-	b2TreeStats treeStats = { 0 };
-
 	b2World* world = b2GetWorldFromId( worldId );
 	B2_ASSERT( world->locked == false );
 	if ( world->locked )
 	{
-		return treeStats;
+		return;
 	}
 
 	B2_ASSERT( b2IsValidPos( origin ) );
@@ -3275,10 +3251,7 @@ b2TreeStats b2World_CastShape( b2WorldId worldId, b2Pos origin, const b2ShapePro
 
 	for ( int i = 0; i < b2_bodyTypeCount; ++i )
 	{
-		b2TreeStats treeResult = b2DynamicTree_CastBox( world->broadPhase.trees + i, &treeInput, filter.maskBits,
-														ShapeCastCallback, &worldContext );
-		treeStats.nodeVisits += treeResult.nodeVisits;
-		treeStats.leafVisits += treeResult.leafVisits;
+		b2DynamicTree_CastBox( world->broadPhase.trees + i, &treeInput, filter.maskBits, ShapeCastCallback, &worldContext );
 
 		if ( worldContext.fraction == 0.0f )
 		{
@@ -3291,11 +3264,8 @@ b2TreeStats b2World_CastShape( b2WorldId worldId, b2Pos origin, const b2ShapePro
 	if ( world->recording != NULL )
 	{
 		b2RecPatchU32( &recWriter.buf, recWriter.countOffset, recWriter.hitCount );
-		b2RecW_TREESTATS( &recWriter.buf, treeStats );
 		b2RecQueryCommit( world->recording, 0xE3, &recWriter );
 	}
-
-	return treeStats;
 }
 
 typedef struct WorldMoverCastContext
@@ -3634,7 +3604,7 @@ static bool ExplosionCallback( int proxyId, uint64_t userData, void* context )
 	return true;
 }
 
-void b2World_Explode( b2WorldId worldId, const b2ExplosionDef* explosionDef )
+void b2World_Explode( b2WorldId worldId, const b2Explosion* explosionDef )
 {
 	uint64_t maskBits = explosionDef->maskBits;
 	b2Pos position = explosionDef->position;

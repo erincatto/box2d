@@ -82,13 +82,13 @@ B2_API b2JointEvents b2World_GetJointEvents( b2WorldId worldId );
 /// Overlap test for all shapes that *potentially* overlap the provided AABB. The AABB is relative
 /// to the origin, which keeps the test precise far from the world origin in large world mode. Near
 /// the origin pass b2Pos_zero and a world AABB.
-B2_API b2TreeStats b2World_OverlapAABB( b2WorldId worldId, b2Pos origin, b2AABB aabb, b2QueryFilter filter,
-										b2OverlapResultCallbackFcn* fcn, void* context );
+B2_API void b2World_OverlapAABB( b2WorldId worldId, b2Pos origin, b2AABB aabb, b2QueryFilter filter,
+								 b2OverlapResultCallbackFcn* fcn, void* context );
 
 /// Overlap test for all shapes that overlap the provided shape proxy. The proxy points are relative
 /// to the origin. Near the origin pass b2Pos_zero and world points.
-B2_API b2TreeStats b2World_OverlapShape( b2WorldId worldId, b2Pos origin, const b2ShapeProxy* proxy,
-										 b2QueryFilter filter, b2OverlapResultCallbackFcn* fcn, void* context );
+B2_API void b2World_OverlapShape( b2WorldId worldId, b2Pos origin, const b2ShapeProxy* proxy, b2QueryFilter filter,
+								  b2OverlapResultCallbackFcn* fcn, void* context );
 
 /// Cast a ray into the world to collect shapes in the path of the ray. Your callback function
 /// controls whether you get the closest point, any point, or n-points.
@@ -99,9 +99,8 @@ B2_API b2TreeStats b2World_OverlapShape( b2WorldId worldId, b2Pos origin, const 
 /// @param filter Contains bit flags to filter unwanted shapes from the results
 /// @param fcn A user implemented callback function
 /// @param context A user context that is passed along to the callback function
-/// @return traversal performance counters
-B2_API b2TreeStats b2World_CastRay( b2WorldId worldId, b2Pos origin, b2Vec2 translation, b2QueryFilter filter,
-									b2CastResultCallbackFcn* fcn, void* context );
+B2_API void b2World_CastRay( b2WorldId worldId, b2Pos origin, b2Vec2 translation, b2QueryFilter filter,
+							 b2CastResultCallbackFcn* fcn, void* context );
 
 /// Cast a ray into the world to collect the closest hit. This is a convenience function. Ignores
 /// initial overlap. This is less general than b2World_CastRay() and does not allow for custom
@@ -111,8 +110,8 @@ B2_API b2RayResult b2World_CastRayClosest( b2WorldId worldId, b2Pos origin, b2Ve
 /// Cast a shape through the world. Similar to a ray cast except that a shape is cast instead of a
 /// point. The proxy points are relative to the origin. Callback points are world positions.
 /// @see b2World_CastRay
-B2_API b2TreeStats b2World_CastShape( b2WorldId worldId, b2Pos origin, const b2ShapeProxy* proxy, b2Vec2 translation,
-									  b2QueryFilter filter, b2CastResultCallbackFcn* fcn, void* context );
+B2_API void b2World_CastShape( b2WorldId worldId, b2Pos origin, const b2ShapeProxy* proxy, b2Vec2 translation,
+							   b2QueryFilter filter, b2CastResultCallbackFcn* fcn, void* context );
 
 /// Cast a capsule mover through the world. This is a special shape cast that handles sliding along
 /// other shapes while reducing clipping. The mover capsule is relative to the origin. Near the
@@ -129,10 +128,10 @@ B2_API void b2World_CollideMover( b2WorldId worldId, b2Pos origin, const b2Capsu
 /// Enable/disable sleep. If your application does not need sleeping, you can gain some performance
 /// by disabling sleep completely at the world level.
 /// @see b2WorldDef
-B2_API void b2World_EnableSleeping( b2WorldId worldId, bool flag );
+B2_API void b2World_EnableSleep( b2WorldId worldId, bool flag );
 
 /// Is body sleeping enabled?
-B2_API bool b2World_IsSleepingEnabled( b2WorldId worldId );
+B2_API bool b2World_IsSleepEnabled( b2WorldId worldId );
 
 /// Enable/disable continuous collision between dynamic and static bodies. Generally you should keep
 /// continuous collision enabled to prevent fast moving objects from going through static objects.
@@ -190,8 +189,8 @@ B2_API b2Vec2 b2World_GetGravity( b2WorldId worldId );
 
 /// Apply a radial explosion
 /// @param worldId The world id
-/// @param explosionDef The explosion definition
-B2_API void b2World_Explode( b2WorldId worldId, const b2ExplosionDef* explosionDef );
+/// @param explosion The explosion parameters
+B2_API void b2World_Explode( b2WorldId worldId, const b2Explosion* explosion );
 
 /// Adjust contact tuning parameters
 /// @param worldId The world id
@@ -212,7 +211,7 @@ B2_API void b2World_SetContactRecycleDistance( b2WorldId worldId, float recycleD
 B2_API float b2World_GetContactRecycleDistance( b2WorldId worldId );
 
 /// Set the maximum linear speed. Usually in m/s.
-B2_API void b2World_SetMaxLinearSpeed( b2WorldId worldId, float maximumLinearSpeed );
+B2_API void b2World_SetMaxLinearSpeed( b2WorldId worldId, float maxLinearSpeed );
 
 /// Get the maximum linear speed. Usually in m/s.
 B2_API float b2World_GetMaxLinearSpeed( b2WorldId worldId );
@@ -226,6 +225,8 @@ B2_API bool b2World_IsWarmStartingEnabled( b2WorldId worldId );
 
 /// Force SSE2 to be used even when AVX2 is available. This is for testing.
 B2_API void b2World_EnableSSE2Fallback( b2WorldId worldId, bool flag );
+
+B2_API bool b2World_IsSSE2FallbackEnabled( b2WorldId worldId );
 
 /// Get the number of awake bodies.
 B2_API int b2World_GetAwakeBodyCount( b2WorldId worldId );
@@ -246,10 +247,10 @@ B2_API void b2World_SetUserData( b2WorldId worldId, void* userData );
 B2_API void* b2World_GetUserData( b2WorldId worldId );
 
 /// Set the friction callback. Passing NULL resets to default.
-B2_API void b2World_SetFrictionCallback( b2WorldId worldId, b2FrictionCallbackFcn* callback );
+B2_API void b2World_SetFrictionCallback( b2WorldId worldId, b2FrictionCallbackFcn* fcn );
 
 /// Set the restitution callback. Passing NULL resets to default.
-B2_API void b2World_SetRestitutionCallback( b2WorldId worldId, b2RestitutionCallbackFcn* callback );
+B2_API void b2World_SetRestitutionCallback( b2WorldId worldId, b2RestitutionCallbackFcn* fcn );
 
 /// Set the worker count. Must be in the range [1, B2_MAX_WORKERS]
 B2_API void b2World_SetWorkerCount( b2WorldId worldId, int count );
@@ -572,10 +573,10 @@ B2_API void b2Body_WakeTouching( b2BodyId bodyId );
 
 /// Enable or disable sleeping for this body. If sleeping is disabled the body will wake (and the
 /// entire island).
-B2_API void b2Body_EnableSleeping( b2BodyId bodyId, bool enableSleep );
+B2_API void b2Body_EnableSleep( b2BodyId bodyId, bool enableSleep );
 
 /// Returns true if sleeping is enabled for this body
-B2_API bool b2Body_IsSleepingEnabled( b2BodyId bodyId );
+B2_API bool b2Body_IsSleepEnabled( b2BodyId bodyId );
 
 /// Set the sleep threshold, usually in meters per second
 B2_API void b2Body_SetSleepThreshold( b2BodyId bodyId, float sleepThreshold );
@@ -601,10 +602,10 @@ B2_API void b2Body_Enable( b2BodyId bodyId );
 
 /// Fix the rotation of this body by setting the inverse inertia to zero in the solver. It doesn't affect the main
 /// inertia value. Sets the angular velocity to zero.
-B2_API void b2Body_SetFixedRotation( b2BodyId bodyId, bool flag );
+B2_API void b2Body_SetRotationFixed( b2BodyId bodyId, bool flag );
 
 /// Does this body have fixed rotation?
-B2_API bool b2Body_IsFixedRotation( b2BodyId bodyId );
+B2_API bool b2Body_IsRotationFixed( b2BodyId bodyId );
 
 /// Set this body to be a bullet. A bullet does continuous collision detection against dynamic
 /// and kinematic bodies (but not other bullets). This only works on dynamic bodies.

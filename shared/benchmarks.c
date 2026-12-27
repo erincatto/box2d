@@ -32,7 +32,7 @@ b2Capacity GetJointGridCapacity( void )
 
 void CreateJointGrid( b2WorldId worldId )
 {
-	b2World_EnableSleeping( worldId, false );
+	b2World_EnableSleep( worldId, false );
 
 	int N = BENCHMARK_DEBUG ? 20 : 100;
 
@@ -115,7 +115,7 @@ b2Capacity GetLargePyramidCapacity( void )
 
 void CreateLargePyramid( b2WorldId worldId )
 {
-	b2World_EnableSleeping( worldId, false );
+	b2World_EnableSleep( worldId, false );
 
 	int baseCount = BENCHMARK_DEBUG ? 20 : 100;
 
@@ -197,7 +197,7 @@ b2Capacity GetManyPyramidsCapacity( void )
 
 void CreateManyPyramids( b2WorldId worldId )
 {
-	b2World_EnableSleeping( worldId, false );
+	b2World_EnableSleep( worldId, false );
 
 	int baseCount = 10;
 	float extent = 0.5f;
@@ -1082,7 +1082,7 @@ b2Capacity GetBuoyancyCapacity( void )
 // shape gets buoyancy every step.
 void CreateBuoyancy( b2WorldId worldId )
 {
-	b2World_EnableSleeping( worldId, false );
+	b2World_EnableSleep( worldId, false );
 
 	g_buoyancyData.shapeCount = 0;
 	g_buoyancyData.waterPlane = MakeBuoyancyWaterPlane( 0 );
@@ -1313,7 +1313,6 @@ typedef struct QueryBenchmark
 	b2Pos origins[1000];
 	b2Vec2 translations[1000];
 	b2BodyId paddleId;
-	b2TreeStats stats;
 	float extent;
 	float paddleMinX;
 	float paddleMaxX;
@@ -1459,7 +1458,6 @@ void CreateQueries( b2WorldId worldId )
 		g_queryBenchmark.translations[i] = (b2Vec2){ x2 - x1, y2 - y1 };
 	}
 
-	g_queryBenchmark.stats = (b2TreeStats){ 0 };
 	g_queryBenchmark.extent = extent;
 }
 
@@ -1504,7 +1502,6 @@ float StepQueries( b2WorldId worldId, int stepCount )
 
 	int queryCount = QUERY_COUNT;
 	int hitCount = 0;
-	b2TreeStats stats = { 0 };
 
 	for ( int f = 0; f < 2; ++f )
 	{
@@ -1513,18 +1510,13 @@ float StepQueries( b2WorldId worldId, int stepCount )
 		for ( int i = 0; i < queryCount; ++i )
 		{
 			b2RayResult result = b2World_CastRayClosest( worldId, data->origins[i], data->translations[i], filter );
-			stats.nodeVisits += result.nodeVisits;
-			stats.leafVisits += result.leafVisits;
 			hitCount += result.hit ? 1 : 0;
 		}
 
 		for ( int i = 0; i < queryCount; ++i )
 		{
 			float fraction = 1.0f;
-			b2TreeStats castStats = b2World_CastShape( worldId, data->origins[i], &circle, data->translations[i], filter,
-													   QueryCastClosest, &fraction );
-			stats.nodeVisits += castStats.nodeVisits;
-			stats.leafVisits += castStats.leafVisits;
+			b2World_CastShape( worldId, data->origins[i], &circle, data->translations[i], filter, QueryCastClosest, &fraction );
 			hitCount += fraction < 1.0f ? 1 : 0;
 		}
 
@@ -1532,23 +1524,12 @@ float StepQueries( b2WorldId worldId, int stepCount )
 		{
 			int overlapCount = 0;
 			b2AABB aabb = { { -5.0f, -5.0f }, { 5.0f, 5.0f } };
-			b2TreeStats overlapStats =
-				b2World_OverlapAABB( worldId, data->origins[i], aabb, filter, QueryOverlapCount, &overlapCount );
-			stats.nodeVisits += overlapStats.nodeVisits;
-			stats.leafVisits += overlapStats.leafVisits;
+			b2World_OverlapAABB( worldId, data->origins[i], aabb, filter, QueryOverlapCount, &overlapCount );
 			hitCount += overlapCount;
 		}
 	}
 
-	data->stats.nodeVisits += stats.nodeVisits;
-	data->stats.leafVisits += stats.leafVisits;
-
 	return (float)hitCount;
-}
-
-b2TreeStats GetQueryBenchmarkStats( void )
-{
-	return g_queryBenchmark.stats;
 }
 
 int GetQueryBenchmarkCount( void )
@@ -1592,7 +1573,6 @@ typedef struct TreeCastBenchmark
 	int proxyCapacity;
 	b2Vec2 origins[1000];
 	b2Vec2 translations[TREE_CAST_LENGTH_COUNT][1000];
-	b2TreeStats stats;
 	bool created;
 } TreeCastBenchmark;
 
@@ -1731,10 +1711,7 @@ void DestroyTreeCast( void )
 		free( data->tightBoxes );
 	}
 
-	// The harness destroys after each run and prints the stats after the last one
-	b2TreeStats stats = data->stats;
 	memset( data, 0, sizeof( TreeCastBenchmark ) );
-	data->stats = stats;
 }
 
 void CreateTreeCast( b2WorldId worldId )
@@ -1820,7 +1797,6 @@ void CreateTreeCast( b2WorldId worldId )
 		}
 	}
 
-	data->stats = (b2TreeStats){ 0 };
 }
 
 float StepTreeCast( b2WorldId worldId, int stepCount )
@@ -1832,7 +1808,6 @@ float StepTreeCast( b2WorldId worldId, int stepCount )
 	const b2DynamicTree* tree = data->tree;
 	uint64_t masks[2] = { B2_DEFAULT_MASK_BITS, 1 };
 	int rayCount = TREE_CAST_RAY_COUNT;
-	b2TreeStats stats = { 0 };
 	int hitCount = 0;
 
 	for ( int k = 0; k < TREE_CAST_LENGTH_COUNT; ++k )
@@ -1845,9 +1820,7 @@ float StepTreeCast( b2WorldId worldId, int stepCount )
 			{
 				b2RayCastInput input = { data->origins[i], translations[i], 1.0f };
 				TreeCastContext context = { data->tightBoxes, 1.0f };
-				b2TreeStats castStats = b2DynamicTree_CastRay( tree, &input, masks[m], TreeCastRayCallback, &context );
-				stats.nodeVisits += castStats.nodeVisits;
-				stats.leafVisits += castStats.leafVisits;
+				b2DynamicTree_CastRay( tree, &input, masks[m], TreeCastRayCallback, &context );
 				hitCount += context.fraction < 1.0f ? 1 : 0;
 			}
 		}
@@ -1859,22 +1832,12 @@ float StepTreeCast( b2WorldId worldId, int stepCount )
 						   { o.x + TREE_CAST_BOX_EXTENT, o.y + TREE_CAST_BOX_EXTENT } };
 			b2BoxCastInput input = { box, translations[i], 1.0f };
 			TreeCastContext context = { data->tightBoxes, 1.0f };
-			b2TreeStats castStats = b2DynamicTree_CastBox( tree, &input, B2_DEFAULT_MASK_BITS, TreeCastBoxCallback, &context );
-			stats.nodeVisits += castStats.nodeVisits;
-			stats.leafVisits += castStats.leafVisits;
+			b2DynamicTree_CastBox( tree, &input, B2_DEFAULT_MASK_BITS, TreeCastBoxCallback, &context );
 			hitCount += context.fraction < 1.0f ? 1 : 0;
 		}
 	}
 
-	data->stats.nodeVisits += stats.nodeVisits;
-	data->stats.leafVisits += stats.leafVisits;
-
 	return (float)hitCount;
-}
-
-b2TreeStats GetTreeCastBenchmarkStats( void )
-{
-	return g_treeCast.stats;
 }
 
 // Tile world benchmark. The TileWorld sample's terrain, a wall of rounded boxes whose height follows
@@ -1898,7 +1861,6 @@ typedef struct TileWorldBenchmark
 	float bodySpan;
 	float xLeft;
 	float xNext;
-	b2TreeStats stats;
 } TileWorldBenchmark;
 
 static TileWorldBenchmark g_tileWorld;
@@ -1946,10 +1908,7 @@ void DestroyTileWorld( void )
 	TileWorldBenchmark* data = &g_tileWorld;
 	free( data->groundIds );
 
-	// The harness destroys after each run and prints the stats after the last one
-	b2TreeStats stats = data->stats;
 	memset( data, 0, sizeof( TileWorldBenchmark ) );
-	data->stats = stats;
 }
 
 b2Capacity GetTileWorldCapacity( void )
@@ -2011,7 +1970,6 @@ void CreateTileWorld( b2WorldId worldId )
 		}
 	}
 
-	data->stats = (b2TreeStats){ 0 };
 }
 
 static bool TileOverlapCount( b2ShapeId shapeId, void* context )
@@ -2037,7 +1995,6 @@ float StepTileWorld( b2WorldId worldId, int stepCount )
 	float span = data->groundCount * data->bodySpan;
 	b2QueryFilter filter = b2DefaultQueryFilter();
 	b2AABB aabb = { { -5.0f, -5.0f }, { 5.0f, 5.0f } };
-	b2TreeStats stats = { 0 };
 	int hitCount = 0;
 
 	for ( int i = 0; i < TILE_QUERY_COUNT; ++i )
@@ -2047,24 +2004,12 @@ float StepTileWorld( b2WorldId worldId, int stepCount )
 		b2Vec2 translation = { TILE_RAY_LENGTH * cosf( angle ), TILE_RAY_LENGTH * sinf( angle ) };
 
 		b2RayResult result = b2World_CastRayClosest( worldId, origin, translation, filter );
-		stats.nodeVisits += result.nodeVisits;
-		stats.leafVisits += result.leafVisits;
 		hitCount += result.hit ? 1 : 0;
 
 		int overlapCount = 0;
-		b2TreeStats overlapStats = b2World_OverlapAABB( worldId, origin, aabb, filter, TileOverlapCount, &overlapCount );
-		stats.nodeVisits += overlapStats.nodeVisits;
-		stats.leafVisits += overlapStats.leafVisits;
+		b2World_OverlapAABB( worldId, origin, aabb, filter, TileOverlapCount, &overlapCount );
 		hitCount += overlapCount;
 	}
 
-	data->stats.nodeVisits += stats.nodeVisits;
-	data->stats.leafVisits += stats.leafVisits;
-
 	return (float)hitCount;
-}
-
-b2TreeStats GetTileWorldBenchmarkStats( void )
-{
-	return g_tileWorld.stats;
 }

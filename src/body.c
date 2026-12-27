@@ -243,7 +243,7 @@ b2BodyId b2CreateBody( b2WorldId worldId, const b2BodyDef* def )
 	bodySim->angularDamping = def->angularDamping;
 	bodySim->gravityScale = def->gravityScale;
 	bodySim->bodyId = bodyId;
-	bodySim->flags = def->fixedRotation ? b2_fixedRotation : 0;
+	bodySim->flags = def->isRotationFixed ? b2_fixedRotation : 0;
 	bodySim->flags |= def->isBullet ? b2_isBullet : 0;
 	bodySim->flags |= def->allowFastRotation ? b2_allowFastRotation : 0;
 	bodySim->flags |= def->type == b2_dynamicBody ? b2_dynamicFlag : 0;
@@ -257,7 +257,7 @@ b2BodyId b2CreateBody( b2WorldId worldId, const b2BodyDef* def )
 
 		*bodyState = (b2BodyState){ 0 };
 		bodyState->linearVelocity = def->linearVelocity;
-		bodyState->angularVelocity = def->fixedRotation ? 0.0f : def->angularVelocity;
+		bodyState->angularVelocity = def->isRotationFixed ? 0.0f : def->angularVelocity;
 		bodyState->deltaRotation = b2Rot_identity;
 		bodyState->flags = bodySim->flags;
 	}
@@ -1674,7 +1674,7 @@ bool b2Body_IsEnabled( b2BodyId bodyId )
 	return body->setIndex != b2_disabledSet;
 }
 
-bool b2Body_IsSleepingEnabled( b2BodyId bodyId )
+bool b2Body_IsSleepEnabled( b2BodyId bodyId )
 {
 	b2World* world = b2GetWorld( bodyId.world0 );
 	b2Body* body = b2GetBodyFullId( world, bodyId );
@@ -1724,7 +1724,7 @@ float b2Body_GetSafetyFactor( b2BodyId bodyId )
 	return body->safetyFactor;
 }
 
-void b2Body_EnableSleeping( b2BodyId bodyId, bool enableSleep )
+void b2Body_EnableSleep( b2BodyId bodyId, bool enableSleep )
 {
 	b2World* world = b2GetWorldLocked( bodyId.world0 );
 	if ( world == NULL )
@@ -1732,7 +1732,7 @@ void b2Body_EnableSleeping( b2BodyId bodyId, bool enableSleep )
 		return;
 	}
 
-	B2_REC( world, BodyEnableSleeping, bodyId, enableSleep );
+	B2_REC( world, BodyEnableSleep, bodyId, enableSleep );
 
 	b2Body* body = b2GetBodyFullId( world, bodyId );
 
@@ -1916,7 +1916,7 @@ void b2Body_Enable( b2BodyId bodyId )
 	b2ValidateSolverSets( world );
 }
 
-void b2Body_SetFixedRotation( b2BodyId bodyId, bool flag )
+void b2Body_SetRotationFixed( b2BodyId bodyId, bool flag )
 {
 	b2World* world = b2GetWorldLocked( bodyId.world0 );
 	if ( world == NULL )
@@ -1924,7 +1924,7 @@ void b2Body_SetFixedRotation( b2BodyId bodyId, bool flag )
 		return;
 	}
 
-	B2_REC( world, BodySetFixedRotation, bodyId, flag );
+	B2_REC( world, BodySetRotationFixed, bodyId, flag );
 
 	b2Body* body = b2GetBodyFullId( world, bodyId );
 	bool fixedRotation = ( body->flags & b2_fixedRotation ) != 0;
@@ -1954,7 +1954,7 @@ void b2Body_SetFixedRotation( b2BodyId bodyId, bool flag )
 	b2UpdateInverseInertia( body, bodySim );
 }
 
-bool b2Body_IsFixedRotation( b2BodyId bodyId )
+bool b2Body_IsRotationFixed( b2BodyId bodyId )
 {
 	b2World* world = b2GetWorld( bodyId.world0 );
 	b2Body* body = b2GetBodyFullId( world, bodyId );

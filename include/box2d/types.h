@@ -91,15 +91,14 @@ typedef struct b2TaskBatch
 /// is called from a worker thread.
 /// @warning This function should not attempt to modify Box2D state or user application state.
 /// @ingroup world
-typedef float b2FrictionCallbackFcn( float frictionA, uint64_t userMaterialIdA, float frictionB,
-									 uint64_t userMaterialIdB );
+typedef float b2FrictionCallbackFcn( float frictionA, uint64_t userMaterialA, float frictionB, uint64_t userMaterialB );
 
 /// Optional restitution mixing callback. This intentionally provides no context objects because
 /// this is called from a worker thread.
 /// @warning This function should not attempt to modify Box2D state or user application state.
 /// @ingroup world
-typedef float b2RestitutionCallbackFcn( float restitutionA, uint64_t userMaterialIdA, float restitutionB,
-										uint64_t userMaterialIdB );
+typedef float b2RestitutionCallbackFcn( float restitutionA, uint64_t userMaterialA, float restitutionB,
+										uint64_t userMaterialB );
 
 /// Result from b2World_CastRayClosest If there is initial overlap the fraction and normal will be
 /// zero while the point is an arbitrary point in the overlap region.
@@ -117,12 +116,6 @@ typedef struct b2RayResult
 
 	/// The fraction of the input ray.
 	float fraction;
-
-	/// The number of BVH nodes visited. Diagnostic.
-	int nodeVisits;
-
-	/// The number of BVH leaves visited. Diagnostic.
-	int leafVisits;
 
 	/// Did the ray hit? If false, all other data is invalid.
 	bool hit;
@@ -186,10 +179,10 @@ typedef struct b2WorldDef
 	/// This parameter controls how fast overlap is resolved and usually has units of meters per
 	/// second. This only puts a cap on the resolution speed. The resolution speed is increased by
 	/// increasing the hertz and/or decreasing the damping ratio.
-	float contactSpeed;
+	float contactPushSpeed;
 
 	/// Maximum linear speed. Usually meters per second.
-	float maximumLinearSpeed;
+	float maxLinearSpeed;
 
 	/// Optional mixing callback for friction. The default uses sqrt(frictionA * frictionB).
 	b2FrictionCallbackFcn* frictionCallback;
@@ -311,7 +304,7 @@ typedef struct b2BodyDef
 
 	/// Fully lock the rotation of this body by setting the inverse rotational inertia to zero. This also
 	/// keeps the angular velocity at zero. The main inertia value is not affected.
-	bool fixedRotation;
+	bool isRotationFixed;
 
 	/// Set this flag to false if this body should never fall asleep.
 	bool enableSleep;
@@ -462,12 +455,12 @@ typedef struct b2SurfaceMaterial
 	/// The rolling resistance usually in the range [0,1].
 	float rollingResistance;
 
-	/// The tangent speed for conveyor belts
-	float tangentSpeed;
+	/// The tangent velocity for conveyor belts
+	float tangentVelocity;
 
 	/// User material identifier. This is passed with query results and to friction and restitution
 	/// combining functions. It is not used internally.
-	uint64_t userMaterialId;
+	uint64_t userMaterial;
 
 	/// Custom debug draw color.
 	uint32_t customColor;
@@ -635,17 +628,17 @@ typedef struct b2Profile
 /// @ingroup world
 typedef struct b2Counters
 {
-	size_t byteCount;	  ///<
-	int bodyCount;		  ///<
-	int shapeCount;		  ///<
-	int contactCount;	  ///<
-	int jointCount;		  ///<
-	int islandCount;	  ///<
-	int stackUsed;		  ///<
-	int staticTreeHeight; ///<
-	int treeHeight;		  ///<
-	int taskCount;		  ///<
-	int enqueueCount;	  ///<
+	size_t byteCount;					   ///<
+	int bodyCount;						   ///<
+	int shapeCount;						   ///<
+	int contactCount;					   ///<
+	int jointCount;						   ///<
+	int islandCount;					   ///<
+	int stackUsed;						   ///<
+	int staticTreeHeight;				   ///<
+	int treeHeight;						   ///<
+	int taskCount;						   ///<
+	int enqueueCount;					   ///<
 	int colorCounts[B2_GRAPH_COLOR_COUNT]; ///<
 
 	/// Number of contacts touched by the collide pass (graph contacts + awake-set non-touching).
@@ -1088,10 +1081,10 @@ typedef struct b2WheelJointDef
 /// @ingroup wheel_joint
 B2_API b2WheelJointDef b2DefaultWheelJointDef( void );
 
-/// The explosion definition is used to configure options for explosions. Explosions consider shape
-/// geometry when computing the impulse.
+/// Used to configure options for explosions. Explosions consider shape geometry when computing the
+/// impulse.
 /// @ingroup world
-typedef struct b2ExplosionDef
+typedef struct b2Explosion
 {
 	/// Mask bits to filter shapes
 	uint64_t maskBits;
@@ -1109,11 +1102,11 @@ typedef struct b2ExplosionDef
 	/// facing the explosion. Explosions only apply to circles, capsules, and polygons. This may be
 	/// negative for implosions.
 	float impulsePerLength;
-} b2ExplosionDef;
+} b2Explosion;
 
-/// Use this to initialize your explosion definition
+/// Use this to initialize your explosion
 /// @ingroup world
-B2_API b2ExplosionDef b2DefaultExplosionDef( void );
+B2_API b2Explosion b2DefaultExplosion( void );
 
 /**
  * @defgroup events Events

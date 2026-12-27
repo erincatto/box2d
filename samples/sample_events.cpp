@@ -710,7 +710,7 @@ public:
 		{
 			b2BodyDef bodyDef = b2DefaultBodyDef();
 			bodyDef.type = b2_dynamicBody;
-			bodyDef.fixedRotation = true;
+			bodyDef.isRotationFixed = true;
 			bodyDef.position = { 0.0f, 1.0f };
 			m_playerId = b2CreateBody( m_worldId, &bodyDef );
 			b2ShapeDef shapeDef = b2DefaultShapeDef();
@@ -1319,7 +1319,7 @@ public:
 	{
 		if ( ImGui::Button( "Explode" ) )
 		{
-			b2ExplosionDef def = b2DefaultExplosionDef();
+			b2Explosion def = b2DefaultExplosion();
 			def.position = m_explosionPosition;
 			def.radius = m_explosionRadius;
 			def.falloff = 0.1f;
@@ -2297,7 +2297,7 @@ public:
 
 					if ( data.manifold.pointCount > 0 )
 					{
-						b2ExplosionDef explosionDef = b2DefaultExplosionDef();
+						b2Explosion explosionDef = b2DefaultExplosion();
 						explosionDef.position =
 							b2Body_GetWorldCenter( b2Shape_GetBody( data.shapeIdA ) ) + data.manifold.points[0].anchorA;
 						explosionDef.radius = 1.0f;

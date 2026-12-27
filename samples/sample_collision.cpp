@@ -664,13 +664,11 @@ public:
 		if ( m_rayDrag )
 		{
 			b2RayCastInput input = { b2ToVec2( m_startPoint ), m_endPoint - m_startPoint, 1.0f };
-			b2TreeStats result = b2DynamicTree_CastRay( m_tree, &input, B2_DEFAULT_MASK_BITS, RayCallback, this );
+			b2DynamicTree_CastRay( m_tree, &input, B2_DEFAULT_MASK_BITS, RayCallback, this );
 
 			DrawLine( m_draw, m_startPoint, m_endPoint, b2_colorWhite );
 			DrawPoint( m_draw, m_startPoint, 5.0f, b2_colorGreen );
 			DrawPoint( m_draw, m_endPoint, 5.0f, b2_colorRed );
-
-			DrawScreenTextLine( "node visits = %d, leaf visits = %d", result.nodeVisits, result.leafVisits );
 		}
 
 		b2HexColor c = b2_colorBlue;

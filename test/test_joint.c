@@ -145,7 +145,7 @@ static int MotionLockJointPlatform( void )
 	b2BodyDef platformDef = b2DefaultBodyDef();
 	platformDef.type = b2_dynamicBody;
 	platformDef.enableSleep = false;
-	platformDef.fixedRotation = true;
+	platformDef.isRotationFixed = true;
 	b2BodyId platformId = b2CreateBody( worldId, &platformDef );
 
 	b2ShapeDef shapeDef = b2DefaultShapeDef();
@@ -314,9 +314,9 @@ static int FixedRotationMassData( void )
 
 	b2BodyDef bodyDef = b2DefaultBodyDef();
 	bodyDef.type = b2_dynamicBody;
-	bodyDef.fixedRotation = true;
+	bodyDef.isRotationFixed = true;
 	b2BodyId bodyId = b2CreateBody( worldId, &bodyDef );
-	ENSURE( b2Body_IsFixedRotation( bodyId ) );
+	ENSURE( b2Body_IsRotationFixed( bodyId ) );
 
 	b2MassData massData = { 5.0f, { 0.0f, 0.0f }, 2.0f };
 	b2Body_SetMassData( bodyId, massData );
@@ -328,15 +328,15 @@ static int FixedRotationMassData( void )
 	b2Body_ApplyAngularImpulse( bodyId, 1.0f, true );
 	ENSURE( b2Body_GetAngularVelocity( bodyId ) == 0.0f );
 
-	b2Body_SetFixedRotation( bodyId, false );
-	ENSURE( b2Body_IsFixedRotation( bodyId ) == false );
+	b2Body_SetRotationFixed( bodyId, false );
+	ENSURE( b2Body_IsRotationFixed( bodyId ) == false );
 	ENSURE_SMALL( b2Body_GetRotationalInertia( bodyId ) - 2.0f, 1e-6f );
 
 	b2Body_ApplyAngularImpulse( bodyId, 1.0f, true );
 	ENSURE_SMALL( b2Body_GetAngularVelocity( bodyId ) - 0.5f, 1e-6f );
 
-	b2Body_SetFixedRotation( bodyId, true );
-	ENSURE( b2Body_IsFixedRotation( bodyId ) );
+	b2Body_SetRotationFixed( bodyId, true );
+	ENSURE( b2Body_IsRotationFixed( bodyId ) );
 	ENSURE( b2Body_GetAngularVelocity( bodyId ) == 0.0f );
 
 	b2DestroyWorld( worldId );
@@ -356,7 +356,7 @@ static int FixedRotationRejectsSpin( void )
 
 	b2BodyDef bodyDef = b2DefaultBodyDef();
 	bodyDef.type = b2_dynamicBody;
-	bodyDef.fixedRotation = true;
+	bodyDef.isRotationFixed = true;
 	bodyDef.angularVelocity = 5.0f;
 	b2BodyId dynamicId = b2CreateBody( worldId, &bodyDef );
 	b2CreatePolygonShape( dynamicId, &shapeDef, &box );
@@ -398,7 +398,7 @@ static int FixedRotationTargetTransform( void )
 
 	b2BodyDef bodyDef = b2DefaultBodyDef();
 	bodyDef.type = b2_dynamicBody;
-	bodyDef.fixedRotation = true;
+	bodyDef.isRotationFixed = true;
 	b2BodyId bodyId = b2CreateBody( worldId, &bodyDef );
 
 	b2ShapeDef shapeDef = b2DefaultShapeDef();

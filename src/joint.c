@@ -121,9 +121,9 @@ b2WheelJointDef b2DefaultWheelJointDef( void )
 	return def;
 }
 
-b2ExplosionDef b2DefaultExplosionDef( void )
+b2Explosion b2DefaultExplosion( void )
 {
-	b2ExplosionDef def = { 0 };
+	b2Explosion def = { 0 };
 	def.maskBits = B2_DEFAULT_MASK_BITS;
 	return def;
 }

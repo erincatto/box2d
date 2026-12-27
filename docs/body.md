@@ -297,19 +297,19 @@ The `isAwake` flag is ignored if `enableSleep` is false.
 You can change these later.
 
 ```c
-b2Body_EnableSleeping(myBodyId, false);
-bool isSleepingEnabled = b2Body_IsSleepingEnabled(myBodyId);
+b2Body_EnableSleep(myBodyId, false);
+bool isSleepEnabled = b2Body_IsSleepEnabled(myBodyId);
 b2Body_SetAwake(myBodyId, true);
 bool isAwake = b2Body_IsAwake(myBodyId);
 ```
 
 ## Fixed rotation {#fixed-rotation}
 
-You may want a body that translates but never rotates, such as a character. Set `fixedRotation` on
+You may want a body that translates but never rotates, such as a character. Set `isRotationFixed` on
 the body definition:
 
 ```c
-bodyDef.fixedRotation = true;
+bodyDef.isRotationFixed = true;
 ```
 
 Fixed rotation gives the body zero inverse rotational inertia, so contacts and joints cannot spin
@@ -317,8 +317,8 @@ it. The body still has its full mass and rotational inertia, so turning fixed ro
 restores the original behavior.
 
 ```c
-b2Body_SetFixedRotation(myBodyId, false);
-bool isFixedRotation = b2Body_IsFixedRotation(myBodyId);
+b2Body_SetRotationFixed(myBodyId, false);
+bool isRotationFixed = b2Body_IsRotationFixed(myBodyId);
 ```
 
 To restrict a body to a point or a line, use a [motion lock joint](@ref motion-lock-joint).

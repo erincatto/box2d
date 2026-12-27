@@ -48,7 +48,7 @@ typedef struct b2World b2World;
 // Recording format version. Any mismatch refuses to load. The minor tracks op stream layout
 // changes that keep the 32 byte header shape.
 #define B2_REC_VERSION_MAJOR 4
-#define B2_REC_VERSION_MINOR 1
+#define B2_REC_VERSION_MINOR 2
 
 // File header, fixed 32 bytes, little-endian
 typedef struct b2RecHeader
@@ -118,7 +118,7 @@ typedef b2Filter b2RecCType_FILTER;
 typedef b2SurfaceMaterial b2RecCType_MATERIAL;
 typedef b2MassData b2RecCType_MASSDATA;
 typedef b2Plane b2RecCType_PLANE;
-typedef b2ExplosionDef b2RecCType_EXPLOSIONDEF;
+typedef b2Explosion b2RecCType_EXPLOSIONDEF;
 typedef b2BodyDef b2RecCType_BODYDEF;
 typedef b2ShapeDef b2RecCType_SHAPEDEF;
 typedef b2ChainDef b2RecCType_CHAINDEF;
@@ -196,7 +196,7 @@ void b2RecW_MATERIAL( b2RecBuffer* buf, b2SurfaceMaterial v );
 void b2RecW_MASSDATA( b2RecBuffer* buf, b2MassData v );
 void b2RecW_PLANE( b2RecBuffer* buf, b2Plane v );
 void b2RecW_STR( b2RecBuffer* buf, const char* s );
-void b2RecW_EXPLOSIONDEF( b2RecBuffer* buf, b2ExplosionDef v );
+void b2RecW_EXPLOSIONDEF( b2RecBuffer* buf, b2Explosion v );
 void b2RecW_BODYDEF( b2RecBuffer* buf, b2BodyDef v );
 void b2RecW_SHAPEDEF( b2RecBuffer* buf, b2ShapeDef v );
 void b2RecW_CHAINDEF( b2RecBuffer* buf, b2ChainDef v );
@@ -215,7 +215,6 @@ void b2RecW_QUERYFILTER( b2RecBuffer* buf, b2QueryFilter v );
 void b2RecW_SHAPEPROXY( b2RecBuffer* buf, b2ShapeProxy v );
 void b2RecW_RAYRESULT( b2RecBuffer* buf, b2RayResult v );
 void b2RecW_PLANERESULT( b2RecBuffer* buf, b2PlaneResult v );
-void b2RecW_TREESTATS( b2RecBuffer* buf, b2TreeStats v );
 
 // Record framing
 void b2RecBeginRecord( b2Recording* rec, uint8_t opcode );

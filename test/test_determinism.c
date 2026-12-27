@@ -195,7 +195,7 @@ static b2WorldId CreateBouncePile( int workerCount, bool sse2Fallback )
 	b2BodyDef groundDef = b2DefaultBodyDef();
 	b2BodyId groundId = b2CreateBody( worldId, &groundDef );
 	b2ShapeDef groundShapeDef = b2DefaultShapeDef();
-	groundShapeDef.material.tangentSpeed = 0.5f;
+	groundShapeDef.material.tangentVelocity = 0.5f;
 	b2Segment segment = { { -40.0f, 0.0f }, { 40.0f, 0.0f } };
 	b2CreateSegmentShape( groundId, &groundShapeDef, &segment );
 

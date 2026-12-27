@@ -345,17 +345,15 @@ static int TreeQueryTest( void )
 	b2AABB queryA = { .lowerBound = { -2.0f, -2.0f }, .upperBound = { 2.0f, 2.0f } };
 
 	int foundFlags[32] = { 0 };
-	b2TreeStats stats = b2DynamicTree_OverlapAABB( tree, queryA, 0xFFFFFFFFull, QueryCollectCallback, foundFlags );
+	b2DynamicTree_OverlapAABB( tree, queryA, 0xFFFFFFFFull, QueryCollectCallback, foundFlags );
 
 	// We expect at least the middle proxy to be visited.
 	ENSURE( foundFlags[id2] == 1 );
-	ENSURE( stats.leafVisits >= 1 );
 
 	// Test QueryAll using list collector
 	int list[16] = { 0 }; // list[0] holds count, following entries are ids
-	b2TreeStats allStats = b2DynamicTree_OverlapAABBAll( tree, queryA, QueryCollectListCallback, list );
+	b2DynamicTree_OverlapAABBAll( tree, queryA, QueryCollectListCallback, list );
 	ENSURE( list[0] >= 1 ); // at least one proxy should be collected
-	ENSURE( allStats.leafVisits >= 1 );
 
 	b2DestroyDynamicTree( tree );
 	(void)id1; (void)id3;

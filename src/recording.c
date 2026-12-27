@@ -220,8 +220,8 @@ void b2RecW_MATERIAL( b2RecBuffer* buf, b2SurfaceMaterial v )
 	b2RecW_F32( buf, v.friction );
 	b2RecW_F32( buf, v.restitution );
 	b2RecW_F32( buf, v.rollingResistance );
-	b2RecW_F32( buf, v.tangentSpeed );
-	b2RecW_U64( buf, v.userMaterialId );
+	b2RecW_F32( buf, v.tangentVelocity );
+	b2RecW_U64( buf, v.userMaterial );
 	b2RecW_U32( buf, v.customColor );
 }
 
@@ -275,7 +275,7 @@ void b2RecW_BODYDEF( b2RecBuffer* buf, b2BodyDef v )
 	b2RecW_STR( buf, v.name );
 	// userData: not preserved
 	b2RecW_U64( buf, 0u );
-	b2RecW_BOOL( buf, v.fixedRotation );
+	b2RecW_BOOL( buf, v.isRotationFixed );
 	b2RecW_BOOL( buf, v.enableSleep );
 	b2RecW_BOOL( buf, v.isAwake );
 	b2RecW_BOOL( buf, v.isBullet );
@@ -327,7 +327,7 @@ void b2RecW_CHAINDEF( b2RecBuffer* buf, b2ChainDef v )
 	// internalValue omitted
 }
 
-void b2RecW_EXPLOSIONDEF( b2RecBuffer* buf, b2ExplosionDef v )
+void b2RecW_EXPLOSIONDEF( b2RecBuffer* buf, b2Explosion v )
 {
 	b2RecW_U64( buf, v.maskBits );
 	b2RecW_POSITION( buf, v.position );
@@ -504,8 +504,6 @@ void b2RecW_RAYRESULT( b2RecBuffer* buf, b2RayResult v )
 	b2RecW_POSITION( buf, v.point );
 	b2RecW_VEC2( buf, v.normal );
 	b2RecW_F32( buf, v.fraction );
-	b2RecW_I32( buf, v.nodeVisits );
-	b2RecW_I32( buf, v.leafVisits );
 	b2RecW_BOOL( buf, v.hit );
 }
 
@@ -515,12 +513,6 @@ void b2RecW_PLANERESULT( b2RecBuffer* buf, b2PlaneResult v )
 	b2RecW_F32( buf, v.plane.offset );
 	b2RecW_VEC2( buf, v.point );
 	b2RecW_BOOL( buf, v.hit );
-}
-
-void b2RecW_TREESTATS( b2RecBuffer* buf, b2TreeStats v )
-{
-	b2RecW_I32( buf, v.nodeVisits );
-	b2RecW_I32( buf, v.leafVisits );
 }
 
 // Patch helpers for query hit-count backfill

@@ -41,7 +41,7 @@ public:
 		m_material = b2DefaultSurfaceMaterial();
 		m_material.friction = 0.2f;
 		m_material.customColor = b2_colorSteelBlue;
-		m_material.userMaterialId = 42;
+		m_material.userMaterial = 42;
 
 		CreateScene();
 		Launch();
@@ -1108,7 +1108,7 @@ public:
 
 			b2ShapeDef shapeDef = b2DefaultShapeDef();
 			shapeDef.material.friction = 0.8f;
-			shapeDef.material.tangentSpeed = 2.0f;
+			shapeDef.material.tangentVelocity = 2.0f;
 
 			b2CreatePolygonShape( bodyId, &shapeDef, &box );
 		}
@@ -1173,19 +1173,19 @@ public:
 				materials[i].friction = 0.6f;
 			}
 
-			materials[0].tangentSpeed = -10.0;
+			materials[0].tangentVelocity = -10.0;
 			materials[0].customColor = b2_colorDarkBlue;
-			materials[1].tangentSpeed = -20.0;
+			materials[1].tangentVelocity = -20.0;
 			materials[1].customColor = b2_colorDarkCyan;
-			materials[2].tangentSpeed = -30.0;
+			materials[2].tangentVelocity = -30.0;
 			materials[2].customColor = b2_colorDarkGoldenRod;
-			materials[3].tangentSpeed = -40.0;
+			materials[3].tangentVelocity = -40.0;
 			materials[3].customColor = b2_colorDarkGray;
-			materials[4].tangentSpeed = -50.0;
+			materials[4].tangentVelocity = -50.0;
 			materials[4].customColor = b2_colorDarkGreen;
-			materials[5].tangentSpeed = -60.0;
+			materials[5].tangentVelocity = -60.0;
 			materials[5].customColor = b2_colorDarkKhaki;
-			materials[6].tangentSpeed = -70.0;
+			materials[6].tangentVelocity = -70.0;
 			materials[6].customColor = b2_colorDarkMagenta;
 
 			b2ChainDef chainDef = b2DefaultChainDef();
@@ -1766,7 +1766,7 @@ public:
 	{
 		if ( ImGui::Button( "Explode" ) )
 		{
-			b2ExplosionDef def = b2DefaultExplosionDef();
+			b2Explosion def = b2DefaultExplosion();
 			def.position = b2Pos_zero;
 			def.radius = m_radius;
 			def.falloff = m_falloff;

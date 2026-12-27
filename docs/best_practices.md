@@ -252,7 +252,7 @@ with `b2BodyDef::isBullet`. See [Bullets](@ref bullets).
 ![Tunneling Effect](images/tunneling1.svg)
 
 A speed limit is a cheap alternative to bullets. A body that moves much less than the thickness of
-the shapes it hits in one step can't pass through them. `b2WorldDef::maximumLinearSpeed` caps the
+the shapes it hits in one step can't pass through them. `b2WorldDef::maxLinearSpeed` caps the
 speed of every body and defaults to 400 meters per second.
 
 For projectiles that only need to report a hit, such as gunfire, use a ray cast or shape cast each
@@ -312,7 +312,7 @@ callback returns.
 The context pointer you pass with a callback is opaque to Box2D. It must stay valid while the
 callback is installed, so don't point it at a local variable. The friction and restitution callbacks
 get no context because they are expensive and should be rarely used and have a very simple
-implementation. Use `b2SurfaceMaterial::userMaterialId` to find your own material data.
+implementation. Use `b2SurfaceMaterial::userMaterial` to find your own material data.
 
 Disabling a contact in pre-solve lasts for one step. Keep the state of a one-way platform in your
 game and decide again each step. See [Pre-solve callback](@ref pre-solve).

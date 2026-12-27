@@ -158,7 +158,7 @@ void GeometricMover::PushBodies()
 		float invMassB = massB > 0.0f ? 1.0f / massB : 0.0f;
 
 		float inertiaB = b2Body_GetRotationalInertia( bodyId );
-		bool fixedRotationB =  b2Body_IsFixedRotation( bodyId );
+		bool fixedRotationB =  b2Body_IsRotationFixed( bodyId );
 		float invIB = inertiaB > 0.0f && fixedRotationB == false ? 1.0f / inertiaB : 0.0f;
 
 		b2Pos centerB = b2Body_GetWorldCenter( bodyId );

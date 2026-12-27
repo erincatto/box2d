@@ -402,7 +402,7 @@ static int CreateInputTest( void )
 		badJointDef.maxSpringTorque = bad;
 		ENSURE( b2Joint_IsValid( b2CreateRevoluteJoint( worldId, &badJointDef ) ) == false );
 
-		b2ExplosionDef badExplosionDef = b2DefaultExplosionDef();
+		b2Explosion badExplosionDef = b2DefaultExplosion();
 		badExplosionDef.radius = bad;
 		REJECTS( b2World_Explode( worldId, &badExplosionDef ) );
 	}

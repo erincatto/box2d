@@ -211,7 +211,7 @@ static bool b2IsValidMaterial( const b2SurfaceMaterial* material )
 	return b2IsValidFloat( material->friction ) && material->friction >= 0.0f &&
 		   b2IsValidFloat( material->restitution ) && material->restitution >= 0.0f &&
 		   b2IsValidFloat( material->rollingResistance ) && material->rollingResistance >= 0.0f &&
-		   b2IsValidFloat( material->tangentSpeed );
+		   b2IsValidFloat( material->tangentVelocity );
 }
 
 static bool b2IsValidCircle( const b2Circle* circle )
@@ -1420,7 +1420,7 @@ void b2Shape_SetUserMaterial( b2ShapeId shapeId, uint64_t material )
 	B2_REC( world, ShapeSetUserMaterial, shapeId, material );
 
 	b2Shape* shape = b2GetShape( world, shapeId );
-	shape->material.userMaterialId = material;
+	shape->material.userMaterial = material;
 	b2InvalidateContactRecycling( world, shape );
 }
 
@@ -1428,7 +1428,7 @@ uint64_t b2Shape_GetUserMaterial( b2ShapeId shapeId )
 {
 	b2World* world = b2GetWorld( shapeId.world0 );
 	b2Shape* shape = b2GetShape( world, shapeId );
-	return shape->material.userMaterialId;
+	return shape->material.userMaterial;
 }
 
 b2SurfaceMaterial b2Shape_GetSurfaceMaterial( b2ShapeId shapeId )

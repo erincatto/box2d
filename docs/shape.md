@@ -156,7 +156,7 @@ to play the appropriate sounds.
 The material is set during shape creation:
 
 ```c
-shapeDef.material.userMaterialId = 24;
+shapeDef.material.userMaterial = 24;
 ```
 
 Later you can retrieve that material id. For example you can get the value from a ray cast:
@@ -177,9 +177,9 @@ b2RestitutionCallbackFcn. These should be very lightweight functions because the
 frequently. See the API reference for details.
 
 ```c
-float MyFrictionCallback(float frictionA, uint64_t userMaterialIdA, float frictionB, uint64_t userMaterialIdB)
+float MyFrictionCallback(float frictionA, uint64_t userMaterialA, float frictionB, uint64_t userMaterialB)
 {
-    if (userMaterialIdA > userMaterialIdB)
+    if (userMaterialA > userMaterialB)
     {
         return frictionA;
     }
@@ -197,7 +197,7 @@ You can assign a tangent speed to a shape. This allows you to use a shape as a c
 effect is basically free in the solver and can be useful in some cases.
 
 ```c
-conveyorBeltShapeDef.material.tangentSpeed = 10.0f;
+conveyorBeltShapeDef.material.tangentVelocity = 10.0f;
 ```
 
 See the **Shapes : Conveyor Belt** sample for details.

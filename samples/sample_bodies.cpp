@@ -366,7 +366,7 @@ public:
 
 		if ( ImGui::Button( "Explode" ) )
 		{
-			b2ExplosionDef def = b2DefaultExplosionDef();
+			b2Explosion def = b2DefaultExplosion();
 			def.position = m_explosionPosition;
 			def.radius = m_explosionRadius;
 			def.falloff = 0.1f;
@@ -935,7 +935,7 @@ public:
 			b2BodyDef bodyDef = b2DefaultBodyDef();
 			bodyDef.type = b2_dynamicBody;
 			bodyDef.position = { -1.0f, 1.0f };
-			bodyDef.fixedRotation = true;
+			bodyDef.isRotationFixed = true;
 			bodyDef.name = "angular z";
 
 			b2BodyId bodyId = b2CreateBody( m_worldId, &bodyDef );

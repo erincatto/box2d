@@ -881,14 +881,12 @@ b2AABB b2DynamicTree_GetProxyBounds( const b2DynamicTree* tree, int proxyId )
 	return tree->nodes[nodeIndex].aabb;
 }
 
-b2TreeStats b2DynamicTree_OverlapAABB( const b2DynamicTree* tree, b2AABB aabb, uint64_t maskBits, b2TreeOverlapCallbackFcn* callback,
-								 void* context )
+void b2DynamicTree_OverlapAABB( const b2DynamicTree* tree, b2AABB aabb, uint64_t maskBits, b2TreeOverlapCallbackFcn* callback,
+								void* context )
 {
-	b2TreeStats result = { 0 };
-
 	if ( tree->proxyCount == 0 )
 	{
-		return result;
+		return;
 	}
 
 	const b2TreeNode* nodes = tree->nodes;
@@ -902,7 +900,6 @@ b2TreeStats b2DynamicTree_OverlapAABB( const b2DynamicTree* tree, b2AABB aabb, u
 	while ( stackCount > 0 )
 	{
 		int pair = stack[--stackCount];
-		result.nodeVisits += 1;
 
 		for ( int i = 0; i < 2; ++i )
 		{
@@ -917,11 +914,10 @@ b2TreeStats b2DynamicTree_OverlapAABB( const b2DynamicTree* tree, b2AABB aabb, u
 					if ( proxy->categoryBits & maskBits )
 					{
 						bool proceed = callback( proxyId, proxy->userData, context );
-						result.leafVisits += 1;
 
 						if ( proceed == false )
 						{
-							return result;
+							return;
 						}
 					}
 				}
@@ -939,18 +935,14 @@ b2TreeStats b2DynamicTree_OverlapAABB( const b2DynamicTree* tree, b2AABB aabb, u
 			}
 		}
 	}
-
-	return result;
 }
 
 // This ignores the category bits. Useful for debug draw.
-b2TreeStats b2DynamicTree_OverlapAABBAll( const b2DynamicTree* tree, b2AABB aabb, b2TreeOverlapCallbackFcn* callback, void* context )
+void b2DynamicTree_OverlapAABBAll( const b2DynamicTree* tree, b2AABB aabb, b2TreeOverlapCallbackFcn* callback, void* context )
 {
-	b2TreeStats result = { 0 };
-
 	if ( tree->proxyCount == 0 )
 	{
-		return result;
+		return;
 	}
 
 	const b2TreeNode* nodes = tree->nodes;
@@ -964,7 +956,6 @@ b2TreeStats b2DynamicTree_OverlapAABBAll( const b2DynamicTree* tree, b2AABB aabb
 	while ( stackCount > 0 )
 	{
 		int pair = stack[--stackCount];
-		result.nodeVisits += 1;
 
 		for ( int i = 0; i < 2; ++i )
 		{
@@ -977,11 +968,10 @@ b2TreeStats b2DynamicTree_OverlapAABBAll( const b2DynamicTree* tree, b2AABB aabb
 					int proxyId = b2GetProxyId( node );
 					const b2TreeProxy* proxy = tree->proxies + proxyId;
 					bool proceed = callback( proxyId, proxy->userData, context );
-					result.leafVisits += 1;
 
 					if ( proceed == false )
 					{
-						return result;
+						return;
 					}
 				}
 				else
@@ -998,21 +988,17 @@ b2TreeStats b2DynamicTree_OverlapAABBAll( const b2DynamicTree* tree, b2AABB aabb
 			}
 		}
 	}
-
-	return result;
 }
 
 // A lot of optimization work went into this. It beats the slab test by a significant margin.
 // It is faster than having category bits in the nodes because of the cache line friendly node
 // size (64 bytes).
-b2TreeStats b2DynamicTree_CastRay( const b2DynamicTree* tree, const b2RayCastInput* input, uint64_t maskBits,
-								   b2TreeRayCastCallbackFcn* callback, void* context )
+void b2DynamicTree_CastRay( const b2DynamicTree* tree, const b2RayCastInput* input, uint64_t maskBits,
+							b2TreeRayCastCallbackFcn* callback, void* context )
 {
-	b2TreeStats result = { 0 };
-
 	if ( tree->proxyCount == 0 )
 	{
-		return result;
+		return;
 	}
 
 	b2Vec2 p1 = input->origin;
@@ -1046,7 +1032,6 @@ b2TreeStats b2DynamicTree_CastRay( const b2DynamicTree* tree, const b2RayCastInp
 	while ( stackCount > 0 )
 	{
 		int pair = stack[--stackCount];
-		result.nodeVisits += 1;
 
 		const b2TreeNode* hit[2];
 		bool isLeaf[2];
@@ -1106,14 +1091,13 @@ b2TreeStats b2DynamicTree_CastRay( const b2DynamicTree* tree, const b2RayCastInp
 				subInput.maxFraction = maxFraction;
 
 				float value = callback( &subInput, proxyId, proxy->userData, context );
-				result.leafVisits += 1;
 
 				// The user may return -1 to indicate this shape should be skipped
 
 				if ( value == 0.0f )
 				{
 					// The client has terminated the ray cast.
-					return result;
+					return;
 				}
 
 				if ( 0.0f < value && value <= maxFraction )
@@ -1141,18 +1125,16 @@ b2TreeStats b2DynamicTree_CastRay( const b2DynamicTree* tree, const b2RayCastInp
 		}
 	}
 
-	return result;
+	return;
 }
 
 // Follows structure of ray cast with small tweaks to handle a swept box.
-b2TreeStats b2DynamicTree_CastBox( const b2DynamicTree* tree, const b2BoxCastInput* input, uint64_t maskBits,
-								   b2TreeBoxCastCallbackFcn* callback, void* context )
+void b2DynamicTree_CastBox( const b2DynamicTree* tree, const b2BoxCastInput* input, uint64_t maskBits,
+							b2TreeBoxCastCallbackFcn* callback, void* context )
 {
-	b2TreeStats result = { 0 };
-
 	if ( tree->proxyCount == 0 )
 	{
-		return result;
+		return;
 	}
 
 	b2AABB originAABB = input->box;
@@ -1190,7 +1172,6 @@ b2TreeStats b2DynamicTree_CastBox( const b2DynamicTree* tree, const b2BoxCastInp
 	while ( stackCount > 0 )
 	{
 		int pair = stack[--stackCount];
-		result.nodeVisits += 1;
 
 		const b2TreeNode* hit[2];
 		bool isLeaf[2];
@@ -1251,14 +1232,13 @@ b2TreeStats b2DynamicTree_CastBox( const b2DynamicTree* tree, const b2BoxCastInp
 				subInput.maxFraction = maxFraction;
 
 				float value = callback( &subInput, proxyId, proxy->userData, context );
-				result.leafVisits += 1;
 
 				// The user may return -1 to indicate this shape should be skipped
 
 				if ( value == 0.0f )
 				{
 					// The client has terminated the ray cast.
-					return result;
+					return;
 				}
 
 				if ( 0.0f < value && value < maxFraction )
@@ -1284,8 +1264,6 @@ b2TreeStats b2DynamicTree_CastBox( const b2DynamicTree* tree, const b2BoxCastInp
 			}
 		}
 	}
-
-	return result;
 }
 
 // Median split == 0, Surface area heuristic == 1
