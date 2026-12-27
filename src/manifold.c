@@ -46,7 +46,7 @@ b2LocalManifold b2CollideCircles( const b2Circle* circleA, const b2Circle* circl
 	b2Vec2 pointB = b2TransformPoint( xf, circleB->center );
 
 	float distance;
-	b2Vec2 normal = b2GetLengthAndNormalize( &distance, b2Sub( pointB, pointA ) );
+	b2Vec2 normal = b2GetLengthAndNormalize( b2Sub( pointB, pointA ), &distance );
 
 	float radiusA = circleA->radius;
 	float radiusB = circleB->radius;
@@ -107,7 +107,7 @@ b2LocalManifold b2CollideCapsuleAndCircle( const b2Capsule* capsuleA, const b2Ci
 	}
 
 	float distance;
-	b2Vec2 normal = b2GetLengthAndNormalize( &distance, b2Sub( pB, pA ) );
+	b2Vec2 normal = b2GetLengthAndNormalize( b2Sub( pB, pA ), &distance );
 
 	float radiusA = capsuleA->radius;
 	float radiusB = circleB->radius;
@@ -310,8 +310,8 @@ b2LocalManifold b2CollideCapsules( const b2Capsule* capsuleA, const b2Capsule* c
 	float distance = sqrtf( distanceSquared );
 
 	float length1, length2;
-	b2Vec2 u1 = b2GetLengthAndNormalize( &length1, d1 );
-	b2Vec2 u2 = b2GetLengthAndNormalize( &length2, d2 );
+	b2Vec2 u1 = b2GetLengthAndNormalize( d1, &length1 );
+	b2Vec2 u2 = b2GetLengthAndNormalize( d2, &length2 );
 
 	// Does segment B project outside segment A?
 	float fp2 = b2Dot( b2Sub( p2, p1 ), u1 );
@@ -1170,7 +1170,7 @@ b2LocalManifold b2CollideChainSegmentAndCircle( const b2ChainSegment* segmentA, 
 	}
 
 	float distance;
-	b2Vec2 normal = b2GetLengthAndNormalize( &distance, b2Sub( pB, pA ) );
+	b2Vec2 normal = b2GetLengthAndNormalize( b2Sub( pB, pA ), &distance );
 
 	float radius = circleB->radius;
 	float separation = distance - radius;

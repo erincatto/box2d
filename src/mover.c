@@ -3,6 +3,7 @@
 
 #include "box2d/collision.h"
 #include "box2d/constants.h"
+#include "box2d/math_functions.h"
 
 b2PlaneSolverResult b2SolvePlanes( b2Vec2 targetDelta, b2CollisionPlane* planes, int count )
 {

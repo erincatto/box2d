@@ -1294,10 +1294,10 @@ b2WorldCastOutput b2Shape_CastRay( b2ShapeId shapeId, b2Pos origin, b2Vec2 trans
 	// Lift the re-centered float result back to a world position
 	b2CastOutput local = b2RayCastShape( &input, shape, transform );
 	b2WorldCastOutput output;
-	output.normal = local.normal;
 	output.point = b2OffsetPos( origin, local.point );
+	output.normal = local.normal;
 	output.fraction = local.fraction;
-	output.iterations = local.iterations;
+	output.iterationCount = local.iterationCount;
 	output.hit = local.hit;
 
 	return output;
@@ -2111,7 +2111,7 @@ void b2Shape_ApplyWind( b2ShapeId shapeId, b2Vec2 wind, float drag, float lift, 
 	b2Vec2 shapeVelocity = b2Add( state->linearVelocity, b2CrossSV( state->angularVelocity, lever ) );
 	b2Vec2 relativeVelocity = b2MulSub( wind, drag, shapeVelocity );
 	float speed;
-	b2Vec2 direction = b2GetLengthAndNormalize( &speed, relativeVelocity );
+	b2Vec2 direction = b2GetLengthAndNormalize( relativeVelocity, &speed );
 
 	b2Vec2 force = { 0 };
 	float torque = 0.0f;
@@ -2403,7 +2403,7 @@ static b2MassData b2ComputeSubmergedCapsule( const b2Capsule* capsule, b2Plane p
 	}
 
 	float length;
-	b2Vec2 axis = b2GetLengthAndNormalize( &length, b2Sub( capsule->center2, capsule->center1 ) );
+	b2Vec2 axis = b2GetLengthAndNormalize( b2Sub( capsule->center2, capsule->center1 ), &length );
 	if ( length == 0.0f )
 	{
 		axis = (b2Vec2){ 1.0f, 0.0f };

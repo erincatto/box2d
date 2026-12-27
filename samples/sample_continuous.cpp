@@ -2373,7 +2373,7 @@ public:
 
 		m_chainCount = result.chainCount;
 		m_chainStatus = result.status;
-		b2FreeChains( &result );
+		b2DestroyChains( &result );
 	}
 
 	void Rebuild()

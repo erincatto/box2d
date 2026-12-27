@@ -341,7 +341,7 @@ void DynamicMover::Update( float timeStep, float throttle, float speedScale )
 	float maxSpeed = speedScale * m_maxSpeed;
 	b2Vec2 desiredVelocity = { maxSpeed * throttle, 0.0f };
 	float desiredSpeed;
-	b2Vec2 desiredDirection = b2GetLengthAndNormalize( &desiredSpeed, desiredVelocity );
+	b2Vec2 desiredDirection = b2GetLengthAndNormalize( desiredVelocity, &desiredSpeed );
 
 	if ( desiredSpeed > maxSpeed )
 	{

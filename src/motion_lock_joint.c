@@ -247,7 +247,7 @@ void b2SolveMotionLockJoint( b2JointSim* base, b2StepContext* context, bool useB
 			float k12 = iA * sA[0] * sA[1] + iB * sB[0] * sB[1];
 			float k22 = m + iA * sA[1] * sA[1] + iB * sB[1] * sB[1];
 			b2Mat22 k = { { k11, k12 }, { k12, k22 } };
-			b2Vec2 s = b2Solve22( k, (b2Vec2){ rhs[0], rhs[1] } );
+			b2Vec2 s = b2SolveMat22( k, (b2Vec2){ rhs[0], rhs[1] } );
 			solution[0] = s.x;
 			solution[1] = s.y;
 		}

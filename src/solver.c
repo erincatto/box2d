@@ -185,7 +185,7 @@ static bool b2ContinuousQueryCallback( int proxyId, uint64_t userData, void* con
 		b2Vec2 p2 = b2TransformPoint( transform, shape->chainSegment.segment.point2 );
 		b2Vec2 e = b2Sub( p2, p1 );
 		float length;
-		e = b2GetLengthAndNormalize( &length, e );
+		e = b2GetLengthAndNormalize( e, &length );
 		if ( length > B2_LINEAR_SLOP )
 		{
 			b2Vec2 c1 = continuousContext->centroid1;
@@ -418,7 +418,7 @@ static void b2SolveContinuous( b2World* world, int bodySimIndex, b2TaskContext* 
 		b2AABB box1 = fastShape->aabb;
 
 		// xf2 is in the base frame, compute the tight box near the origin then lift to world
-		b2AABB box2 = b2OffsetAABB( b2ComputeShapeAABB( fastShape, b2MakeWorldTransform( xf2 ) ), base );
+		b2AABB box2 = b2OffsetAABB( b2ComputeShapeAABB( fastShape, b2ToWorldTransform( xf2 ) ), base );
 
 		// Store this to avoid double computation in the case there is no impact event
 		fastShape->aabb = box2;

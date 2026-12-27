@@ -13,7 +13,7 @@
 
 _Static_assert( B2_MAX_POLYGON_VERTICES > 2, "must be 3 or more" );
 
-bool b2IsValidRay( const b2RayCastInput* input )
+bool b2IsValidRayCastInput( const b2RayCastInput* input )
 {
 	bool isValid = b2IsValidVec2( input->origin ) && b2IsValidVec2( input->translation ) &&
 				   b2IsValidFloat( input->maxFraction ) && 0.0f <= input->maxFraction && input->maxFraction < B2_HUGE;
@@ -203,7 +203,7 @@ b2Polygon b2MakeOffsetRoundedBox( float halfWidth, float halfHeight, b2Vec2 cent
 	return shape;
 }
 
-b2Polygon b2TransformPolygon( b2Transform transform, const b2Polygon* polygon )
+b2Polygon b2TransformPolygon( const b2Polygon* polygon, b2Transform transform )
 {
 	b2Polygon p = *polygon;
 
@@ -627,7 +627,7 @@ bool b2PointInPolygon( const b2Polygon* shape, b2Vec2 point )
 // http://www.codercorner.com/blog/?p=321
 b2CastOutput b2CastRayCircle( const b2Circle* shape, const b2RayCastInput* input )
 {
-	B2_ASSERT( b2IsValidRay( input ) );
+	B2_ASSERT( b2IsValidRayCastInput( input ) );
 
 	b2Vec2 p = shape->center;
 
@@ -640,7 +640,7 @@ b2CastOutput b2CastRayCircle( const b2Circle* shape, const b2RayCastInput* input
 	float rr = r * r;
 
 	float length;
-	b2Vec2 d = b2GetLengthAndNormalize( &length, input->translation );
+	b2Vec2 d = b2GetLengthAndNormalize( input->translation, &length );
 	if ( length == 0.0f )
 	{
 		// zero length ray
@@ -703,7 +703,7 @@ b2CastOutput b2CastRayCircle( const b2Circle* shape, const b2RayCastInput* input
 
 b2CastOutput b2CastRayCapsule( const b2Capsule* shape, const b2RayCastInput* input )
 {
-	B2_ASSERT( b2IsValidRay( input ) );
+	B2_ASSERT( b2IsValidRayCastInput( input ) );
 
 	b2CastOutput output = { 0 };
 
@@ -713,7 +713,7 @@ b2CastOutput b2CastRayCapsule( const b2Capsule* shape, const b2RayCastInput* inp
 	b2Vec2 e = b2Sub( v2, v1 );
 
 	float capsuleLength;
-	b2Vec2 a = b2GetLengthAndNormalize( &capsuleLength, e );
+	b2Vec2 a = b2GetLengthAndNormalize( e, &capsuleLength );
 
 	if ( capsuleLength < FLT_EPSILON )
 	{
@@ -761,7 +761,7 @@ b2CastOutput b2CastRayCapsule( const b2Capsule* shape, const b2RayCastInput* inp
 	b2Vec2 n = { a.y, -a.x };
 
 	float rayLength;
-	b2Vec2 u = b2GetLengthAndNormalize( &rayLength, d );
+	b2Vec2 u = b2GetLengthAndNormalize( d, &rayLength );
 
 	// Intersect ray with infinite length capsule
 	// v1 + radius * n + s1 * a = p1 + s2 * u
@@ -861,7 +861,7 @@ b2CastOutput b2CastRaySegment( const b2Segment* shape, const b2RayCastInput* inp
 	b2CastOutput output = { 0 };
 
 	float length;
-	b2Vec2 eUnit = b2GetLengthAndNormalize( &length, e );
+	b2Vec2 eUnit = b2GetLengthAndNormalize( e, &length );
 	if ( length == 0.0f )
 	{
 		return output;
@@ -920,7 +920,7 @@ b2CastOutput b2CastRaySegment( const b2Segment* shape, const b2RayCastInput* inp
 
 b2CastOutput b2CastRayPolygon( const b2Polygon* shape, const b2RayCastInput* input )
 {
-	B2_ASSERT( b2IsValidRay( input ) );
+	B2_ASSERT( b2IsValidRayCastInput( input ) );
 
 	if ( shape->radius == 0.0f )
 	{

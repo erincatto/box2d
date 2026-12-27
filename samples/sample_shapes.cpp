@@ -2003,7 +2003,7 @@ public:
 		if ( m_context->pause == false || m_context->singleStep > 0 )
 		{
 			float speed;
-			b2Vec2 direction = b2GetLengthAndNormalize( &speed, m_wind );
+			b2Vec2 direction = b2GetLengthAndNormalize( m_wind, &speed );
 			b2Vec2 wind = b2MulSV( speed, b2Add( direction, m_noise ) );
 
 			for ( int i = 0; i < m_count; ++i )

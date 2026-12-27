@@ -351,7 +351,7 @@ public:
 	void FrameRecording()
 	{
 		b2AABB bounds = m_info.bounds;
-		b2Vec2 extents = b2AABB_Extents( bounds );
+		b2Vec2 extents = b2AABB_GetExtents( bounds );
 		if ( extents.x <= 0.0f && extents.y <= 0.0f )
 		{
 			bounds = b2World_GetBounds( m_worldId );

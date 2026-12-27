@@ -411,7 +411,7 @@ for ( int i = 0; i < result.chainCount; ++i )
     b2CreateChain( groundId, &chainDef );
 }
 
-b2FreeChains( &result );
+b2DestroyChains( &result );
 ```
 
 The polygons must have counter-clockwise winding, as `b2MakePolygon()` and `b2MakeBox()` produce.
@@ -424,7 +424,7 @@ Vertices closer than the weld tolerance are merged. This absorbs small misalignm
 such as round-off from a level editor. The tolerance is never less than `B2_LINEAR_SLOP`. Polygon
 radius is ignored, so rounded polygons produce a sharp outline.
 
-Chain creation copies the points, so free the result with `b2FreeChains()` once the chains are
+Chain creation copies the points, so free the result with `b2DestroyChains()` once the chains are
 created. The Polygon Chains sample compares tiles against merged chains across many ghost collision scenarios.
 
 ## Sensors {#sensors}

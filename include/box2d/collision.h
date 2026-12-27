@@ -75,17 +75,17 @@ typedef struct b2ShapeCastInput
 /// the input. Returns a zero fraction and normal in the case of initial overlap.
 typedef struct b2CastOutput
 {
-	/// The surface normal at the hit point
-	b2Vec2 normal;
-
 	/// The surface hit point
 	b2Vec2 point;
+
+	/// The surface normal at the hit point
+	b2Vec2 normal;
 
 	/// The fraction of the input translation at collision
 	float fraction;
 
 	/// The number of iterations used
-	int iterations;
+	int iterationCount;
 
 	/// Did the cast hit?
 	bool hit;
@@ -96,11 +96,11 @@ typedef struct b2CastOutput
 /// World-space cast output. The hit point is a world position. The normal stays a float direction.
 typedef struct b2WorldCastOutput
 {
-	b2Vec2 normal;	///< The surface normal at the hit point
-	b2Pos point;	///< The surface hit point in world space
-	float fraction; ///< The fraction of the input translation at collision
-	int iterations; ///< The number of iterations used
-	bool hit;		///< Did the cast hit?
+	b2Pos point;		///< The surface hit point in world space
+	b2Vec2 normal;		///< The surface normal at the hit point
+	float fraction;		///< The fraction of the input translation at collision
+	int iterationCount; ///< The number of iterations used
+	bool hit;			///< Did the cast hit?
 } b2WorldCastOutput;
 
 #else
@@ -198,7 +198,7 @@ typedef struct b2ChainSegment
 } b2ChainSegment;
 
 /// Validate ray cast input data (NaN, etc)
-B2_API bool b2IsValidRay( const b2RayCastInput* input );
+B2_API bool b2IsValidRayCastInput( const b2RayCastInput* input );
 
 /// Make a convex polygon from a convex hull. This will assert if the hull is not valid.
 /// @warning Do not manually fill in the hull data, it must come directly from b2ComputeHull
@@ -245,7 +245,7 @@ B2_API b2Polygon b2MakeOffsetRoundedBox( float halfWidth, float halfHeight, b2Ve
 										 float radius );
 
 /// Transform a polygon. This is useful for transferring a shape from one body to another.
-B2_API b2Polygon b2TransformPolygon( b2Transform transform, const b2Polygon* polygon );
+B2_API b2Polygon b2TransformPolygon( const b2Polygon* polygon, b2Transform transform );
 
 /// Compute mass properties of a circle
 B2_API b2MassData b2ComputeCircleMass( const b2Circle* shape, float density );
@@ -357,8 +357,8 @@ typedef struct b2ChainResult
 /// Merge polygons into multiple chain loops.
 B2_API b2ChainResult b2ComputeChains( const b2Polygon* polygons, int polygonCount, float weldTolerance );
 
-/// Free the chains.
-B2_API void b2FreeChains( b2ChainResult* result );
+/// Destroy the chains.
+B2_API void b2DestroyChains( b2ChainResult* result );
 
 /**@}*/
 
@@ -435,7 +435,7 @@ typedef struct b2DistanceOutput
 	b2Vec2 pointB;	  ///< Closest point on shapeB, in shape A's frame
 	b2Vec2 normal;	  ///< A to B normal in shape A's frame. Invalid if distance is zero.
 	float distance;	  ///< The final distance, zero if overlapped
-	int iterations;	  ///< Number of GJK iterations used
+	int iterationCount; ///< Number of GJK iterations used
 	int simplexCount; ///< The number of simplexes stored in the simplex array
 } b2DistanceOutput;
 
@@ -485,7 +485,7 @@ B2_API b2CastOutput b2CastShape( const b2ShapeCastPairInput* input );
 B2_API b2ShapeProxy b2MakeProxy( const b2Vec2* points, int count, float radius );
 
 /// Make a proxy with a transform. This is a deep copy of the points.
-B2_API b2ShapeProxy b2MakeOffsetProxy( const b2Vec2* points, int count, float radius, b2Vec2 position, b2Rot rotation );
+B2_API b2ShapeProxy b2MakeOffsetProxy( const b2Vec2* points, int count, b2Vec2 position, b2Rot rotation, float radius );
 
 /// This describes the motion of a body/shape for TOI computation. Shapes are defined with respect
 /// to the body origin, which may not coincide with the center of mass. However, to support dynamics

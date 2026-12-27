@@ -780,7 +780,7 @@ public:
 		{
 			b2ShapeId shapeId = m_visitorIds[i];
 			b2AABB aabb = b2Shape_GetBounds( shapeId );
-			b2Vec2 point = b2AABB_Center( aabb );
+			b2Vec2 point = b2AABB_GetCenter( aabb );
 			DrawPoint( m_draw, b2ToPos( point ), 10.0f, b2_colorWhite );
 		}
 	}
@@ -1168,7 +1168,7 @@ public:
 				case b2_polygonShape:
 				{
 					b2Polygon originalPolygon = b2Shape_GetPolygon( shapeId );
-					b2Polygon polygon = b2TransformPolygon( relativeTransform, &originalPolygon );
+					b2Polygon polygon = b2TransformPolygon( &originalPolygon, relativeTransform );
 
 					b2CreatePolygonShape( m_playerId, &shapeDef, &polygon );
 				}

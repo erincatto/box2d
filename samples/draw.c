@@ -170,7 +170,7 @@ void FocusOnBounds( Camera* camera, b2AABB bounds )
 		return;
 	}
 
-	b2Vec2 extents = b2AABB_Extents( bounds );
+	b2Vec2 extents = b2AABB_GetExtents( bounds );
 
 	if ( extents.x < B2_LINEAR_SLOP || extents.y < B2_LINEAR_SLOP )
 	{
@@ -183,7 +183,7 @@ void FocusOnBounds( Camera* camera, b2AABB bounds )
 	// Need to guard against zero because zoom can get stuck there
 	camera->zoom = b2MaxFloat( camera->zoom, 0.01f );
 
-	camera->center = b2ToPos( b2AABB_Center( bounds ) );
+	camera->center = b2ToPos( b2AABB_GetCenter( bounds ) );
 }
 
 typedef struct

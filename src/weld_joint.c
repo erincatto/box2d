@@ -426,7 +426,7 @@ void b2SolveWeldJoint( b2JointSim* base, b2StepContext* context, bool useBias )
 		K.cy.x = -rA.y * rA.x * iA - rB.y * rB.x * iB;
 		K.cx.y = K.cy.x;
 		K.cy.y = mA + mB + rA.x * rA.x * iA + rB.x * rB.x * iB;
-		b2Vec2 b = b2Solve22( K, b2Add( Cdot, bias ) );
+		b2Vec2 b = b2SolveMat22( K, b2Add( Cdot, bias ) );
 
 		b2Vec2 impulse = {
 			-massScale * b.x - impulseScale * joint->linearImpulse.x,

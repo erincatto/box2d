@@ -573,7 +573,7 @@ int RecordingTest( void )
 		// Recorded bounds frame the whole session, so they must enclose the static ground circle
 		// and segment that bracket the scene from x in [-20, 20] down to the bottom of the circle
 		b2AABB recBounds = b2Replay_GetInfo( player ).bounds;
-		b2Vec2 recExtents = b2AABB_Extents( recBounds );
+		b2Vec2 recExtents = b2AABB_GetExtents( recBounds );
 		ENSURE( recExtents.x > 0.0f && recExtents.y > 0.0f );
 		ENSURE( recBounds.lowerBound.x <= -20.0f && recBounds.upperBound.x >= 20.0f );
 		ENSURE( recBounds.lowerBound.y <= -20.0f );

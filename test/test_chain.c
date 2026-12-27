@@ -532,7 +532,7 @@ static int ComputeChainsTest( void )
 		ENSURE( result.chains[0].count == 4 );
 		ENSURE_SMALL( LoopArea( result.chains ) - 3.0f, 0.01f );
 		ENSURE( CreateChainsOnGround( &result ) );
-		b2FreeChains( &result );
+		b2DestroyChains( &result );
 		ENSURE( result.chains == NULL && result.chainCount == 0 );
 	}
 
@@ -550,7 +550,7 @@ static int ComputeChainsTest( void )
 		ENSURE( result.chains[0].count == 4 );
 		ENSURE_SMALL( LoopArea( result.chains ) - 4.0f, 0.01f );
 		ENSURE( CreateChainsOnGround( &result ) );
-		b2FreeChains( &result );
+		b2DestroyChains( &result );
 	}
 
 	// Boxes touching at one corner trace a single loop through the shared vertex, turning into
@@ -585,7 +585,7 @@ static int ComputeChainsTest( void )
 		}
 		ENSURE( visits == 2 );
 		ENSURE( CreateChainsOnGround( &result ) );
-		b2FreeChains( &result );
+		b2DestroyChains( &result );
 	}
 
 	// A ring of boxes gives an outer loop and a clockwise hole
@@ -615,7 +615,7 @@ static int ComputeChainsTest( void )
 		ENSURE_SMALL( outer - 9.0f, 0.01f );
 		ENSURE_SMALL( inner + 1.0f, 0.01f );
 		ENSURE( CreateChainsOnGround( &result ) );
-		b2FreeChains( &result );
+		b2DestroyChains( &result );
 	}
 
 	// A gap narrower than the weld tolerance closes, a wider one keeps the tiles apart
@@ -628,14 +628,14 @@ static int ComputeChainsTest( void )
 		b2ChainResult result = b2ComputeChains( boxes, 2, B2_LINEAR_SLOP );
 		ENSURE( result.status == b2_chainStatusSuccess );
 		ENSURE( result.chainCount == 2 );
-		b2FreeChains( &result );
+		b2DestroyChains( &result );
 
 		result = b2ComputeChains( boxes, 2, 0.1f );
 		ENSURE( result.status == b2_chainStatusSuccess );
 		ENSURE( result.chainCount == 1 );
 		ENSURE( result.chains[0].count == 4 );
 		ENSURE( CreateChainsOnGround( &result ) );
-		b2FreeChains( &result );
+		b2DestroyChains( &result );
 	}
 
 	// Overlapping polygons are not supported, an exact duplicate shows up as duplicate edges and
@@ -645,13 +645,13 @@ static int ComputeChainsTest( void )
 
 		b2ChainResult result = b2ComputeChains( boxes, 2, B2_LINEAR_SLOP );
 		ENSURE( result.status == b2_chainStatusOverlap );
-		b2FreeChains( &result );
+		b2DestroyChains( &result );
 	}
 
 	{
 		b2ChainResult result = b2ComputeChains( NULL, 0, B2_LINEAR_SLOP );
 		ENSURE( result.chains == NULL && result.chainCount == 0 && result.status == b2_chainStatusSuccess );
-		b2FreeChains( &result );
+		b2DestroyChains( &result );
 	}
 
 	return 0;

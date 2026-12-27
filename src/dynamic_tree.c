@@ -257,7 +257,7 @@ static inline bool b2IsNodeOrdered( const b2TreeNode* nodes, int nodeIndex )
 // case2: D becomes a descendant of B along with a new internal node of area(D).
 static int b2FindBestSibling( const b2DynamicTree* tree, b2AABB boxD )
 {
-	b2Vec2 centerD = b2AABB_Center( boxD );
+	b2Vec2 centerD = b2AABB_GetCenter( boxD );
 	float areaD = b2Perimeter( boxD );
 
 	const b2TreeNode* nodes = tree->nodes;
@@ -370,8 +370,8 @@ static int b2FindBestSibling( const b2DynamicTree* tree, b2AABB boxD )
 
 			// No clear choice based on lower bound surface area. This can happen when both
 			// children fully contain D. Fall back to node distance.
-			b2Vec2 d1 = b2Sub( b2AABB_Center( box1 ), centerD );
-			b2Vec2 d2 = b2Sub( b2AABB_Center( box2 ), centerD );
+			b2Vec2 d1 = b2Sub( b2AABB_GetCenter( box1 ), centerD );
+			b2Vec2 d2 = b2Sub( b2AABB_GetCenter( box2 ), centerD );
 			lowerCost1 = b2LengthSquared( d1 );
 			lowerCost2 = b2LengthSquared( d2 );
 		}
@@ -1048,8 +1048,8 @@ void b2DynamicTree_CastRay( const b2DynamicTree* tree, const b2RayCastInput* inp
 			// Separating axis for segment (Gino, p80).
 			// |dot(v, p1 - c)| > dot(|v|, h)
 			b2AABB nodeAABB = node->aabb;
-			b2Vec2 c = b2AABB_Center( nodeAABB );
-			b2Vec2 h = b2AABB_Extents( nodeAABB );
+			b2Vec2 c = b2AABB_GetCenter( nodeAABB );
+			b2Vec2 h = b2AABB_GetExtents( nodeAABB );
 			float term1 = b2AbsFloat( b2Dot( v, b2Sub( p1, c ) ) );
 			float term2 = b2Dot( abs_v, h );
 			if ( term2 < term1 )
@@ -1064,8 +1064,8 @@ void b2DynamicTree_CastRay( const b2DynamicTree* tree, const b2RayCastInput* inp
 
 		if ( hitCount == 2 && isLeaf[0] == false && isLeaf[1] == false )
 		{
-			b2Vec2 center1 = b2AABB_Center( hit[0]->aabb );
-			b2Vec2 center2 = b2AABB_Center( hit[1]->aabb );
+			b2Vec2 center1 = b2AABB_GetCenter( hit[0]->aabb );
+			b2Vec2 center2 = b2AABB_GetCenter( hit[1]->aabb );
 			float d1 = b2DistanceSquared( center1, p1 );
 			float d2 = b2DistanceSquared( center2, p1 );
 
@@ -1139,8 +1139,8 @@ void b2DynamicTree_CastBox( const b2DynamicTree* tree, const b2BoxCastInput* inp
 
 	b2AABB originAABB = input->box;
 
-	b2Vec2 p1 = b2AABB_Center( originAABB );
-	b2Vec2 extension = b2AABB_Extents( originAABB );
+	b2Vec2 p1 = b2AABB_GetCenter( originAABB );
+	b2Vec2 extension = b2AABB_GetExtents( originAABB );
 
 	// v is perpendicular to the segment.
 	b2Vec2 r = input->translation;
@@ -1189,8 +1189,8 @@ void b2DynamicTree_CastBox( const b2DynamicTree* tree, const b2BoxCastInput* inp
 			// |dot(v, p1 - c)| > dot(|v|, h)
 			// radius extension is added to the node in this case
 			b2AABB nodeAABB = node->aabb;
-			b2Vec2 c = b2AABB_Center( nodeAABB );
-			b2Vec2 h = b2Add( b2AABB_Extents( nodeAABB ), extension );
+			b2Vec2 c = b2AABB_GetCenter( nodeAABB );
+			b2Vec2 h = b2Add( b2AABB_GetExtents( nodeAABB ), extension );
 			float term1 = b2AbsFloat( b2Dot( v, b2Sub( p1, c ) ) );
 			float term2 = b2Dot( abs_v, h );
 			if ( term2 < term1 )
@@ -1205,8 +1205,8 @@ void b2DynamicTree_CastBox( const b2DynamicTree* tree, const b2BoxCastInput* inp
 
 		if ( hitCount == 2 && isLeaf[0] == false && isLeaf[1] == false )
 		{
-			b2Vec2 center1 = b2AABB_Center( hit[0]->aabb );
-			b2Vec2 center2 = b2AABB_Center( hit[1]->aabb );
+			b2Vec2 center1 = b2AABB_GetCenter( hit[0]->aabb );
+			b2Vec2 center2 = b2AABB_GetCenter( hit[1]->aabb );
 			float d1 = b2DistanceSquared( center1, p1 );
 			float d2 = b2DistanceSquared( center2, p1 );
 
@@ -1392,14 +1392,14 @@ static int b2PartitionSAH( int* indices, int* binIndices, b2AABB* boxes, int cou
 	b2TreeBin bins[B2_BIN_COUNT];
 	b2TreePlane planes[B2_BIN_COUNT - 1];
 
-	b2Vec2 center = b2AABB_Center( boxes[0] );
+	b2Vec2 center = b2AABB_GetCenter( boxes[0] );
 	b2AABB centroidAABB;
 	centroidAABB.lowerBound = center;
 	centroidAABB.upperBound = center;
 
 	for ( int i = 1; i < count; ++i )
 	{
-		center = b2AABB_Center( boxes[i] );
+		center = b2AABB_GetCenter( boxes[i] );
 		centroidAABB.lowerBound = b2Min( centroidAABB.lowerBound, center );
 		centroidAABB.upperBound = b2Max( centroidAABB.upperBound, center );
 	}
@@ -1437,7 +1437,7 @@ static int b2PartitionSAH( int* indices, int* binIndices, b2AABB* boxes, int cou
 	float minC = lowerBoundArray[axisIndex];
 	for ( int i = 0; i < count; ++i )
 	{
-		b2Vec2 c = b2AABB_Center( boxes[i] );
+		b2Vec2 c = b2AABB_GetCenter( boxes[i] );
 		float cArray[2] = { c.x, c.y };
 		int binIndex = (int)( binCount * ( cArray[axisIndex] - minC ) * invD );
 		binIndex = b2ClampInt( binIndex, 0, B2_BIN_COUNT - 1 );
@@ -1824,7 +1824,7 @@ int b2DynamicTree_Rebuild( b2DynamicTree* tree, bool fullBuild )
 		leafIndices[0] = 0;
 		leaves[0] = node;
 #if B2_TREE_HEURISTIC == 0
-		leafCenters[0] = b2AABB_Center( node.aabb );
+		leafCenters[0] = b2AABB_GetCenter( node.aabb );
 #else
 		leafBoxes[0] = node.aabb;
 #endif
@@ -1849,7 +1849,7 @@ int b2DynamicTree_Rebuild( b2DynamicTree* tree, bool fullBuild )
 			leafIndices[leafCount] = leafCount;
 			leaves[leafCount] = node;
 #if B2_TREE_HEURISTIC == 0
-			leafCenters[leafCount] = b2AABB_Center( node.aabb );
+			leafCenters[leafCount] = b2AABB_GetCenter( node.aabb );
 #else
 			leafBoxes[leafCount] = node.aabb;
 #endif

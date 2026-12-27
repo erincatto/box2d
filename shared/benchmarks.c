@@ -1673,9 +1673,9 @@ static float TreeCastBoxCallback( const b2BoxCastInput* input, int proxyId, uint
 	(void)proxyId;
 	TreeCastContext* cast = context;
 	b2AABB tight = cast->tightBoxes[userData];
-	b2Vec2 extents = b2AABB_Extents( input->box );
+	b2Vec2 extents = b2AABB_GetExtents( input->box );
 	b2AABB grown = { b2Sub( tight.lowerBound, extents ), b2Add( tight.upperBound, extents ) };
-	float fraction = TreeCastRayBox( grown, b2AABB_Center( input->box ), input->translation, input->maxFraction );
+	float fraction = TreeCastRayBox( grown, b2AABB_GetCenter( input->box ), input->translation, input->maxFraction );
 	if ( fraction < 0.0f )
 	{
 		return -1.0f;

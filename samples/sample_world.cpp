@@ -263,7 +263,7 @@ public:
 				}
 			}
 
-			b2FreeChains( &result );
+			b2DestroyChains( &result );
 		}
 	}
 

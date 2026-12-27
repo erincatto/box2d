@@ -260,7 +260,7 @@ B2_INLINE bool b2IsNormalized( b2Vec2 a )
 
 /// Convert a vector into a unit vector if possible, otherwise returns the zero vector. Also outputs
 /// the length.
-B2_INLINE b2Vec2 b2GetLengthAndNormalize( float* length, b2Vec2 a )
+B2_INLINE b2Vec2 b2GetLengthAndNormalize( b2Vec2 a, float* length )
 {
 	float lengthSquared = a.x * a.x + a.y * a.y;
 	if ( lengthSquared > 1000.0f * FLT_MIN )
@@ -608,7 +608,7 @@ B2_INLINE b2Transform b2ToRelativeTransform( b2WorldTransform t, b2Pos base )
 }
 
 /// Promote a float transform to a world transform. Lossless.
-B2_INLINE b2WorldTransform b2MakeWorldTransform( b2Transform t )
+B2_INLINE b2WorldTransform b2ToWorldTransform( b2Transform t )
 {
 	b2WorldTransform w;
 	w.p = b2ToPos( t.p );
@@ -627,7 +627,7 @@ B2_INLINE b2Vec2 b2MulMV( b2Mat22 A, b2Vec2 v )
 }
 
 /// Get the inverse of a 2-by-2 matrix
-B2_INLINE b2Mat22 b2GetInverse22( b2Mat22 A )
+B2_INLINE b2Mat22 b2InvertMat22( b2Mat22 A )
 {
 	float a = A.cx.x, b = A.cy.x, c = A.cx.y, d = A.cy.y;
 	float det = a * d - b * c;
@@ -645,7 +645,7 @@ B2_INLINE b2Mat22 b2GetInverse22( b2Mat22 A )
 
 /// Solve A * x = b, where b is a column vector. This is more efficient than computing the inverse
 /// in one-shot cases.
-B2_INLINE b2Vec2 b2Solve22( b2Mat22 A, b2Vec2 b )
+B2_INLINE b2Vec2 b2SolveMat22( b2Mat22 A, b2Vec2 b )
 {
 	float a11 = A.cx.x, a12 = A.cy.x, a21 = A.cx.y, a22 = A.cy.y;
 	float det = a11 * a22 - a12 * a21;
@@ -669,7 +669,7 @@ B2_INLINE bool b2AABB_Contains( b2AABB a, b2AABB b )
 }
 
 /// Get the center of the AABB.
-B2_INLINE b2Vec2 b2AABB_Center( b2AABB a )
+B2_INLINE b2Vec2 b2AABB_GetCenter( b2AABB a )
 {
 	b2Vec2 b = { 0.5f * ( a.lowerBound.x + a.upperBound.x ),
 				 0.5f * ( a.lowerBound.y + a.upperBound.y ) };
@@ -677,7 +677,7 @@ B2_INLINE b2Vec2 b2AABB_Center( b2AABB a )
 }
 
 /// Get the extents of the AABB (half-widths).
-B2_INLINE b2Vec2 b2AABB_Extents( b2AABB a )
+B2_INLINE b2Vec2 b2AABB_GetExtents( b2AABB a )
 {
 	b2Vec2 b = { 0.5f * ( a.upperBound.x - a.lowerBound.x ),
 				 0.5f * ( a.upperBound.y - a.lowerBound.y ) };
@@ -739,31 +739,6 @@ B2_INLINE float b2SpringDamper( float hertz, float dampingRatio, float position,
 	return ( velocity - omega * omegaH * position ) /
 		   ( 1.0f + 2.0f * dampingRatio * omegaH + omegaH * omegaH );
 }
-
-/// Box2D bases all length units on meters, but you may need different units for your game. You can
-/// set this value to use different units. This should be done at application startup and only
-/// modified once. Default value is 1. For example, if your game uses pixels for units you can use
-/// pixels for all length values sent to Box2D. There should be no extra cost. However, Box2D has
-/// some internal tolerances and thresholds that have been tuned for meters. By calling this
-/// function, Box2D is able to adjust those tolerances and thresholds to improve accuracy. A good
-/// rule of thumb is to pass the height of your player character to this function. So if your player
-/// character is 32 pixels high, then pass 32 to this function. Then you may confidently use pixels
-/// for all the length values sent to Box2D. All length values returned from Box2D will also be
-/// pixels because Box2D does not do any scaling internally. However, you are now on the hook for
-/// coming up with good values for gravity, density, and forces.
-/// @warning This must be modified before any calls to Box2D
-B2_API void b2SetLengthUnitsPerMeter( float lengthUnits );
-
-/// Get the current length units per meter.
-B2_API float b2GetLengthUnitsPerMeter( void );
-
-#ifdef __cplusplus
-/// This value is exported for efficiency. Don't modify directly.
-extern "C" BOX2D_EXPORT float b2_lengthUnitsPerMeter;
-#else
-/// This value is exported for efficiency. Don't modify directly.
-BOX2D_EXPORT extern float b2_lengthUnitsPerMeter;
-#endif
 
 /**@}*/
 

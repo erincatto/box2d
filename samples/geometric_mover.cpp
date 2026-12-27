@@ -207,7 +207,7 @@ void GeometricMover::Update( float timeStep, float throttle )
 
 	b2Vec2 desiredVelocity = { m_maxSpeed * throttle, 0.0f };
 	float desiredSpeed;
-	b2Vec2 desiredDirection = b2GetLengthAndNormalize( &desiredSpeed, desiredVelocity );
+	b2Vec2 desiredDirection = b2GetLengthAndNormalize( desiredVelocity, &desiredSpeed );
 
 	if ( desiredSpeed > m_maxSpeed )
 	{

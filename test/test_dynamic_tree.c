@@ -606,9 +606,9 @@ static float RayBoxFraction( b2AABB box, b2Vec2 origin, b2Vec2 translation )
 // A box sweep against a box is a ray against the box grown by the swept extents
 static float BoxCastFraction( b2AABB box, const b2BoxCastInput* input )
 {
-	b2Vec2 extents = b2AABB_Extents( input->box );
+	b2Vec2 extents = b2AABB_GetExtents( input->box );
 	b2AABB grown = { b2Sub( box.lowerBound, extents ), b2Add( box.upperBound, extents ) };
-	return RayBoxFraction( grown, b2AABB_Center( input->box ), input->translation );
+	return RayBoxFraction( grown, b2AABB_GetCenter( input->box ), input->translation );
 }
 
 // The fraction is computed against the full translation rather than the clipped input so it

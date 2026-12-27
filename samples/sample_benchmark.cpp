@@ -1369,7 +1369,7 @@ public:
 		if ( result->count < 32 )
 		{
 			b2AABB aabb = b2Shape_GetBounds( shapeId );
-			result->points[result->count] = b2AABB_Center( aabb );
+			result->points[result->count] = b2AABB_GetCenter( aabb );
 			result->count += 1;
 		}
 
@@ -1702,7 +1702,7 @@ public:
 				b2SimplexCache cache = {};
 				input.transform = b2InvMulWorldTransforms( m_transformAs[i], m_transformBs[i] );
 				m_outputs[i] = b2ComputeShapeDistance( &input, &cache, nullptr, 0 );
-				totalIterations += m_outputs[i].iterations;
+				totalIterations += m_outputs[i].iterationCount;
 			}
 
 			float ms = b2GetMilliseconds( start );

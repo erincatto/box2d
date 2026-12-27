@@ -7,6 +7,7 @@
 #include "collision.h"
 #include "constants.h"
 #include "id.h"
+#include "math_functions.h"
 #include "types.h"
 
 #include <stdbool.h>

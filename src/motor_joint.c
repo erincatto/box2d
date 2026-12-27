@@ -254,7 +254,7 @@ void b2PrepareMotorJoint( b2JointSim* base, b2StepContext* context )
 	kl.cx.y = -rA.y * rA.x * iA - rB.y * rB.x * iB;
 	kl.cy.x = kl.cx.y;
 	kl.cy.y = mA + mB + rA.x * rA.x * iA + rB.x * rB.x * iB;
-	joint->linearMass = b2GetInverse22( kl );
+	joint->linearMass = b2InvertMat22( kl );
 
 	float ka = iA + iB;
 	joint->angularMass = ka > 0.0f ? 1.0f / ka : 0.0f;
@@ -409,7 +409,7 @@ void b2SolveMotorJoint( b2JointSim* base, b2StepContext* context )
 		kl.cx.y = -rA.y * rA.x * iA - rB.y * rB.x * iB;
 		kl.cy.x = kl.cx.y;
 		kl.cy.y = mA + mB + rA.x * rA.x * iA + rB.x * rB.x * iB;
-		joint->linearMass = b2GetInverse22( kl );
+		joint->linearMass = b2InvertMat22( kl );
 
 		b2Vec2 b = b2MulMV( joint->linearMass, cdot );
 

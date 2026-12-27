@@ -640,7 +640,7 @@ void b2SolvePrismaticJoint( b2JointSim* base, b2StepContext* context, bool useBi
 
 		b2Mat22 K = { { k11, k12 }, { k12, k22 } };
 
-		b2Vec2 b = b2Solve22( K, b2Add( Cdot, bias ) );
+		b2Vec2 b = b2SolveMat22( K, b2Add( Cdot, bias ) );
 		b2Vec2 deltaImpulse;
 		deltaImpulse.x = -massScale * b.x - impulseScale * joint->impulse.x;
 		deltaImpulse.y = -massScale * b.y - impulseScale * joint->impulse.y;
