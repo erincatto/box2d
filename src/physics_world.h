@@ -184,8 +184,9 @@ typedef struct b2World
 	b2Capacity maxCapacity;
 
 	b2PreSolveCallbackFcn* preSolveFcn;
-	b2PreContinuousCallbackFcn* preContinuousFcn;
 	void* preSolveContext;
+	b2PreContinuousCallbackFcn* preContinuousFcn;
+	void* preContinuousContext;
 
 	b2CustomFilterCallbackFcn* customFilterFcn;
 	void* customFilterContext;
@@ -217,6 +218,7 @@ typedef struct b2World
 	bool locked;
 	bool enableWarmStarting;
 	bool enableContinuous;
+	bool enableSSE2Fallback;
 	bool inUse;
 } b2World;
 

@@ -7,6 +7,7 @@
 #include "collision.h"
 #include "constants.h"
 #include "id.h"
+#include "math_functions.h"
 #include "types.h"
 
 #include <stdbool.h>
@@ -82,13 +83,13 @@ B2_API b2JointEvents b2World_GetJointEvents( b2WorldId worldId );
 /// Overlap test for all shapes that *potentially* overlap the provided AABB. The AABB is relative
 /// to the origin, which keeps the test precise far from the world origin in large world mode. Near
 /// the origin pass b2Pos_zero and a world AABB.
-B2_API b2TreeStats b2World_OverlapAABB( b2WorldId worldId, b2Pos origin, b2AABB aabb, b2QueryFilter filter,
-										b2OverlapResultCallbackFcn* fcn, void* context );
+B2_API void b2World_OverlapAABB( b2WorldId worldId, b2Pos origin, b2AABB aabb, b2QueryFilter filter,
+								 b2OverlapResultCallbackFcn* fcn, void* context );
 
 /// Overlap test for all shapes that overlap the provided shape proxy. The proxy points are relative
 /// to the origin. Near the origin pass b2Pos_zero and world points.
-B2_API b2TreeStats b2World_OverlapShape( b2WorldId worldId, b2Pos origin, const b2ShapeProxy* proxy,
-										 b2QueryFilter filter, b2OverlapResultCallbackFcn* fcn, void* context );
+B2_API void b2World_OverlapShape( b2WorldId worldId, b2Pos origin, const b2ShapeProxy* proxy, b2QueryFilter filter,
+								  b2OverlapResultCallbackFcn* fcn, void* context );
 
 /// Cast a ray into the world to collect shapes in the path of the ray. Your callback function
 /// controls whether you get the closest point, any point, or n-points.
@@ -99,9 +100,8 @@ B2_API b2TreeStats b2World_OverlapShape( b2WorldId worldId, b2Pos origin, const 
 /// @param filter Contains bit flags to filter unwanted shapes from the results
 /// @param fcn A user implemented callback function
 /// @param context A user context that is passed along to the callback function
-/// @return traversal performance counters
-B2_API b2TreeStats b2World_CastRay( b2WorldId worldId, b2Pos origin, b2Vec2 translation, b2QueryFilter filter,
-									b2CastResultCallbackFcn* fcn, void* context );
+B2_API void b2World_CastRay( b2WorldId worldId, b2Pos origin, b2Vec2 translation, b2QueryFilter filter,
+							 b2CastResultCallbackFcn* fcn, void* context );
 
 /// Cast a ray into the world to collect the closest hit. This is a convenience function. Ignores
 /// initial overlap. This is less general than b2World_CastRay() and does not allow for custom
@@ -111,8 +111,8 @@ B2_API b2RayResult b2World_CastRayClosest( b2WorldId worldId, b2Pos origin, b2Ve
 /// Cast a shape through the world. Similar to a ray cast except that a shape is cast instead of a
 /// point. The proxy points are relative to the origin. Callback points are world positions.
 /// @see b2World_CastRay
-B2_API b2TreeStats b2World_CastShape( b2WorldId worldId, b2Pos origin, const b2ShapeProxy* proxy, b2Vec2 translation,
-									  b2QueryFilter filter, b2CastResultCallbackFcn* fcn, void* context );
+B2_API void b2World_CastShape( b2WorldId worldId, b2Pos origin, const b2ShapeProxy* proxy, b2Vec2 translation,
+							   b2QueryFilter filter, b2CastResultCallbackFcn* fcn, void* context );
 
 /// Cast a capsule mover through the world. This is a special shape cast that handles sliding along
 /// other shapes while reducing clipping. The mover capsule is relative to the origin. Near the
@@ -129,10 +129,10 @@ B2_API void b2World_CollideMover( b2WorldId worldId, b2Pos origin, const b2Capsu
 /// Enable/disable sleep. If your application does not need sleeping, you can gain some performance
 /// by disabling sleep completely at the world level.
 /// @see b2WorldDef
-B2_API void b2World_EnableSleeping( b2WorldId worldId, bool flag );
+B2_API void b2World_EnableSleep( b2WorldId worldId, bool flag );
 
 /// Is body sleeping enabled?
-B2_API bool b2World_IsSleepingEnabled( b2WorldId worldId );
+B2_API bool b2World_IsSleepEnabled( b2WorldId worldId );
 
 /// Enable/disable continuous collision between dynamic and static bodies. Generally you should keep
 /// continuous collision enabled to prevent fast moving objects from going through static objects.
@@ -176,9 +176,10 @@ B2_API float b2World_GetHitEventThreshold( b2WorldId worldId );
 /// Register the custom filter callback. This is optional.
 B2_API void b2World_SetCustomFilterCallback( b2WorldId worldId, b2CustomFilterCallbackFcn* fcn, void* context );
 
-/// Register the pre-solve and pre-continuous callbacks. This is optional.
-B2_API void b2World_SetPreSolveCallback( b2WorldId worldId, b2PreSolveCallbackFcn* preSolveFcn,
-										 b2PreContinuousCallbackFcn* preContinuousFcn, void* context );
+/// Register the pre-solve callback. This is optional.
+B2_API void b2World_SetPreSolveCallback( b2WorldId worldId, b2PreSolveCallbackFcn* fcn, void* context );
+
+B2_API void b2World_SetPreContinuousCallback( b2WorldId worldId, b2PreContinuousCallbackFcn* fcn, void* context );
 
 /// Set the gravity vector for the entire world. Box2D has no concept of an up direction and this is
 /// left as a decision for the application. Usually in m/s^2.
@@ -190,8 +191,8 @@ B2_API b2Vec2 b2World_GetGravity( b2WorldId worldId );
 
 /// Apply a radial explosion
 /// @param worldId The world id
-/// @param explosionDef The explosion definition
-B2_API void b2World_Explode( b2WorldId worldId, const b2ExplosionDef* explosionDef );
+/// @param explosion The explosion parameters
+B2_API void b2World_Explode( b2WorldId worldId, const b2Explosion* explosion );
 
 /// Adjust contact tuning parameters
 /// @param worldId The world id
@@ -212,7 +213,7 @@ B2_API void b2World_SetContactRecycleDistance( b2WorldId worldId, float recycleD
 B2_API float b2World_GetContactRecycleDistance( b2WorldId worldId );
 
 /// Set the maximum linear speed. Usually in m/s.
-B2_API void b2World_SetMaxLinearSpeed( b2WorldId worldId, float maximumLinearSpeed );
+B2_API void b2World_SetMaxLinearSpeed( b2WorldId worldId, float maxLinearSpeed );
 
 /// Get the maximum linear speed. Usually in m/s.
 B2_API float b2World_GetMaxLinearSpeed( b2WorldId worldId );
@@ -226,6 +227,8 @@ B2_API bool b2World_IsWarmStartingEnabled( b2WorldId worldId );
 
 /// Force SSE2 to be used even when AVX2 is available. This is for testing.
 B2_API void b2World_EnableSSE2Fallback( b2WorldId worldId, bool flag );
+
+B2_API bool b2World_IsSSE2FallbackEnabled( b2WorldId worldId );
 
 /// Get the number of awake bodies.
 B2_API int b2World_GetAwakeBodyCount( b2WorldId worldId );
@@ -246,10 +249,10 @@ B2_API void b2World_SetUserData( b2WorldId worldId, void* userData );
 B2_API void* b2World_GetUserData( b2WorldId worldId );
 
 /// Set the friction callback. Passing NULL resets to default.
-B2_API void b2World_SetFrictionCallback( b2WorldId worldId, b2FrictionCallbackFcn* callback );
+B2_API void b2World_SetFrictionCallback( b2WorldId worldId, b2FrictionCallbackFcn* fcn );
 
 /// Set the restitution callback. Passing NULL resets to default.
-B2_API void b2World_SetRestitutionCallback( b2WorldId worldId, b2RestitutionCallbackFcn* callback );
+B2_API void b2World_SetRestitutionCallback( b2WorldId worldId, b2RestitutionCallbackFcn* fcn );
 
 /// Set the worker count. Must be in the range [1, B2_MAX_WORKERS]
 B2_API void b2World_SetWorkerCount( b2WorldId worldId, int count );
@@ -275,14 +278,10 @@ B2_API uint64_t b2World_GetStateHash( b2WorldId worldId );
  * @{
  */
 
-/// Opaque handle for a recording buffer. Create one, hand it to b2World_StartRecording, then save
-/// its bytes and destroy it. The buffer grows as the world records into it.
-typedef struct b2Recording b2Recording;
-
 /// Create a recording buffer. The buffer grows on demand. @p byteCapacity pre-sizes it to avoid
 /// reallocations during a known-length session. Pass 0 for a small default.
 /// @return A recording handle, freed with b2DestroyRecording
-B2_API b2Recording* b2CreateRecording( int byteCapacity );
+B2_API b2Recording* b2CreateRecording( size_t byteCapacity );
 
 /// Destroy a recording buffer and free its memory.
 B2_API void b2DestroyRecording( b2Recording* recording );
@@ -292,7 +291,7 @@ B2_API void b2DestroyRecording( b2Recording* recording );
 B2_API const uint8_t* b2Recording_GetData( const b2Recording* recording );
 
 /// Get the number of recorded bytes.
-B2_API int b2Recording_GetSize( const b2Recording* recording );
+B2_API size_t b2Recording_GetSize( const b2Recording* recording );
 
 /// Begin recording the world into @p recording. Serializes a snapshot of the current world as the
 /// seed, then logs every mutating call. Call at a step boundary, before or after creating bodies.
@@ -342,7 +341,7 @@ B2_API b2Recording* b2CreateRecordingFromFile( const char* path );
 /// @param capacity Size of image in bytes, ignored when querying
 /// @return The number of bytes the snapshot needs. If it exceeds capacity nothing is written.
 ///         Returns 0 if the world is mid-step.
-B2_API int b2World_GetSnapshot( b2WorldId worldId, uint8_t* image, int capacity );
+B2_API size_t b2World_GetSnapshot( b2WorldId worldId, uint8_t* image, size_t capacity );
 
 /// Restore a world's simulation state from a snapshot image. The b2WorldId and ids held from this
 /// same world stay valid for objects that existed at the snapshot instant. Callbacks and threading
@@ -353,15 +352,15 @@ B2_API int b2World_GetSnapshot( b2WorldId worldId, uint8_t* image, int capacity 
 /// @return true on success. On a rejected image (bad magic, version, or layout) the world is left
 ///         unchanged. A corrupt payload detected after the rebuild begins returns false and leaves
 ///         the world unusable, so the caller must destroy it.
-B2_API bool b2World_RestoreFromSnapshot( b2WorldId worldId, const uint8_t* image, int size );
+B2_API bool b2World_RestoreFromSnapshot( b2WorldId worldId, const uint8_t* image, size_t size );
 
 /// Create a new world from a snapshot image. This is mainly useful for replay. Callbacks are reset
 /// to default.
 /// @param image A snapshot image produced by b2World_GetSnapshot
 /// @param size Size of image in bytes
-/// @param workerCount Worker count for the new world. 0 uses the serial single-worker fallback.
+/// @param workerCount Worker count for the new world. Clamped to [1, B2_MAX_WORKERS].
 /// @return The new world id, or b2_nullWorldId on failure.
-B2_API b2WorldId b2CreateWorldFromSnapshot( const uint8_t* image, int size, int workerCount );
+B2_API b2WorldId b2CreateWorldFromSnapshot( const uint8_t* image, size_t size, int workerCount );
 
 /** @} */
 
@@ -419,7 +418,7 @@ B2_API b2WorldTransform b2Body_GetTransform( b2BodyId bodyId );
 /// Set the world transform of a body. This acts as a teleport and is fairly expensive.
 /// @note Generally you should create a body with the intended transform.
 /// @see b2BodyDef::position and b2BodyDef::rotation
-B2_API void b2Body_SetTransform( b2BodyId bodyId, b2Pos position, b2Rot rotation );
+B2_API void b2Body_SetTransform( b2BodyId bodyId, b2WorldTransform transform );
 
 /// Get a local point on a body given a world point
 B2_API b2Vec2 b2Body_GetLocalPoint( b2BodyId bodyId, b2Pos worldPoint );
@@ -576,10 +575,10 @@ B2_API void b2Body_WakeTouching( b2BodyId bodyId );
 
 /// Enable or disable sleeping for this body. If sleeping is disabled the body will wake (and the
 /// entire island).
-B2_API void b2Body_EnableSleeping( b2BodyId bodyId, bool enableSleep );
+B2_API void b2Body_EnableSleep( b2BodyId bodyId, bool enableSleep );
 
 /// Returns true if sleeping is enabled for this body
-B2_API bool b2Body_IsSleepingEnabled( b2BodyId bodyId );
+B2_API bool b2Body_IsSleepEnabled( b2BodyId bodyId );
 
 /// Set the sleep threshold, usually in meters per second
 B2_API void b2Body_SetSleepThreshold( b2BodyId bodyId, float sleepThreshold );
@@ -594,21 +593,18 @@ B2_API void b2Body_SetSafetyFactor( b2BodyId bodyId, float safetyFactor );
 /// Get the continuous collision safety factor. Non-dimensional.
 B2_API float b2Body_GetSafetyFactor( b2BodyId bodyId );
 
+/// Enable or disable a body. Disabling a body removes it completely from the simulation. This is expensive.
+B2_API void b2Body_SetEnabled( b2BodyId bodyId, bool flag );
+
 /// Returns true if this body is enabled
 B2_API bool b2Body_IsEnabled( b2BodyId bodyId );
 
-/// Disable a body by removing it completely from the simulation. This is expensive.
-B2_API void b2Body_Disable( b2BodyId bodyId );
-
-/// Enable a body by adding it to the simulation. This is expensive.
-B2_API void b2Body_Enable( b2BodyId bodyId );
-
 /// Fix the rotation of this body by setting the inverse inertia to zero in the solver. It doesn't affect the main
 /// inertia value. Sets the angular velocity to zero.
-B2_API void b2Body_SetFixedRotation( b2BodyId bodyId, bool flag );
+B2_API void b2Body_SetRotationFixed( b2BodyId bodyId, bool flag );
 
 /// Does this body have fixed rotation?
-B2_API bool b2Body_IsFixedRotation( b2BodyId bodyId );
+B2_API bool b2Body_IsRotationFixed( b2BodyId bodyId );
 
 /// Set this body to be a bullet. A bullet does continuous collision detection against dynamic
 /// and kinematic bodies (but not other bullets). This only works on dynamic bodies.
@@ -691,10 +687,21 @@ B2_API float b2Body_GetMaxExtentFromOrigin( b2BodyId bodyId );
 /// @return the shape id for accessing the shape
 B2_API b2ShapeId b2CreateCircleShape( b2BodyId bodyId, const b2ShapeDef* def, const b2Circle* circle );
 
+/// Create a capsule shape and attach it to a body. The shape definition and geometry are fully
+/// cloned. Contacts are not created until the next time step.
+/// @return the shape id for accessing the shape, this will be b2_nullShapeId if the length is too
+/// small.
+B2_API b2ShapeId b2CreateCapsuleShape( b2BodyId bodyId, const b2ShapeDef* def, const b2Capsule* capsule );
+
 /// Create a line segment shape and attach it to a body. The shape definition and geometry are fully
 /// cloned. Contacts are not created until the next time step.
 /// @return the shape id or b2_nullShapeId if the segment is too short.
 B2_API b2ShapeId b2CreateSegmentShape( b2BodyId bodyId, const b2ShapeDef* def, const b2Segment* segment );
+
+/// Create a polygon shape and attach it to a body. The shape definition and geometry are fully
+/// cloned. Contacts are not created until the next time step.
+/// @return the shape id for accessing the shape
+B2_API b2ShapeId b2CreatePolygonShape( b2BodyId bodyId, const b2ShapeDef* def, const b2Polygon* polygon );
 
 /// Create a chain segment shape and attach it to a body. The shape definition and geometry are
 /// fully cloned. The segment is not owned by any chain shape (b2Shape_GetParentChain returns
@@ -703,17 +710,6 @@ B2_API b2ShapeId b2CreateSegmentShape( b2BodyId bodyId, const b2ShapeDef* def, c
 /// @return the shape id, or b2_nullShapeId if the segment is too short.
 B2_API b2ShapeId b2CreateChainSegmentShape( b2BodyId bodyId, const b2ShapeDef* def,
 											const b2ChainSegment* chainSegment );
-
-/// Create a capsule shape and attach it to a body. The shape definition and geometry are fully
-/// cloned. Contacts are not created until the next time step.
-/// @return the shape id for accessing the shape, this will be b2_nullShapeId if the length is too
-/// small.
-B2_API b2ShapeId b2CreateCapsuleShape( b2BodyId bodyId, const b2ShapeDef* def, const b2Capsule* capsule );
-
-/// Create a polygon shape and attach it to a body. The shape definition and geometry are fully
-/// cloned. Contacts are not created until the next time step.
-/// @return the shape id for accessing the shape
-B2_API b2ShapeId b2CreatePolygonShape( b2BodyId bodyId, const b2ShapeDef* def, const b2Polygon* polygon );
 
 /// Destroy a shape. You may defer the body mass update which can improve performance if several
 /// shapes on a body are destroyed at once.
@@ -824,18 +820,18 @@ B2_API b2WorldCastOutput b2Shape_CastRay( b2ShapeId shapeId, b2Pos origin, b2Vec
 /// Get a copy of the shape's circle. Asserts the type is correct.
 B2_API b2Circle b2Shape_GetCircle( b2ShapeId shapeId );
 
+/// Get a copy of the shape's capsule. Asserts the type is correct.
+B2_API b2Capsule b2Shape_GetCapsule( b2ShapeId shapeId );
+
 /// Get a copy of the shape's line segment. Asserts the type is correct.
 B2_API b2Segment b2Shape_GetSegment( b2ShapeId shapeId );
+
+/// Get a copy of the shape's convex polygon. Asserts the type is correct.
+B2_API b2Polygon b2Shape_GetPolygon( b2ShapeId shapeId );
 
 /// Get a copy of the shape's chain segment. These come from chain shapes. Asserts the type is
 /// correct.
 B2_API b2ChainSegment b2Shape_GetChainSegment( b2ShapeId shapeId );
-
-/// Get a copy of the shape's capsule. Asserts the type is correct.
-B2_API b2Capsule b2Shape_GetCapsule( b2ShapeId shapeId );
-
-/// Get a copy of the shape's convex polygon. Asserts the type is correct.
-B2_API b2Polygon b2Shape_GetPolygon( b2ShapeId shapeId );
 
 /// Allows you to change a shape to be a circle or update the current circle. This does not modify
 /// the mass properties.
@@ -909,7 +905,7 @@ B2_API b2Pos b2Shape_GetClosestPoint( b2ShapeId shapeId, b2Pos target );
 B2_API void b2Shape_ApplyWind( b2ShapeId shapeId, b2Vec2 wind, float drag, float lift, bool wake );
 
 /// Apply a buoyancy force to the body for this shape using the density of water. This function returns early if the
-/// world has not been stepped or it has been stepped with a zero time step. The wind is clamped internally for
+/// world has not been stepped or it has been stepped with a zero time step. The drag is clamped internally for
 /// stability.
 /// @param shapeId the shape id
 /// @param waterNormal the unit normal of the water surface, pointing up out of the water.
@@ -938,6 +934,9 @@ B2_API b2ChainId b2CreateChain( b2BodyId bodyId, const b2ChainDef* def );
 /// Destroy a chain shape
 B2_API void b2DestroyChain( b2ChainId chainId );
 
+/// Chain identifier validation. Provides validation for up to 64K allocations.
+B2_API bool b2Chain_IsValid( b2ChainId id );
+
 /// Get the world that owns this chain shape
 B2_API b2WorldId b2Chain_GetWorld( b2ChainId chainId );
 
@@ -952,13 +951,10 @@ B2_API int b2Chain_GetSegments( b2ChainId chainId, b2ShapeId* segmentArray, int 
 B2_API void b2Chain_SetAllSurfaceMaterials( b2ChainId chainId, const b2SurfaceMaterial* material );
 
 /// Set a chain material by segment index.
-B2_API void b2Chain_SetSurfaceMaterial( b2ChainId chainId, const b2SurfaceMaterial* material, int segmentIndex );
+B2_API void b2Chain_SetSurfaceMaterial( b2ChainId chainId, int segmentIndex, const b2SurfaceMaterial* material );
 
 /// Get a chain material by segment index.
 B2_API b2SurfaceMaterial b2Chain_GetSurfaceMaterial( b2ChainId chainId, int segmentIndex );
-
-/// Chain identifier validation. Provides validation for up to 64K allocations.
-B2_API bool b2Chain_IsValid( b2ChainId id );
 
 /** @} */
 
@@ -999,11 +995,11 @@ B2_API void b2Joint_SetLocalFrameB( b2JointId jointId, b2Transform localFrame );
 /// Get the local frame on bodyB
 B2_API b2Transform b2Joint_GetLocalFrameB( b2JointId jointId );
 
-/// Toggle collision between connected bodies
-B2_API void b2Joint_SetCollideConnected( b2JointId jointId, bool shouldCollide );
+/// Enable/disable collision between connected bodies
+B2_API void b2Joint_EnableCollision( b2JointId jointId, bool enableCollision );
 
-/// Is collision allowed between connected bodies?
-B2_API bool b2Joint_GetCollideConnected( b2JointId jointId );
+/// Is collision enabled between connected bodies?
+B2_API bool b2Joint_IsCollisionEnabled( b2JointId jointId );
 
 /// Set the user data on a joint
 B2_API void b2Joint_SetUserData( b2JointId jointId, void* userData );
@@ -1061,8 +1057,8 @@ B2_API b2JointId b2CreateDistanceJoint( b2WorldId worldId, const b2DistanceJoint
 
 /// Set the rest length of a distance joint
 /// @param jointId The id for a distance joint
-/// @param length The new distance joint length
-B2_API void b2DistanceJoint_SetRestLength( b2JointId jointId, float length );
+/// @param restLength The new distance joint rest length
+B2_API void b2DistanceJoint_SetRestLength( b2JointId jointId, float restLength );
 
 /// Get the rest length of a distance joint
 B2_API float b2DistanceJoint_GetRestLength( b2JointId jointId );
@@ -1082,11 +1078,11 @@ B2_API void b2DistanceJoint_GetSpringForceRange( b2JointId jointId, float* lower
 /// Set the spring stiffness in Hertz
 B2_API void b2DistanceJoint_SetSpringHertz( b2JointId jointId, float hertz );
 
-/// Set the spring damping ratio, non-dimensional
-B2_API void b2DistanceJoint_SetSpringDampingRatio( b2JointId jointId, float dampingRatio );
-
 /// Get the spring Hertz
 B2_API float b2DistanceJoint_GetSpringHertz( b2JointId jointId );
+
+/// Set the spring damping ratio, non-dimensional
+B2_API void b2DistanceJoint_SetSpringDampingRatio( b2JointId jointId, float dampingRatio );
 
 /// Get the spring damping ratio
 B2_API float b2DistanceJoint_GetSpringDampingRatio( b2JointId jointId );
@@ -1101,17 +1097,17 @@ B2_API void b2DistanceJoint_EnableLimit( b2JointId jointId, bool enableLimit );
 /// Is the distance joint limit enabled?
 B2_API bool b2DistanceJoint_IsLimitEnabled( b2JointId jointId );
 
-/// Set the minimum and maximum length parameters of a distance joint
-B2_API void b2DistanceJoint_SetLimits( b2JointId jointId, float minLength, float maxLength );
+/// Set the lower and upper length limits of a distance joint
+B2_API void b2DistanceJoint_SetLimits( b2JointId jointId, float lowerLength, float upperLength );
 
-/// Get the distance joint minimum length
+/// Get the distance joint lower length limit
 B2_API float b2DistanceJoint_GetLowerLimit( b2JointId jointId );
 
-/// Get the distance joint maximum length
+/// Get the distance joint upper length limit
 B2_API float b2DistanceJoint_GetUpperLimit( b2JointId jointId );
 
 /// Get the current length of a distance joint
-B2_API float b2DistanceJoint_GetCurrentLength( b2JointId jointId );
+B2_API float b2DistanceJoint_GetLength( b2JointId jointId );
 
 /// Enable/disable the distance joint motor
 B2_API void b2DistanceJoint_EnableMotor( b2JointId jointId, bool enableMotor );
@@ -1119,11 +1115,11 @@ B2_API void b2DistanceJoint_EnableMotor( b2JointId jointId, bool enableMotor );
 /// Is the distance joint motor enabled?
 B2_API bool b2DistanceJoint_IsMotorEnabled( b2JointId jointId );
 
-/// Set the distance joint motor speed, usually in meters per second
-B2_API void b2DistanceJoint_SetTargetMotorSpeed( b2JointId jointId, float motorSpeed );
+/// Set the distance joint motor velocity, usually in meters per second
+B2_API void b2DistanceJoint_SetMotorVelocity( b2JointId jointId, float motorVelocity );
 
-/// Get the distance joint motor speed, usually in meters per second
-B2_API float b2DistanceJoint_GetTargetMotorSpeed( b2JointId jointId );
+/// Get the distance joint motor velocity, usually in meters per second
+B2_API float b2DistanceJoint_GetMotorVelocity( b2JointId jointId );
 
 /// Set the distance joint maximum motor force, usually in newtons
 B2_API void b2DistanceJoint_SetMaxMotorForce( b2JointId jointId, float force );
@@ -1132,7 +1128,7 @@ B2_API void b2DistanceJoint_SetMaxMotorForce( b2JointId jointId, float force );
 B2_API float b2DistanceJoint_GetMaxMotorForce( b2JointId jointId );
 
 /// Get the distance joint current motor force, usually in newtons
-B2_API float b2DistanceJoint_GetCurrentMotorForce( b2JointId jointId );
+B2_API float b2DistanceJoint_GetMotorForce( b2JointId jointId );
 
 /** @} */
 
@@ -1150,6 +1146,24 @@ B2_API float b2DistanceJoint_GetCurrentMotorForce( b2JointId jointId );
 B2_API b2JointId b2CreateFilterJoint( b2WorldId worldId, const b2FilterJointDef* def );
 
 /**@}*/
+
+/**
+ * @defgroup motion_lock_joint Motion Lock Joint
+ * @brief Functions for the motion lock joint.
+ * @{
+ */
+
+/// Create a motion lock joint.
+/// @see b2MotionLockJointDef for details
+B2_API b2JointId b2CreateMotionLockJoint( b2WorldId worldId, const b2MotionLockJointDef* def );
+
+/// Enable/disable a linear lock. The axis is 0 for x and 1 for y.
+B2_API void b2MotionLockJoint_EnableLinearLock( b2JointId jointId, int axis, bool flag );
+
+/// Is a linear lock enabled? The axis is 0 for x and 1 for y.
+B2_API bool b2MotionLockJoint_IsLinearLockEnabled( b2JointId jointId, int axis );
+
+/** @} */
 
 /**
  * @defgroup motor_joint Motor Joint
@@ -1271,8 +1285,8 @@ B2_API b2JointId b2CreatePogoJoint( b2WorldId worldId, const b2PogoJointDef* def
 
 /// Set the rest length of a pogo joint
 /// @param jointId The id for a pogo joint
-/// @param length The new pogo joint length
-B2_API void b2PogoJoint_SetRestLength( b2JointId jointId, float length );
+/// @param restLength The new pogo joint rest length
+B2_API void b2PogoJoint_SetRestLength( b2JointId jointId, float restLength );
 
 /// Get the rest length of a pogo joint
 B2_API float b2PogoJoint_GetRestLength( b2JointId jointId );
@@ -1290,10 +1304,10 @@ B2_API void b2PogoJoint_SetSpringDampingRatio( b2JointId jointId, float dampingR
 B2_API float b2PogoJoint_GetSpringDampingRatio( b2JointId jointId );
 
 /// Get the current length of the pogo.
-B2_API float b2PogoJoint_GetCurrentLength( b2JointId jointId );
+B2_API float b2PogoJoint_GetLength( b2JointId jointId );
 
 /// Get the internal pogo velocity.
-B2_API float b2PogoJoint_GetCurrentSpeed( b2JointId jointId );
+B2_API float b2PogoJoint_GetVelocity( b2JointId jointId );
 
 /// Get the internal pogo impulse.
 B2_API float b2PogoJoint_GetImpulse( b2JointId jointId );
@@ -1345,14 +1359,14 @@ B2_API void b2PrismaticJoint_EnableLimit( b2JointId jointId, bool enableLimit );
 /// Is the prismatic joint limit enabled?
 B2_API bool b2PrismaticJoint_IsLimitEnabled( b2JointId jointId );
 
+/// Set the prismatic joint limits
+B2_API void b2PrismaticJoint_SetLimits( b2JointId jointId, float lower, float upper );
+
 /// Get the prismatic joint lower limit
 B2_API float b2PrismaticJoint_GetLowerLimit( b2JointId jointId );
 
 /// Get the prismatic joint upper limit
 B2_API float b2PrismaticJoint_GetUpperLimit( b2JointId jointId );
-
-/// Set the prismatic joint limits
-B2_API void b2PrismaticJoint_SetLimits( b2JointId jointId, float lower, float upper );
 
 /// Enable/disable a prismatic joint motor
 B2_API void b2PrismaticJoint_EnableMotor( b2JointId jointId, bool enableMotor );
@@ -1360,11 +1374,11 @@ B2_API void b2PrismaticJoint_EnableMotor( b2JointId jointId, bool enableMotor );
 /// Is the prismatic joint motor enabled?
 B2_API bool b2PrismaticJoint_IsMotorEnabled( b2JointId jointId );
 
-/// Set the prismatic joint motor speed, usually in meters per second
-B2_API void b2PrismaticJoint_SetTargetMotorSpeed( b2JointId jointId, float motorSpeed );
+/// Set the prismatic joint motor velocity, usually in meters per second
+B2_API void b2PrismaticJoint_SetMotorVelocity( b2JointId jointId, float motorVelocity );
 
-/// Get the prismatic joint motor speed, usually in meters per second
-B2_API float b2PrismaticJoint_GetTargetMotorSpeed( b2JointId jointId );
+/// Get the prismatic joint motor velocity, usually in meters per second
+B2_API float b2PrismaticJoint_GetMotorVelocity( b2JointId jointId );
 
 /// Set the prismatic joint maximum motor force, usually in newtons
 B2_API void b2PrismaticJoint_SetMaxMotorForce( b2JointId jointId, float force );
@@ -1373,13 +1387,13 @@ B2_API void b2PrismaticJoint_SetMaxMotorForce( b2JointId jointId, float force );
 B2_API float b2PrismaticJoint_GetMaxMotorForce( b2JointId jointId );
 
 /// Get the current joint translation, usually in meters.
-B2_API float b2PrismaticJoint_GetCurrentTranslation( b2JointId jointId );
+B2_API float b2PrismaticJoint_GetTranslation( b2JointId jointId );
 
 /// Get the current joint translation velocity, usually in meters per second.
-B2_API float b2PrismaticJoint_GetCurrentSpeed( b2JointId jointId );
+B2_API float b2PrismaticJoint_GetVelocity( b2JointId jointId );
 
 /// Get the prismatic joint current motor force, usually in newtons
-B2_API float b2PrismaticJoint_GetCurrentMotorForce( b2JointId jointId );
+B2_API float b2PrismaticJoint_GetMotorForce( b2JointId jointId );
 
 /** @} */
 
@@ -1432,15 +1446,15 @@ B2_API void b2RevoluteJoint_EnableLimit( b2JointId jointId, bool enableLimit );
 /// Is the revolute joint limit enabled?
 B2_API bool b2RevoluteJoint_IsLimitEnabled( b2JointId jointId );
 
+/// Set the revolute joint limits in radians. It is expected that lower <= upper and that -0.99 *
+/// B2_PI <= lower && upper <= 0.99 * B2_PI.
+B2_API void b2RevoluteJoint_SetLimits( b2JointId jointId, float lower, float upper );
+
 /// Get the revolute joint lower limit in radians
 B2_API float b2RevoluteJoint_GetLowerLimit( b2JointId jointId );
 
 /// Get the revolute joint upper limit in radians
 B2_API float b2RevoluteJoint_GetUpperLimit( b2JointId jointId );
-
-/// Set the revolute joint limits in radians. It is expected that lower <= upper and that -0.99 *
-/// B2_PI <= lower && upper <= 0.99 * B2_PI.
-B2_API void b2RevoluteJoint_SetLimits( b2JointId jointId, float lower, float upper );
 
 /// Enable/disable a revolute joint motor
 B2_API void b2RevoluteJoint_EnableMotor( b2JointId jointId, bool enableMotor );
@@ -1448,11 +1462,11 @@ B2_API void b2RevoluteJoint_EnableMotor( b2JointId jointId, bool enableMotor );
 /// Is the revolute joint motor enabled?
 B2_API bool b2RevoluteJoint_IsMotorEnabled( b2JointId jointId );
 
-/// Set the revolute joint motor speed in radians per second
-B2_API void b2RevoluteJoint_SetTargetMotorSpeed( b2JointId jointId, float motorSpeed );
+/// Set the revolute joint motor velocity in radians per second
+B2_API void b2RevoluteJoint_SetMotorVelocity( b2JointId jointId, float motorVelocity );
 
-/// Get the revolute joint motor speed in radians per second
-B2_API float b2RevoluteJoint_GetTargetMotorSpeed( b2JointId jointId );
+/// Get the revolute joint motor velocity in radians per second
+B2_API float b2RevoluteJoint_GetMotorVelocity( b2JointId jointId );
 
 /// Set the revolute joint maximum motor torque, usually in newton-meters
 B2_API void b2RevoluteJoint_SetMaxMotorTorque( b2JointId jointId, float torque );
@@ -1462,13 +1476,13 @@ B2_API float b2RevoluteJoint_GetMaxMotorTorque( b2JointId jointId );
 
 /// Get the revolute joint current angle in radians. This is the relative rotation of the joint
 /// frames.
-B2_API float b2RevoluteJoint_GetCurrentAngle( b2JointId jointId );
+B2_API float b2RevoluteJoint_GetAngle( b2JointId jointId );
 
-/// Get the current revolute joint motor speed in radians per second
-B2_API float b2RevoluteJoint_GetCurrentSpeed( b2JointId jointId );
+/// Get the current revolute joint angular velocity in radians per second
+B2_API float b2RevoluteJoint_GetVelocity( b2JointId jointId );
 
 /// Get the revolute joint current motor torque, usually in newton-meters
-B2_API float b2RevoluteJoint_GetCurrentMotorTorque( b2JointId jointId );
+B2_API float b2RevoluteJoint_GetMotorTorque( b2JointId jointId );
 
 /**@}*/
 
@@ -1516,24 +1530,6 @@ B2_API float b2WeldJoint_GetAngularDampingRatio( b2JointId jointId );
 /** @} */
 
 /**
- * @defgroup motion_lock_joint Motion Lock Joint
- * @brief Functions for the motion lock joint.
- * @{
- */
-
-/// Create a motion lock joint.
-/// @see b2MotionLockJointDef for details
-B2_API b2JointId b2CreateMotionLockJoint( b2WorldId worldId, const b2MotionLockJointDef* def );
-
-/// Enable/disable a linear lock. The axis is 0 for x and 1 for y.
-B2_API void b2MotionLockJoint_EnableLinearLock( b2JointId jointId, int axis, bool flag );
-
-/// Is a linear lock enabled? The axis is 0 for x and 1 for y.
-B2_API bool b2MotionLockJoint_IsLinearLockEnabled( b2JointId jointId, int axis );
-
-/** @} */
-
-/**
  * @defgroup wheel_joint Wheel Joint
  * The wheel joint can be used to simulate wheels on vehicles.
  *
@@ -1571,14 +1567,14 @@ B2_API void b2WheelJoint_EnableLimit( b2JointId jointId, bool enableLimit );
 /// Is the wheel joint limit enabled?
 B2_API bool b2WheelJoint_IsLimitEnabled( b2JointId jointId );
 
+/// Set the wheel joint limits
+B2_API void b2WheelJoint_SetLimits( b2JointId jointId, float lower, float upper );
+
 /// Get the wheel joint lower limit
 B2_API float b2WheelJoint_GetLowerLimit( b2JointId jointId );
 
 /// Get the wheel joint upper limit
 B2_API float b2WheelJoint_GetUpperLimit( b2JointId jointId );
-
-/// Set the wheel joint limits
-B2_API void b2WheelJoint_SetLimits( b2JointId jointId, float lower, float upper );
 
 /// Enable/disable the wheel joint motor
 B2_API void b2WheelJoint_EnableMotor( b2JointId jointId, bool enableMotor );
@@ -1586,11 +1582,11 @@ B2_API void b2WheelJoint_EnableMotor( b2JointId jointId, bool enableMotor );
 /// Is the wheel joint motor enabled?
 B2_API bool b2WheelJoint_IsMotorEnabled( b2JointId jointId );
 
-/// Set the wheel joint motor speed in radians per second
-B2_API void b2WheelJoint_SetTargetMotorSpeed( b2JointId jointId, float motorSpeed );
+/// Set the wheel joint motor velocity in radians per second
+B2_API void b2WheelJoint_SetMotorVelocity( b2JointId jointId, float motorVelocity );
 
-/// Get the wheel joint motor speed in radians per second
-B2_API float b2WheelJoint_GetTargetMotorSpeed( b2JointId jointId );
+/// Get the wheel joint motor velocity in radians per second
+B2_API float b2WheelJoint_GetMotorVelocity( b2JointId jointId );
 
 /// Set the wheel joint maximum motor torque, usually in newton-meters
 B2_API void b2WheelJoint_SetMaxMotorTorque( b2JointId jointId, float torque );
@@ -1599,7 +1595,7 @@ B2_API void b2WheelJoint_SetMaxMotorTorque( b2JointId jointId, float torque );
 B2_API float b2WheelJoint_GetMaxMotorTorque( b2JointId jointId );
 
 /// Get the wheel joint current motor torque, usually in newton-meters
-B2_API float b2WheelJoint_GetCurrentMotorTorque( b2JointId jointId );
+B2_API float b2WheelJoint_GetMotorTorque( b2JointId jointId );
 
 /**@}*/
 
@@ -1630,92 +1626,92 @@ B2_API b2ContactData b2Contact_GetData( b2ContactId contactId );
 /// Replay a recording by re-running the engine and asserting recorded ids and state match.
 /// @param data Recorded bytes.
 /// @param size Number of recorded bytes
-/// @param workerCount Worker count to use for replay. 0 uses the serial single-worker fallback.
+/// @param workerCount Worker count to use for replay. Clamped to [1, B2_MAX_WORKERS].
 /// @return true if replay completed without divergence, false on any mismatch
-B2_API bool b2ValidateRecording( const void* data, int size, int workerCount );
+B2_API bool b2ValidateRecording( const uint8_t* data, size_t size, int workerCount );
 
-/// Open a recording for incremental playback and replay up to the first step. The player copies the
+/// Open a recording for incremental playback and replay up to the first step. The replay copies the
 /// bytes, so you may free or destroy the source buffer immediately after this call.
 /// @param data Recorded bytes
 /// @param size Number of recorded bytes
-/// @param workerCount Worker count for the replay world. 0 uses the serial single-worker fallback.
-/// @return A player handle, or NULL if the recording is malformed
-B2_API b2Replay* b2CreateReplay( const void* data, int size, int workerCount );
+/// @param workerCount Worker count for the replay world. Clamped to [1, B2_MAX_WORKERS].
+/// @return A replay handle, or NULL if the recording is malformed
+B2_API b2Replay* b2CreateReplay( const uint8_t* data, size_t size, int workerCount );
 
-/// Close a player and free its replay world and file buffer.
-B2_API void b2DestroyReplay( b2Replay* player );
+/// Close a replay and free its replay world and file buffer.
+B2_API void b2DestroyReplay( b2Replay* replay );
 
 /// Advance the replay by one recorded step.
 /// @return true if a step executed, false once the end of the recording is reached
-B2_API bool b2Replay_StepFrame( b2Replay* player );
+B2_API bool b2Replay_StepFrame( b2Replay* replay );
 
 /// Get the id of the replayed world.
-B2_API b2WorldId b2Replay_GetWorldId( const b2Replay* player );
+B2_API b2WorldId b2Replay_GetWorld( const b2Replay* replay );
 
-/// Rewind the player to the first step, recreating the replay world from the file.
-B2_API void b2Replay_Restart( b2Replay* player );
+/// Rewind the replay to the first step, recreating the replay world from the file.
+B2_API void b2Replay_Restart( b2Replay* replay );
 
 /// Seek to a recorded step. Seeking backward rewinds and re-runs from the nearest keyframe. Clamps
 /// to the recording bounds.
-B2_API void b2Replay_SeekFrame( b2Replay* player, int targetFrame );
+B2_API void b2Replay_SeekFrame( b2Replay* replay, int targetFrame );
 
 /// Get the number of steps replayed so far.
-B2_API int b2Replay_GetFrame( const b2Replay* player );
+B2_API int b2Replay_GetFrame( const b2Replay* replay );
 
 /// Get static metadata for the recording (frame count, recorded tuning, time).
-B2_API b2ReplayInfo b2Replay_GetInfo( const b2Replay* player );
+B2_API b2ReplayInfo b2Replay_GetInfo( const b2Replay* replay );
 
 /// Returns true once the end of the recording has been reached.
-B2_API bool b2Replay_IsAtEnd( const b2Replay* player );
+B2_API bool b2Replay_IsAtEnd( const b2Replay* replay );
 
 /// Returns true if a recorded state hash failed to reproduce, meaning replay diverged.
-B2_API bool b2Replay_HasDiverged( const b2Replay* player );
+B2_API bool b2Replay_HasDiverged( const b2Replay* replay );
 
 /// Get the first step at which replay diverged, or -1 if it has not diverged.
-B2_API int b2Replay_GetDivergeFrame( const b2Replay* player );
+B2_API int b2Replay_GetDivergeFrame( const b2Replay* replay );
 
 /// Tune the keyframe ring used to speed up backward seeking. A keyframe is a periodic snapshot the
-/// player restores from instead of replaying from the start, trading memory for seek speed.
-/// @param player the recording player
+/// replay restores from instead of replaying from the start, trading memory for seek speed.
+/// @param replay The replay handle
 /// @param budgetBytes Memory cap for the kept snapshots. The spacing widens to stay under it.
 /// @param minIntervalFrames Finest spacing between keyframes, in frames.
-B2_API void b2Replay_SetKeyframePolicy( b2Replay* player, size_t budgetBytes, int minIntervalFrames );
+B2_API void b2Replay_SetKeyframePolicy( b2Replay* replay, size_t budgetBytes, int minIntervalFrames );
 
 /// Get the keyframe memory budget in bytes.
-B2_API size_t b2Replay_GetKeyframeBudget( const b2Replay* player );
+B2_API size_t b2Replay_GetKeyframeBudget( const b2Replay* replay );
 
 /// Get the finest keyframe spacing in frames.
-B2_API int b2Replay_GetKeyframeMinInterval( const b2Replay* player );
+B2_API int b2Replay_GetKeyframeMinInterval( const b2Replay* replay );
 
 /// Get the current keyframe spacing in frames. Starts at the min interval and doubles as the ring
 /// evicts to stay under budget, so it reflects the effective backward-seek granularity right now.
-B2_API int b2Replay_GetKeyframeInterval( const b2Replay* player );
+B2_API int b2Replay_GetKeyframeInterval( const b2Replay* replay );
 
 /// Get the memory currently held by keyframe snapshots, in bytes.
-B2_API size_t b2Replay_GetKeyframeBytes( const b2Replay* player );
+B2_API size_t b2Replay_GetKeyframeByteCount( const b2Replay* replay );
 
 /// Draw spatial queries recorded during the most recently replayed frame. Call after b2World_Draw
 /// so queries are layered on top of the world.
-/// @param player A valid player handle
+/// @param replay A valid replay handle
 /// @param draw Debug draw callbacks. NULL draw function pointers are skipped.
 /// @param queryIndex Index into the frame's queries to draw, or -1 to draw all of them.
-B2_API void b2Replay_DrawFrameQueries( b2Replay* player, b2DebugDraw* draw, int queryIndex );
+B2_API void b2Replay_DrawFrameQueries( const b2Replay* replay, b2DebugDraw* draw, int queryIndex );
 
 /// Get the number of spatial queries recorded for the most recently replayed frame.
-B2_API int b2Replay_GetFrameQueryCount( const b2Replay* player );
+B2_API int b2Replay_GetFrameQueryCount( const b2Replay* replay );
 
 /// Get a recorded query from the most recently replayed frame by index.
-B2_API b2ReplayQueryInfo b2Replay_GetFrameQuery( const b2Replay* player, int index );
+B2_API b2ReplayQueryInfo b2Replay_GetFrameQuery( const b2Replay* replay, int index );
 
 /// Get one result of a recorded query from the most recently replayed frame.
-B2_API b2ReplayQueryHit b2Replay_GetFrameQueryHit( const b2Replay* player, int queryIndex, int hitIndex );
+B2_API b2ReplayQueryHit b2Replay_GetFrameQueryHit( const b2Replay* replay, int queryIndex, int hitIndex );
 
 /// Get the number of body slots tracked for the outliner. This is the creation-order span and
 /// includes holes for destroyed bodies, so it only grows as the replay advances.
-B2_API int b2Replay_GetBodyCount( const b2Replay* player );
+B2_API int b2Replay_GetBodyCount( const b2Replay* replay );
 
 /// Get a tracked body by creation ordinal. Returns b2_nullBodyId for a destroyed slot, an ordinal
 /// not yet reached at the current frame, or an out-of-range index. Validate with b2Body_IsValid.
-B2_API b2BodyId b2Replay_GetBodyId( const b2Replay* player, int index );
+B2_API b2BodyId b2Replay_GetBody( const b2Replay* replay, int index );
 
 /** @} */

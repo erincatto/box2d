@@ -222,7 +222,7 @@ joints that exceeded the threshold.
 
 ```c
 b2JointEvents events = b2World_GetJointEvents( myWorldId );
-for ( int i = 0; i < events.count; ++i )
+for ( int i = 0; i < events.jointCount; ++i )
 {
     const b2JointEvent* event = events.jointEvents + i;
     if ( b2Joint_IsValid( event->jointId ) )

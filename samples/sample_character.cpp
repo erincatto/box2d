@@ -237,7 +237,7 @@ public:
 			jointDef.base.localFrameA.p = b2Body_GetLocalPoint( jointDef.base.bodyIdA, pivot );
 			jointDef.base.localFrameB.p = b2Body_GetLocalPoint( jointDef.base.bodyIdB, pivot );
 			jointDef.enableMotor = true;
-			jointDef.motorSpeed = 1.0f;
+			jointDef.motorVelocity = 1.0f;
 			jointDef.maxMotorTorque = 500.0f;
 
 			b2CreateRevoluteJoint( m_worldId, &jointDef );
@@ -574,7 +574,7 @@ public:
 
 			b2ShapeDef shapeDef = b2DefaultShapeDef();
 			shapeDef.filter = { DynamicBit, AllBits, 0 };
-			shapeDef.material.userMaterialId = m_platformMaterial;
+			shapeDef.material.userMaterial = m_platformMaterial;
 
 			b2Polygon box = b2MakeBox( 1.5f, 0.1f );
 			b2CreatePolygonShape( m_platformIds[i], &shapeDef, &box );
@@ -614,7 +614,7 @@ public:
 			jointDef.base.localFrameA.p = b2Body_GetLocalPoint( jointDef.base.bodyIdA, pivot );
 			jointDef.base.localFrameB.p = b2Body_GetLocalPoint( jointDef.base.bodyIdB, pivot );
 			jointDef.enableMotor = true;
-			jointDef.motorSpeed = 1.0f;
+			jointDef.motorVelocity = 1.0f;
 			jointDef.maxMotorTorque = 500.0f;
 
 			b2CreateRevoluteJoint( m_worldId, &jointDef );
@@ -625,7 +625,8 @@ public:
 		// This is used for one-way collision on the kinematic elevator. But pre-solve doesn't work with recording.
 		if ( m_preSolve )
 		{
-			b2World_SetPreSolveCallback( m_worldId, PreSolveStatic, PreContinuousStatic, this );
+			b2World_SetPreSolveCallback( m_worldId, PreSolveStatic, this );
+			b2World_SetPreContinuousCallback( m_worldId, PreContinuousStatic, this );
 		}
 
 		m_jumpReleased = true;
@@ -897,7 +898,7 @@ public:
 				shapeDef.material.friction = 0.0f;
 
 				// Flag the horizontal tiles with a special material.
-				shapeDef.material.userMaterialId = m_floorMaterial;
+				shapeDef.material.userMaterial = m_floorMaterial;
 
 				shapeDef.material.customColor = i % 2 == 0 ? b2_colorGray : b2_colorDarkGray;
 
@@ -916,7 +917,8 @@ public:
 		m_playerIds[1] = b2_nullBodyId;
 		m_rejectedCount.store( 0, std::memory_order_relaxed );
 
-		b2World_SetPreSolveCallback( m_worldId, PreSolveStatic, PreContinuousStatic, this );
+		b2World_SetPreSolveCallback( m_worldId, PreSolveStatic, this );
+		b2World_SetPreContinuousCallback( m_worldId, PreContinuousStatic, this );
 		Launch();
 	}
 
@@ -936,7 +938,7 @@ public:
 			bodyDef.type = b2_dynamicBody;
 			bodyDef.position = { -9.0f, surfaceHeights[i] + 0.5f };
 			bodyDef.linearVelocity = { m_speed, 0.0f };
-			bodyDef.fixedRotation = true;
+			bodyDef.isRotationFixed = true;
 
 			// Pre-solve must see a fresh manifold at every tile boundary.
 			bodyDef.enableContactRecycling = false;

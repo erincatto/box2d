@@ -75,17 +75,17 @@ typedef struct b2ShapeCastInput
 /// the input. Returns a zero fraction and normal in the case of initial overlap.
 typedef struct b2CastOutput
 {
-	/// The surface normal at the hit point
-	b2Vec2 normal;
-
 	/// The surface hit point
 	b2Vec2 point;
+
+	/// The surface normal at the hit point
+	b2Vec2 normal;
 
 	/// The fraction of the input translation at collision
 	float fraction;
 
 	/// The number of iterations used
-	int iterations;
+	int iterationCount;
 
 	/// Did the cast hit?
 	bool hit;
@@ -96,11 +96,11 @@ typedef struct b2CastOutput
 /// World-space cast output. The hit point is a world position. The normal stays a float direction.
 typedef struct b2WorldCastOutput
 {
-	b2Vec2 normal;	///< The surface normal at the hit point
-	b2Pos point;	///< The surface hit point in world space
-	float fraction; ///< The fraction of the input translation at collision
-	int iterations; ///< The number of iterations used
-	bool hit;		///< Did the cast hit?
+	b2Pos point;		///< The surface hit point in world space
+	b2Vec2 normal;		///< The surface normal at the hit point
+	float fraction;		///< The fraction of the input translation at collision
+	int iterationCount; ///< The number of iterations used
+	bool hit;			///< Did the cast hit?
 } b2WorldCastOutput;
 
 #else
@@ -198,7 +198,7 @@ typedef struct b2ChainSegment
 } b2ChainSegment;
 
 /// Validate ray cast input data (NaN, etc)
-B2_API bool b2IsValidRay( const b2RayCastInput* input );
+B2_API bool b2IsValidRayCastInput( const b2RayCastInput* input );
 
 /// Make a convex polygon from a convex hull. This will assert if the hull is not valid.
 /// @warning Do not manually fill in the hull data, it must come directly from b2ComputeHull
@@ -211,8 +211,7 @@ B2_API b2Polygon b2MakeOffsetPolygon( const b2Hull* hull, b2Vec2 position, b2Rot
 /// Make an offset convex polygon from a convex hull with a radius. This will assert if the hull is
 /// not valid.
 /// @warning Do not manually fill in the hull data, it must come directly from b2ComputeHull
-B2_API b2Polygon b2MakeOffsetRoundedPolygon( const b2Hull* hull, b2Vec2 position, b2Rot rotation,
-											 float radius );
+B2_API b2Polygon b2MakeOffsetRoundedPolygon( const b2Hull* hull, b2Vec2 position, b2Rot rotation, float radius );
 
 /// Make a square polygon, bypassing the need for a convex hull.
 /// @param halfWidth the half-width
@@ -234,8 +233,7 @@ B2_API b2Polygon b2MakeRoundedBox( float halfWidth, float halfHeight, float radi
 /// @param halfHeight the half-height (y-axis)
 /// @param center the local center of the box
 /// @param rotation the local rotation of the box
-B2_API b2Polygon b2MakeOffsetBox( float halfWidth, float halfHeight, b2Vec2 center,
-								  b2Rot rotation );
+B2_API b2Polygon b2MakeOffsetBox( float halfWidth, float halfHeight, b2Vec2 center, b2Rot rotation );
 
 /// Make an offset rounded box, bypassing the need for a convex hull.
 /// @param halfWidth the half-width (x-axis)
@@ -243,11 +241,11 @@ B2_API b2Polygon b2MakeOffsetBox( float halfWidth, float halfHeight, b2Vec2 cent
 /// @param center the local center of the box
 /// @param rotation the local rotation of the box
 /// @param radius the radius of the rounded extension
-B2_API b2Polygon b2MakeOffsetRoundedBox( float halfWidth, float halfHeight, b2Vec2 center,
-										 b2Rot rotation, float radius );
+B2_API b2Polygon b2MakeOffsetRoundedBox( float halfWidth, float halfHeight, b2Vec2 center, b2Rot rotation,
+										 float radius );
 
 /// Transform a polygon. This is useful for transferring a shape from one body to another.
-B2_API b2Polygon b2TransformPolygon( b2Transform transform, const b2Polygon* polygon );
+B2_API b2Polygon b2TransformPolygon( const b2Polygon* polygon, b2Transform transform );
 
 /// Compute mass properties of a circle
 B2_API b2MassData b2ComputeCircleMass( const b2Circle* shape, float density );
@@ -287,8 +285,7 @@ B2_API b2CastOutput b2CastRayCapsule( const b2Capsule* shape, const b2RayCastInp
 
 /// Ray cast versus segment shape in local space. Optionally treat the segment as one-sided with
 /// hits from the left side being treated as a miss.
-B2_API b2CastOutput b2CastRaySegment( const b2Segment* shape, const b2RayCastInput* input,
-									  bool oneSided );
+B2_API b2CastOutput b2CastRaySegment( const b2Segment* shape, const b2RayCastInput* input, bool oneSided );
 
 /// Ray cast versus polygon shape in local space.
 B2_API b2CastOutput b2CastRayPolygon( const b2Polygon* shape, const b2RayCastInput* input );
@@ -334,7 +331,7 @@ B2_API b2Hull b2ComputeHull( const b2Vec2* points, int count );
 /// This is expensive and should not be called at runtime.
 B2_API bool b2ValidateHull( const b2Hull* hull );
 
-/// Status after converging polygons to chains.
+/// Status after converting polygons to chains.
 typedef enum b2ChainStatus
 {
 	b2_chainStatusSuccess,
@@ -360,8 +357,8 @@ typedef struct b2ChainResult
 /// Merge polygons into multiple chain loops.
 B2_API b2ChainResult b2ComputeChains( const b2Polygon* polygons, int polygonCount, float weldTolerance );
 
-/// Free the chains.
-B2_API void b2FreeChains( b2ChainResult* result );
+/// Destroy the chains.
+B2_API void b2DestroyChains( b2ChainResult* result );
 
 /**@}*/
 
@@ -395,8 +392,7 @@ typedef struct b2SegmentDistanceResult
 } b2SegmentDistanceResult;
 
 /// Compute the distance between two line segments, clamping at the end points if needed.
-B2_API b2SegmentDistanceResult b2ComputeSegmentDistance( b2Vec2 p1, b2Vec2 q1, b2Vec2 p2,
-														 b2Vec2 q2 );
+B2_API b2SegmentDistanceResult b2ComputeSegmentDistance( b2Vec2 p1, b2Vec2 q1, b2Vec2 p2, b2Vec2 q2 );
 
 /// Used to warm start the GJK simplex. If you call b2ComputeShapeDistance multiple times with
 /// nearby transforms this might improve performance. The distance cache must be initialized to zero
@@ -439,7 +435,7 @@ typedef struct b2DistanceOutput
 	b2Vec2 pointB;	  ///< Closest point on shapeB, in shape A's frame
 	b2Vec2 normal;	  ///< A to B normal in shape A's frame. Invalid if distance is zero.
 	float distance;	  ///< The final distance, zero if overlapped
-	int iterations;	  ///< Number of GJK iterations used
+	int iterationCount; ///< Number of GJK iterations used
 	int simplexCount; ///< The number of simplexes stored in the simplex array
 } b2DistanceOutput;
 
@@ -476,7 +472,7 @@ typedef struct b2ShapeCastPairInput
 	b2Transform transform; ///< Transform of shape B in shape A's frame, the relative pose B in A
 	b2Vec2 translationB;   ///< The translation of shape B, in A's frame
 	float maxFraction;	   ///< The fraction of the translation to consider, typically 1
-	bool canEncroach; ///< Allows shapes with a radius to move slightly closer if already touching
+	bool canEncroach;	   ///< Allows shapes with a radius to move slightly closer if already touching
 } b2ShapeCastPairInput;
 
 /// Perform a linear shape cast of shape B moving and shape A fixed. Determines the hit point,
@@ -489,8 +485,7 @@ B2_API b2CastOutput b2CastShape( const b2ShapeCastPairInput* input );
 B2_API b2ShapeProxy b2MakeProxy( const b2Vec2* points, int count, float radius );
 
 /// Make a proxy with a transform. This is a deep copy of the points.
-B2_API b2ShapeProxy b2MakeOffsetProxy( const b2Vec2* points, int count, float radius,
-									   b2Vec2 position, b2Rot rotation );
+B2_API b2ShapeProxy b2MakeOffsetProxy( const b2Vec2* points, int count, b2Vec2 position, b2Rot rotation, float radius );
 
 /// This describes the motion of a body/shape for TOI computation. Shapes are defined with respect
 /// to the body origin, which may not coincide with the center of mass. However, to support dynamics
@@ -648,54 +643,46 @@ typedef struct b2LocalManifold
 } b2LocalManifold;
 
 /// Compute the contact manifold between two circles
-B2_API b2LocalManifold b2CollideCircles( const b2Circle* circleA, const b2Circle* circleB,
-										 b2Transform xf );
+B2_API b2LocalManifold b2CollideCircles( const b2Circle* circleA, const b2Circle* circleB, b2Transform xf );
 
 /// Compute the contact manifold between a capsule and circle
-B2_API b2LocalManifold b2CollideCapsuleAndCircle( const b2Capsule* capsuleA,
-												  const b2Circle* circleB, b2Transform xf );
+B2_API b2LocalManifold b2CollideCapsuleAndCircle( const b2Capsule* capsuleA, const b2Circle* circleB, b2Transform xf );
 
 /// Compute the contact manifold between a segment and a circle
-B2_API b2LocalManifold b2CollideSegmentAndCircle( const b2Segment* segmentA,
-												  const b2Circle* circleB, b2Transform xf );
+B2_API b2LocalManifold b2CollideSegmentAndCircle( const b2Segment* segmentA, const b2Circle* circleB, b2Transform xf );
 
 /// Compute the contact manifold between a polygon and a circle
-B2_API b2LocalManifold b2CollidePolygonAndCircle( const b2Polygon* polygonA,
-												  const b2Circle* circleB, b2Transform xf );
+B2_API b2LocalManifold b2CollidePolygonAndCircle( const b2Polygon* polygonA, const b2Circle* circleB, b2Transform xf );
 
 /// Compute the contact manifold between two capsules
-B2_API b2LocalManifold b2CollideCapsules( const b2Capsule* capsuleA, const b2Capsule* capsuleB,
-										  b2Transform xf );
+B2_API b2LocalManifold b2CollideCapsules( const b2Capsule* capsuleA, const b2Capsule* capsuleB, b2Transform xf );
 
 /// Compute the contact manifold between a segment and a capsule
-B2_API b2LocalManifold b2CollideSegmentAndCapsule( const b2Segment* segmentA,
-												   const b2Capsule* capsuleB, b2Transform xf );
+B2_API b2LocalManifold b2CollideSegmentAndCapsule( const b2Segment* segmentA, const b2Capsule* capsuleB,
+												   b2Transform xf );
 
 /// Compute the contact manifold between a polygon and capsule
-B2_API b2LocalManifold b2CollidePolygonAndCapsule( const b2Polygon* polygonA,
-												   const b2Capsule* capsuleB, b2Transform xf );
+B2_API b2LocalManifold b2CollidePolygonAndCapsule( const b2Polygon* polygonA, const b2Capsule* capsuleB,
+												   b2Transform xf );
 
 /// Compute the contact manifold between two polygons
-B2_API b2LocalManifold b2CollidePolygons( const b2Polygon* polygonA, const b2Polygon* polygonB,
-										  b2Transform xf );
+B2_API b2LocalManifold b2CollidePolygons( const b2Polygon* polygonA, const b2Polygon* polygonB, b2Transform xf );
 
 /// Compute the contact manifold between a segment and a polygon
-B2_API b2LocalManifold b2CollideSegmentAndPolygon( const b2Segment* segmentA,
-												   const b2Polygon* polygonB, b2Transform xf );
+B2_API b2LocalManifold b2CollideSegmentAndPolygon( const b2Segment* segmentA, const b2Polygon* polygonB,
+												   b2Transform xf );
 
 /// Compute the contact manifold between a chain segment and a circle
-B2_API b2LocalManifold b2CollideChainSegmentAndCircle( const b2ChainSegment* segmentA,
-													   const b2Circle* circleB, b2Transform xf );
+B2_API b2LocalManifold b2CollideChainSegmentAndCircle( const b2ChainSegment* segmentA, const b2Circle* circleB,
+													   b2Transform xf );
 
 /// Compute the contact manifold between a chain segment and a capsule
-B2_API b2LocalManifold b2CollideChainSegmentAndCapsule( const b2ChainSegment* segmentA,
-														const b2Capsule* capsuleB, b2Transform xf,
-														b2SimplexCache* cache );
+B2_API b2LocalManifold b2CollideChainSegmentAndCapsule( const b2ChainSegment* segmentA, const b2Capsule* capsuleB,
+														b2Transform xf, b2SimplexCache* cache );
 
 /// Compute the contact manifold between a chain segment and a rounded polygon
-B2_API b2LocalManifold b2CollideChainSegmentAndPolygon( const b2ChainSegment* segmentA,
-														const b2Polygon* polygonB, b2Transform xf,
-														b2SimplexCache* cache );
+B2_API b2LocalManifold b2CollideChainSegmentAndPolygon( const b2ChainSegment* segmentA, const b2Polygon* polygonB,
+														b2Transform xf, b2SimplexCache* cache );
 
 /**@}*/
 
@@ -718,16 +705,6 @@ B2_API b2LocalManifold b2CollideChainSegmentAndPolygon( const b2ChainSegment* se
 /// Opaque dynamic tree. Details are internal.
 typedef struct b2DynamicTree b2DynamicTree;
 
-/// These are performance results returned by dynamic tree queries.
-typedef struct b2TreeStats
-{
-	/// Number of internal nodes visited during the query
-	int nodeVisits;
-
-	/// Number of leaf nodes visited during the query
-	int leafVisits;
-} b2TreeStats;
-
 /// Constructing the tree initializes the node pool.
 B2_API b2DynamicTree* b2CreateDynamicTree( int proxyCapacity );
 
@@ -735,46 +712,40 @@ B2_API b2DynamicTree* b2CreateDynamicTree( int proxyCapacity );
 B2_API void b2DestroyDynamicTree( b2DynamicTree* tree );
 
 /// Create a proxy. Provide an AABB and a userData value.
-B2_API int b2CreateTreeProxy( b2DynamicTree* tree, b2AABB aabb, uint64_t categoryBits,
-							  uint64_t userData );
+B2_API int b2DynamicTree_CreateProxy( b2DynamicTree* tree, b2AABB aabb, uint64_t categoryBits, uint64_t userData );
 
 /// Destroy a proxy. This asserts if the id is invalid.
-B2_API void b2DestroyTreeProxy( b2DynamicTree* tree, int proxyId );
+B2_API void b2DynamicTree_DestroyProxy( b2DynamicTree* tree, int proxyId );
 
 /// Move a proxy to a new AABB by removing and reinserting into the tree.
 B2_API void b2DynamicTree_MoveProxy( b2DynamicTree* tree, int proxyId, b2AABB aabb );
 
 /// Modify the category bits on a proxy.
-B2_API void b2DynamicTree_SetCategoryBits( b2DynamicTree* tree, int proxyId,
-										   uint64_t categoryBits );
+B2_API void b2DynamicTree_SetCategoryBits( b2DynamicTree* tree, int proxyId, uint64_t categoryBits );
 
 /// Get the category bits on a proxy.
-B2_API uint64_t b2DynamicTree_GetCategoryBits( b2DynamicTree* tree, int proxyId );
+B2_API uint64_t b2DynamicTree_GetCategoryBits( const b2DynamicTree* tree, int proxyId );
 
 /// This function receives proxies found in the AABB query.
 /// @return true if the query should continue
-typedef bool b2TreeQueryCallbackFcn( int proxyId, uint64_t userData, void* context );
+typedef bool b2TreeOverlapCallbackFcn( int proxyId, uint64_t userData, void* context );
 
 /// Query an AABB for overlapping proxies. The callback is called for each proxy that overlaps the
 /// supplied AABB.
-/// @return performance data
-B2_API b2TreeStats b2DynamicTree_OverlapAABB( const b2DynamicTree* tree, b2AABB aabb,
-											  uint64_t maskBits, b2TreeQueryCallbackFcn* callback,
-											  void* context );
+B2_API void b2DynamicTree_OverlapAABB( const b2DynamicTree* tree, b2AABB aabb, uint64_t maskBits,
+									   b2TreeOverlapCallbackFcn* fcn, void* context );
 
 /// Query an AABB for overlapping proxies. The callback is called for each proxy that overlaps the
 /// supplied AABB. No filtering is performed.
-/// @return performance data
-B2_API b2TreeStats b2DynamicTree_OverlapAABBAll( const b2DynamicTree* tree, b2AABB aabb,
-												 b2TreeQueryCallbackFcn* callback, void* context );
+B2_API void b2DynamicTree_OverlapAABBAll( const b2DynamicTree* tree, b2AABB aabb, b2TreeOverlapCallbackFcn* fcn,
+										  void* context );
 
 /// This function receives clipped ray cast input for a proxy. The function returns the new ray
 /// fraction.
 /// - return a value of 0 to terminate the ray cast
 /// - return a value less than input->maxFraction to clip the ray
 /// - return a value of input->maxFraction to continue the ray cast without clipping
-typedef float b2TreeRayCastCallbackFcn( const b2RayCastInput* input, int proxyId, uint64_t userData,
-										void* context );
+typedef float b2TreeRayCastCallbackFcn( const b2RayCastInput* input, int proxyId, uint64_t userData, void* context );
 
 /// Ray cast against the proxies in the tree. This relies on the callback to perform an exact ray
 /// cast in the case where the proxy contains a shape. The callback also performs any collision
@@ -785,12 +756,10 @@ typedef float b2TreeRayCastCallbackFcn( const b2RayCastInput* input, int proxyId
 /// @param tree the dynamic tree to ray cast
 /// @param input the ray cast input data.
 /// @param maskBits mask bits used to filter proxies.
-/// @param callback a callback that is called for each proxy that is hit by the ray
+/// @param fcn a callback that is called for each proxy that is hit by the ray
 /// @param context user context that is passed to the callback
-/// @return performance data
-B2_API b2TreeStats b2DynamicTree_CastRay( const b2DynamicTree* tree, const b2RayCastInput* input,
-										  uint64_t maskBits, b2TreeRayCastCallbackFcn* callback,
-										  void* context );
+B2_API void b2DynamicTree_CastRay( const b2DynamicTree* tree, const b2RayCastInput* input, uint64_t maskBits,
+								   b2TreeRayCastCallbackFcn* fcn, void* context );
 
 /// Input for casting an AABB through a dynamic tree
 typedef struct b2BoxCastInput
@@ -810,8 +779,7 @@ typedef struct b2BoxCastInput
 /// - return a value of 0 to terminate the cast
 /// - return a value less than input->maxFraction to clip the cast
 /// - return a value of input->maxFraction to continue the cast without clipping
-typedef float b2TreeBoxCastCallbackFcn( const b2BoxCastInput* input, int proxyId, uint64_t userData,
-										void* context );
+typedef float b2TreeBoxCastCallbackFcn( const b2BoxCastInput* input, int proxyId, uint64_t userData, void* context );
 
 /// Cast a swept AABB through the tree. This has performance roughly equal to k * log(n), where k is
 /// the number of collisions and n is the number of proxies in the tree.
@@ -819,12 +787,10 @@ typedef float b2TreeBoxCastCallbackFcn( const b2BoxCastInput* input, int proxyId
 /// @param input the AABB cast input. The box sweeps from its origin to origin + maxFraction *
 /// translation.
 /// @param maskBits filter bits: `bool accept = (maskBits & proxy->categoryBits) != 0;`
-/// @param callback a callback that is called for each proxy the swept box may hit
+/// @param fcn a callback that is called for each proxy the swept box may hit
 /// @param context user context that is passed to the callback
-/// @return performance data
-B2_API b2TreeStats b2DynamicTree_CastBox( const b2DynamicTree* tree, const b2BoxCastInput* input,
-										  uint64_t maskBits, b2TreeBoxCastCallbackFcn* callback,
-										  void* context );
+B2_API void b2DynamicTree_CastBox( const b2DynamicTree* tree, const b2BoxCastInput* input, uint64_t maskBits,
+								   b2TreeBoxCastCallbackFcn* fcn, void* context );
 
 /// Get the height of the binary tree.
 B2_API int b2DynamicTree_GetHeight( const b2DynamicTree* tree );

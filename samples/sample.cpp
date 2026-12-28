@@ -148,16 +148,16 @@ void SampleContext::Load()
 {
 	camera = GetDefaultCamera();
 	debugDraw = b2DefaultDebugDraw();
-	debugDraw.DrawPolygonFcn = DrawPolygonFcn;
-	debugDraw.DrawSolidPolygonFcn = DrawSolidPolygonFcn;
-	debugDraw.DrawCircleFcn = DrawCircleFcn;
-	debugDraw.DrawSolidCircleFcn = DrawSolidCircleFcn;
-	debugDraw.DrawSolidCapsuleFcn = DrawSolidCapsuleFcn;
-	debugDraw.DrawLineFcn = DrawLineFcn;
-	debugDraw.DrawTransformFcn = DrawTransformFcn;
-	debugDraw.DrawPointFcn = DrawPointFcn;
-	debugDraw.DrawStringFcn = DrawStringFcn;
-	debugDraw.DrawBoundsFcn = DrawBoundsFcn;
+	debugDraw.drawPolygonFcn = DrawPolygonFcn;
+	debugDraw.drawSolidPolygonFcn = DrawSolidPolygonFcn;
+	debugDraw.drawCircleFcn = DrawCircleFcn;
+	debugDraw.drawSolidCircleFcn = DrawSolidCircleFcn;
+	debugDraw.drawSolidCapsuleFcn = DrawSolidCapsuleFcn;
+	debugDraw.drawLineFcn = DrawLineFcn;
+	debugDraw.drawTransformFcn = DrawTransformFcn;
+	debugDraw.drawPointFcn = DrawPointFcn;
+	debugDraw.drawStringFcn = DrawStringFcn;
+	debugDraw.drawBoundsFcn = DrawBoundsFcn;
 
 	debugDraw.context = this;
 
@@ -572,7 +572,7 @@ void Sample::Step()
 
 	m_context->debugDraw.drawingBounds = GetViewBounds( &m_context->camera );
 
-	b2World_EnableSleeping( m_worldId, m_context->enableSleep );
+	b2World_EnableSleep( m_worldId, m_context->enableSleep );
 	b2World_EnableWarmStarting( m_worldId, m_context->enableWarmStarting );
 	b2World_EnableContinuous( m_worldId, m_context->enableContinuous );
 	b2World_SetRestitutionIterations( m_worldId, m_context->restitutionIterations );
@@ -1278,7 +1278,7 @@ int g_replayIndex = -1;
 b2JointId CreateMotionLock( b2BodyId groundId, b2BodyId bodyId, MotionLockFlags flags )
 {
 	// Fixed rotation is a zero inverse inertia on the body, not a constraint
-	b2Body_SetFixedRotation( bodyId, flags.fixedRotation );
+	b2Body_SetRotationFixed( bodyId, flags.fixedRotation );
 
 	if ( flags.linearX == false && flags.linearY == false )
 	{

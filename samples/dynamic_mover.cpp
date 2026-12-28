@@ -109,7 +109,7 @@ void DynamicMover::Create( b2WorldId worldId, const DynamicMoverDef* def )
 	bodyDef.type = b2_dynamicBody;
 	bodyDef.position = def->position;
 	bodyDef.gravityScale = m_gravityScale;
-	bodyDef.fixedRotation = true;
+	bodyDef.isRotationFixed = true;
 	bodyDef.enableSleep = false;
 	bodyDef.name = "mover";
 
@@ -135,7 +135,7 @@ void DynamicMover::CreateMoverJoint( b2BodyId baseId, b2Vec2 maxForce )
 	moverDef.maxVelocityForce = maxForce;
 	moverDef.base.bodyIdA = baseId;
 	moverDef.base.bodyIdB = m_moverId;
-	moverDef.base.collideConnected = true;
+	moverDef.base.enableCollision = true;
 
 	m_moverJointId = b2CreateMoverJoint( m_worldId, &moverDef );
 }
@@ -341,7 +341,7 @@ void DynamicMover::Update( float timeStep, float throttle, float speedScale )
 	float maxSpeed = speedScale * m_maxSpeed;
 	b2Vec2 desiredVelocity = { maxSpeed * throttle, 0.0f };
 	float desiredSpeed;
-	b2Vec2 desiredDirection = b2GetLengthAndNormalize( &desiredSpeed, desiredVelocity );
+	b2Vec2 desiredDirection = b2GetLengthAndNormalize( desiredVelocity, &desiredSpeed );
 
 	if ( desiredSpeed > maxSpeed )
 	{
@@ -366,9 +366,9 @@ void DynamicMover::Update( float timeStep, float throttle, float speedScale )
 	// The pogo joint is rebuilt every solve because it may land on a different body
 	if ( b2Joint_IsValid( m_pogoJointId ) )
 	{
-		m_pogoLength = b2PogoJoint_GetCurrentLength( m_pogoJointId );
+		m_pogoLength = b2PogoJoint_GetLength( m_pogoJointId );
 		m_pogoImpulse = b2PogoJoint_GetImpulse( m_pogoJointId );
-		m_pogoVelocity = b2PogoJoint_GetCurrentSpeed( m_pogoJointId );
+		m_pogoVelocity = b2PogoJoint_GetVelocity( m_pogoJointId );
 
 		b2DestroyJoint( m_pogoJointId );
 		m_pogoJointId = b2_nullJointId;
@@ -385,7 +385,7 @@ void DynamicMover::Update( float timeStep, float throttle, float speedScale )
 		pogoDef.normal = m_castResult.normal;
 		pogoDef.base.bodyIdA = m_castResult.bodyId;
 		pogoDef.base.bodyIdB = m_moverId;
-		pogoDef.base.collideConnected = true;
+		pogoDef.base.enableCollision = true;
 		pogoDef.restLength = m_pogoRestLength;
 		pogoDef.hertz = m_pogoHertz;
 		pogoDef.dampingRatio = m_pogoDampingRatio;

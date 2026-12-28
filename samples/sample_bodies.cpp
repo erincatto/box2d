@@ -104,7 +104,7 @@ public:
 			prismaticDef.base.localFrameA.p = b2Body_GetLocalPoint( groundId, anchor );
 			prismaticDef.base.localFrameB.p = b2Body_GetLocalPoint( m_platformId, anchor );
 			prismaticDef.maxMotorForce = 1000.0f;
-			prismaticDef.motorSpeed = 0.0f;
+			prismaticDef.motorVelocity = 0.0f;
 			prismaticDef.enableMotor = true;
 			prismaticDef.lowerTranslation = -10.0f;
 			prismaticDef.upperTranslation = 10.0f;
@@ -239,18 +239,9 @@ public:
 
 		if ( ImGui::Checkbox( "Enable", &m_isEnabled ) )
 		{
-			if ( m_isEnabled )
-			{
-				b2Body_Enable( m_attachmentId );
-				b2Body_Enable( m_secondPayloadId );
-				b2Body_Enable( m_floatingBodyId );
-			}
-			else
-			{
-				b2Body_Disable( m_attachmentId );
-				b2Body_Disable( m_secondPayloadId );
-				b2Body_Disable( m_floatingBodyId );
-			}
+			b2Body_SetEnabled( m_attachmentId, m_isEnabled );
+			b2Body_SetEnabled( m_secondPayloadId, m_isEnabled );
+			b2Body_SetEnabled( m_floatingBodyId, m_isEnabled );
 		}
 
 		return true;
@@ -361,12 +352,12 @@ public:
 	{
 		if ( ImGui::Button( "Teleport" ) )
 		{
-			b2Body_SetTransform( m_weebleId, { 0.0f, 5.0f }, b2MakeRot( 0.95 * B2_PI ) );
+			b2Body_SetTransform( m_weebleId, { { 0.0f, 5.0f }, b2MakeRot( 0.95 * B2_PI ) } );
 		}
 
 		if ( ImGui::Button( "Explode" ) )
 		{
-			b2ExplosionDef def = b2DefaultExplosionDef();
+			b2Explosion def = b2DefaultExplosion();
 			def.position = m_explosionPosition;
 			def.radius = m_explosionRadius;
 			def.falloff = 0.1f;
@@ -935,7 +926,7 @@ public:
 			b2BodyDef bodyDef = b2DefaultBodyDef();
 			bodyDef.type = b2_dynamicBody;
 			bodyDef.position = { -1.0f, 1.0f };
-			bodyDef.fixedRotation = true;
+			bodyDef.isRotationFixed = true;
 			bodyDef.name = "angular z";
 
 			b2BodyId bodyId = b2CreateBody( m_worldId, &bodyDef );

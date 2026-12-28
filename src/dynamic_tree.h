@@ -3,6 +3,8 @@
 
 #pragma once
 
+#include "platform.h"
+
 #include "box2d/collision.h"
 #include "box2d/math_functions.h"
 
@@ -122,6 +124,9 @@ struct b2DynamicTree
 	/// Rebuild orders the nodes so the children follow parents. Cache friendly for queries and
 	/// refitting. The order can be disrupted by proxy creation.
 	bool dfsOrdered;
+
+	/// Deferred moved flag set by b2DynamicTree_MarkProxyMoved on DFS-ordered trees and consumed by b2DynamicTree_Refit.
+	b2AtomicInt hasMoved;
 
 };
 

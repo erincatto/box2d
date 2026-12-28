@@ -750,7 +750,7 @@ b2ChainResult b2ComputeChains( const b2Polygon* polygons, int polygonCount, floa
 	return result;
 }
 
-void b2FreeChains( b2ChainResult* result )
+void b2DestroyChains( b2ChainResult* result )
 {
 	if ( result == NULL || result->chains == NULL )
 	{

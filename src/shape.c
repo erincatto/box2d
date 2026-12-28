@@ -211,7 +211,7 @@ static bool b2IsValidMaterial( const b2SurfaceMaterial* material )
 	return b2IsValidFloat( material->friction ) && material->friction >= 0.0f &&
 		   b2IsValidFloat( material->restitution ) && material->restitution >= 0.0f &&
 		   b2IsValidFloat( material->rollingResistance ) && material->rollingResistance >= 0.0f &&
-		   b2IsValidFloat( material->tangentSpeed );
+		   b2IsValidFloat( material->tangentVelocity );
 }
 
 static bool b2IsValidCircle( const b2Circle* circle )
@@ -751,7 +751,7 @@ int b2Chain_GetSegments( b2ChainId chainId, b2ShapeId* segmentArray, int capacit
 	return count;
 }
 
-void b2Chain_SetSurfaceMaterial( b2ChainId chainId, const b2SurfaceMaterial* material, int segmentIndex )
+void b2Chain_SetSurfaceMaterial( b2ChainId chainId, int segmentIndex, const b2SurfaceMaterial* material )
 {
 	B2_CHECK_INPUT( b2IsValidMaterial( material ) );
 
@@ -1294,10 +1294,10 @@ b2WorldCastOutput b2Shape_CastRay( b2ShapeId shapeId, b2Pos origin, b2Vec2 trans
 	// Lift the re-centered float result back to a world position
 	b2CastOutput local = b2RayCastShape( &input, shape, transform );
 	b2WorldCastOutput output;
-	output.normal = local.normal;
 	output.point = b2OffsetPos( origin, local.point );
+	output.normal = local.normal;
 	output.fraction = local.fraction;
-	output.iterations = local.iterations;
+	output.iterationCount = local.iterationCount;
 	output.hit = local.hit;
 
 	return output;
@@ -1420,7 +1420,7 @@ void b2Shape_SetUserMaterial( b2ShapeId shapeId, uint64_t material )
 	B2_REC( world, ShapeSetUserMaterial, shapeId, material );
 
 	b2Shape* shape = b2GetShape( world, shapeId );
-	shape->material.userMaterialId = material;
+	shape->material.userMaterial = material;
 	b2InvalidateContactRecycling( world, shape );
 }
 
@@ -1428,7 +1428,7 @@ uint64_t b2Shape_GetUserMaterial( b2ShapeId shapeId )
 {
 	b2World* world = b2GetWorld( shapeId.world0 );
 	b2Shape* shape = b2GetShape( world, shapeId );
-	return shape->material.userMaterialId;
+	return shape->material.userMaterial;
 }
 
 b2SurfaceMaterial b2Shape_GetSurfaceMaterial( b2ShapeId shapeId )
@@ -1927,10 +1927,10 @@ int b2Shape_GetContactData( b2ShapeId shapeId, b2ContactData* contactData, int c
 			b2Shape* shapeA = world->shapes.data + contact->shapeIdA;
 			b2Shape* shapeB = world->shapes.data + contact->shapeIdB;
 
-			contactData[index].contactId =
-				(b2ContactId){ contact->contactId + 1, shapeId.world0, 0, contact->generation };
 			contactData[index].shapeIdA = (b2ShapeId){ shapeA->id + 1, shapeId.world0, shapeA->generation };
 			contactData[index].shapeIdB = (b2ShapeId){ shapeB->id + 1, shapeId.world0, shapeB->generation };
+			contactData[index].contactId =
+				(b2ContactId){ contact->contactId + 1, shapeId.world0, 0, contact->generation };
 
 			b2ContactSim* contactSim = b2GetContactSim( world, contact );
 			contactData[index].manifold = contactSim->manifold;
@@ -2111,7 +2111,7 @@ void b2Shape_ApplyWind( b2ShapeId shapeId, b2Vec2 wind, float drag, float lift, 
 	b2Vec2 shapeVelocity = b2Add( state->linearVelocity, b2CrossSV( state->angularVelocity, lever ) );
 	b2Vec2 relativeVelocity = b2MulSub( wind, drag, shapeVelocity );
 	float speed;
-	b2Vec2 direction = b2GetLengthAndNormalize( &speed, relativeVelocity );
+	b2Vec2 direction = b2GetLengthAndNormalize( relativeVelocity, &speed );
 
 	b2Vec2 force = { 0 };
 	float torque = 0.0f;
@@ -2403,7 +2403,7 @@ static b2MassData b2ComputeSubmergedCapsule( const b2Capsule* capsule, b2Plane p
 	}
 
 	float length;
-	b2Vec2 axis = b2GetLengthAndNormalize( &length, b2Sub( capsule->center2, capsule->center1 ) );
+	b2Vec2 axis = b2GetLengthAndNormalize( b2Sub( capsule->center2, capsule->center1 ), &length );
 	if ( length == 0.0f )
 	{
 		axis = (b2Vec2){ 1.0f, 0.0f };

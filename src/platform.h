@@ -56,6 +56,39 @@ static inline void b2Pause( void )
 }
 #endif
 
+typedef struct b2SpinWait
+{
+	uint64_t ticks;
+	uint32_t spinCount;
+	bool yielding;
+} b2SpinWait;
+
+static inline void b2SpinWaitStep( b2SpinWait* wait, float maxMilliseconds )
+{
+	if ( wait->yielding )
+	{
+		b2Yield();
+		return;
+	}
+
+	b2Pause();
+	wait->spinCount += 1;
+
+	const uint32_t checkInterval = 64;
+	if ( wait->spinCount == checkInterval )
+	{
+		wait->ticks = b2GetTicks();
+	}
+	else if ( wait->spinCount > checkInterval && ( wait->spinCount & ( checkInterval - 1 ) ) == 0 )
+	{
+		if ( b2GetMilliseconds( wait->ticks ) >= maxMilliseconds )
+		{
+			wait->yielding = true;
+			b2Yield();
+		}
+	}
+}
+
 
 static inline void b2AtomicStoreInt( b2AtomicInt* a, int value )
 {

@@ -148,8 +148,8 @@ static int BodyInputTest( void )
 
 		REJECTS( b2Body_SetLinearVelocity( bodyId, badVec ) );
 		REJECTS( b2Body_SetAngularVelocity( bodyId, bad ) );
-		REJECTS( b2Body_SetTransform( bodyId, badPos, b2Rot_identity ) );
-		REJECTS( b2Body_SetTransform( bodyId, b2Pos_zero, badRot ) );
+		REJECTS( b2Body_SetTransform( bodyId, (b2WorldTransform){ badPos, b2Rot_identity } ) );
+		REJECTS( b2Body_SetTransform( bodyId, (b2WorldTransform){ b2Pos_zero, badRot } ) );
 		REJECTS( b2Body_SetTargetTransform( bodyId, badTarget, 1.0f / 60.0f, true ) );
 		REJECTS( b2Body_SetTargetTransform( bodyId, b2WorldTransform_identity, bad, true ) );
 		REJECTS( b2Body_ApplyForce( bodyId, badVec, b2Pos_zero, true ) );
@@ -314,12 +314,12 @@ static int JointInputTest( void )
 		REJECTS( b2RevoluteJoint_SetTargetAngle( jointId, bad ) );
 		REJECTS( b2RevoluteJoint_SetLimits( jointId, bad, 1.0f ) );
 		REJECTS( b2RevoluteJoint_SetLimits( jointId, -1.0f, bad ) );
-		REJECTS( b2RevoluteJoint_SetTargetMotorSpeed( jointId, bad ) );
+		REJECTS( b2RevoluteJoint_SetMotorVelocity( jointId, bad ) );
 		REJECTS( b2RevoluteJoint_SetMaxMotorTorque( jointId, bad ) );
 		REJECTS( b2RevoluteJoint_SetMaxSpringTorque( jointId, bad ) );
 	}
 
-	ACCEPTS( b2RevoluteJoint_SetTargetMotorSpeed( jointId, 2.0f ) );
+	ACCEPTS( b2RevoluteJoint_SetMotorVelocity( jointId, 2.0f ) );
 
 	for ( int i = 0; i < 30; ++i )
 	{
@@ -402,7 +402,7 @@ static int CreateInputTest( void )
 		badJointDef.maxSpringTorque = bad;
 		ENSURE( b2Joint_IsValid( b2CreateRevoluteJoint( worldId, &badJointDef ) ) == false );
 
-		b2ExplosionDef badExplosionDef = b2DefaultExplosionDef();
+		b2Explosion badExplosionDef = b2DefaultExplosion();
 		badExplosionDef.radius = bad;
 		REJECTS( b2World_Explode( worldId, &badExplosionDef ) );
 	}
@@ -470,7 +470,7 @@ static int RecordReplayTest( void )
 	b2DestroyWorld( worldId );
 
 	const uint8_t* data = b2Recording_GetData( recording );
-	int size = b2Recording_GetSize( recording );
+	size_t size = b2Recording_GetSize( recording );
 	ENSURE( size > 0 );
 	ENSURE( b2ValidateRecording( data, size, 0 ) );
 	ENSURE( b2ValidateRecording( data, size, 4 ) );

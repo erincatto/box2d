@@ -12,11 +12,11 @@ extern "C"
 #endif
 
 #if defined( BOX2D_DOUBLE_PRECISION )
-#define EXPECTED_SLEEP_STEP 337
-#define EXPECTED_HASH 0x7FCA93B8
+#define EXPECTED_SLEEP_STEP 243
+#define EXPECTED_HASH 0x91E58527
 #else
-#define EXPECTED_SLEEP_STEP 299
-#define EXPECTED_HASH 0x465F3DF4
+#define EXPECTED_SLEEP_STEP 253
+#define EXPECTED_HASH 0xA406E387
 #endif
 
 typedef struct FallingHingeData

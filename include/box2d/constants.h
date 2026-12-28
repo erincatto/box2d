@@ -3,7 +3,8 @@
 
 #pragma once
 
-#include "math_functions.h"
+#include "base.h"
+#include "math_types.h"
 
 /**
  * @defgroup constants Constants

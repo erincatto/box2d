@@ -25,6 +25,7 @@
 #include "box2d/collision.h"
 #include "box2d/types.h"
 
+#include <limits.h>
 #include <string.h>
 
 // Snapshot image magic and version
@@ -32,7 +33,7 @@
 
 // Bump this if any of the data structures below get modified. The layout hash only catches
 // size changes, a same-size reinterpretation like the contact cache reshape needs this bump.
-#define B2_SNAP_VERSION 15u
+#define B2_SNAP_VERSION 16u
 
 // Header flag bits
 #define B2_SNAP_FLAG_VALIDATION 0x1u // image was built with validation, only used for diagnostics
@@ -836,7 +837,7 @@ static bool b2DeserializeIntoShell( b2SnapReader* r, b2World* world )
 	}
 
 	// Event buffers are transient and never serialized. An in-place restore reuses the live
-	// world's arrays, so end events queued by a between-step mutator (b2Body_Disable and friends)
+	// world's arrays, so end events queued by a between-step mutator (b2Body_SetEnabled and friends)
 	// would survive the restore and surface after the first resimmed step. Reset to match a fresh
 	// world from snapshot. The double-buffer parity is restored, but the contents must start empty.
 	b2Array_Clear( world->bodyMoveEvents );
@@ -904,13 +905,18 @@ static bool b2OpenSnapshotImage( const uint8_t* image, int size, b2SnapReader* r
 	return true;
 }
 
-b2WorldId b2CreateWorldFromSnapshot( const uint8_t* image, int size, int workerCount )
+b2WorldId b2CreateWorldFromSnapshot( const uint8_t* image, size_t size, int workerCount )
 {
 	b2WorldId nullId = b2_nullWorldId;
 
+	if ( size > (size_t)INT_MAX )
+	{
+		return nullId;
+	}
+
 	b2SnapReader readerStorage;
 	b2SnapReader* r = &readerStorage;
-	if ( b2OpenSnapshotImage( image, size, r ) == false )
+	if ( b2OpenSnapshotImage( image, (int)size, r ) == false )
 	{
 		return nullId;
 	}
@@ -941,6 +947,8 @@ b2WorldId b2CreateWorldFromSnapshot( const uint8_t* image, int size, int workerC
 	// A world loaded from scratch carries no host pointers
 	world->preSolveFcn = NULL;
 	world->preSolveContext = NULL;
+	world->preContinuousFcn = NULL;
+	world->preContinuousContext = NULL;
 	world->customFilterFcn = NULL;
 	world->customFilterContext = NULL;
 	world->userData = NULL;
@@ -948,12 +956,17 @@ b2WorldId b2CreateWorldFromSnapshot( const uint8_t* image, int size, int workerC
 	return id;
 }
 
-bool b2World_RestoreFromSnapshot( b2WorldId worldId, const uint8_t* image, int size )
+bool b2World_RestoreFromSnapshot( b2WorldId worldId, const uint8_t* image, size_t size )
 {
+	if ( size > (size_t)INT_MAX )
+	{
+		return false;
+	}
+
 	// Validate the image fully before touching the world so a bad image leaves it intact
 	b2SnapReader readerStorage;
 	b2SnapReader* r = &readerStorage;
-	if ( b2OpenSnapshotImage( image, size, r ) == false )
+	if ( b2OpenSnapshotImage( image, (int)size, r ) == false )
 	{
 		return false;
 	}
@@ -981,7 +994,7 @@ bool b2World_RestoreFromSnapshot( b2WorldId worldId, const uint8_t* image, int s
 	return b2DeserializeIntoShell( r, world );
 }
 
-int b2World_GetSnapshot( b2WorldId worldId, uint8_t* image, int capacity )
+size_t b2World_GetSnapshot( b2WorldId worldId, uint8_t* image, size_t capacity )
 {
 	b2World* world = b2GetWorldFromId( worldId );
 
@@ -998,12 +1011,12 @@ int b2World_GetSnapshot( b2WorldId worldId, uint8_t* image, int capacity )
 		b2RecBuffer counter = { 0 };
 		counter.countOnly = true;
 		b2SerializeWorld( world, &counter );
-		return counter.size;
+		return (size_t)counter.size;
 	}
 
 	b2RecBuffer buf = { 0 };
 	b2SerializeWorld( world, &buf );
-	int size = buf.size;
+	size_t size = (size_t)buf.size;
 
 	if ( size <= capacity )
 	{

@@ -69,7 +69,7 @@ static b2ChainId CreateTaggedChain( b2BodyId bodyId, const b2Vec2* points, int p
 	for ( int i = 0; i < materialCount; ++i )
 	{
 		materials[i] = b2DefaultSurfaceMaterial();
-		materials[i].userMaterialId = (uint64_t)( i + 1 );
+		materials[i].userMaterial = (uint64_t)( i + 1 );
 	}
 
 	b2ChainDef chainDef = b2DefaultChainDef();
@@ -90,7 +90,7 @@ static void ReadSegmentTags( b2ChainId chainId, uint64_t* tags, int count )
 	b2Chain_GetSegments( chainId, segments, count );
 	for ( int i = 0; i < count; ++i )
 	{
-		tags[i] = b2Shape_GetSurfaceMaterial( segments[i] ).userMaterialId;
+		tags[i] = b2Shape_GetSurfaceMaterial( segments[i] ).userMaterial;
 	}
 }
 
@@ -206,10 +206,10 @@ static int LoopMaterialTest( void )
 	ReadSegmentTags( chainId, created, 4 );
 
 	b2SurfaceMaterial material = b2DefaultSurfaceMaterial();
-	material.userMaterialId = 99;
+	material.userMaterial = 99;
 
 	BeginCountingAsserts();
-	b2Chain_SetSurfaceMaterial( chainId, &material, 1 );
+	b2Chain_SetSurfaceMaterial( chainId, 1, &material );
 	int assertsTripped = EndCountingAsserts();
 
 	uint64_t updated[4];
@@ -217,7 +217,7 @@ static int LoopMaterialTest( void )
 	ReadSegmentTags( chainId, updated, 4 );
 	for ( int i = 0; i < 4; ++i )
 	{
-		reported[i] = b2Chain_GetSurfaceMaterial( chainId, i ).userMaterialId;
+		reported[i] = b2Chain_GetSurfaceMaterial( chainId, i ).userMaterial;
 	}
 
 	b2DestroyWorld( worldId );
@@ -252,12 +252,12 @@ static int OpenMaterialTest( void )
 	ReadSegmentTags( chainId, created, 5 );
 
 	b2SurfaceMaterial material = b2DefaultSurfaceMaterial();
-	material.userMaterialId = 99;
+	material.userMaterial = 99;
 
 	BeginCountingAsserts();
-	b2Chain_SetSurfaceMaterial( chainId, &material, 0 );
-	material.userMaterialId = 98;
-	b2Chain_SetSurfaceMaterial( chainId, &material, 4 );
+	b2Chain_SetSurfaceMaterial( chainId, 0, &material );
+	material.userMaterial = 98;
+	b2Chain_SetSurfaceMaterial( chainId, 4, &material );
 	int assertsTripped = EndCountingAsserts();
 
 	uint64_t updated[5];
@@ -265,7 +265,7 @@ static int OpenMaterialTest( void )
 	ReadSegmentTags( chainId, updated, 5 );
 	for ( int i = 0; i < 5; ++i )
 	{
-		reported[i] = b2Chain_GetSurfaceMaterial( chainId, i ).userMaterialId;
+		reported[i] = b2Chain_GetSurfaceMaterial( chainId, i ).userMaterial;
 	}
 
 	b2DestroyWorld( worldId );
@@ -307,7 +307,7 @@ static int SingleMaterialTest( void )
 	ReadSegmentTags( chainId, created, 5 );
 
 	b2SurfaceMaterial material = b2DefaultSurfaceMaterial();
-	material.userMaterialId = 99;
+	material.userMaterial = 99;
 
 	BeginCountingAsserts();
 	b2Chain_SetAllSurfaceMaterials( chainId, &material );
@@ -318,9 +318,9 @@ static int SingleMaterialTest( void )
 
 	// One material at creation must not narrow the segment index, which is what the old count
 	// bound would have rejected here
-	material.userMaterialId = 98;
+	material.userMaterial = 98;
 	BeginCountingAsserts();
-	b2Chain_SetSurfaceMaterial( chainId, &material, 2 );
+	b2Chain_SetSurfaceMaterial( chainId, 2, &material );
 	assertsTripped += EndCountingAsserts();
 
 	uint64_t single[5];
@@ -328,7 +328,7 @@ static int SingleMaterialTest( void )
 	ReadSegmentTags( chainId, single, 5 );
 	for ( int i = 0; i < 5; ++i )
 	{
-		reported[i] = b2Chain_GetSurfaceMaterial( chainId, i ).userMaterialId;
+		reported[i] = b2Chain_GetSurfaceMaterial( chainId, i ).userMaterial;
 	}
 
 	b2DestroyWorld( worldId );
@@ -532,7 +532,7 @@ static int ComputeChainsTest( void )
 		ENSURE( result.chains[0].count == 4 );
 		ENSURE_SMALL( LoopArea( result.chains ) - 3.0f, 0.01f );
 		ENSURE( CreateChainsOnGround( &result ) );
-		b2FreeChains( &result );
+		b2DestroyChains( &result );
 		ENSURE( result.chains == NULL && result.chainCount == 0 );
 	}
 
@@ -550,7 +550,7 @@ static int ComputeChainsTest( void )
 		ENSURE( result.chains[0].count == 4 );
 		ENSURE_SMALL( LoopArea( result.chains ) - 4.0f, 0.01f );
 		ENSURE( CreateChainsOnGround( &result ) );
-		b2FreeChains( &result );
+		b2DestroyChains( &result );
 	}
 
 	// Boxes touching at one corner trace a single loop through the shared vertex, turning into
@@ -585,7 +585,7 @@ static int ComputeChainsTest( void )
 		}
 		ENSURE( visits == 2 );
 		ENSURE( CreateChainsOnGround( &result ) );
-		b2FreeChains( &result );
+		b2DestroyChains( &result );
 	}
 
 	// A ring of boxes gives an outer loop and a clockwise hole
@@ -615,7 +615,7 @@ static int ComputeChainsTest( void )
 		ENSURE_SMALL( outer - 9.0f, 0.01f );
 		ENSURE_SMALL( inner + 1.0f, 0.01f );
 		ENSURE( CreateChainsOnGround( &result ) );
-		b2FreeChains( &result );
+		b2DestroyChains( &result );
 	}
 
 	// A gap narrower than the weld tolerance closes, a wider one keeps the tiles apart
@@ -628,14 +628,14 @@ static int ComputeChainsTest( void )
 		b2ChainResult result = b2ComputeChains( boxes, 2, B2_LINEAR_SLOP );
 		ENSURE( result.status == b2_chainStatusSuccess );
 		ENSURE( result.chainCount == 2 );
-		b2FreeChains( &result );
+		b2DestroyChains( &result );
 
 		result = b2ComputeChains( boxes, 2, 0.1f );
 		ENSURE( result.status == b2_chainStatusSuccess );
 		ENSURE( result.chainCount == 1 );
 		ENSURE( result.chains[0].count == 4 );
 		ENSURE( CreateChainsOnGround( &result ) );
-		b2FreeChains( &result );
+		b2DestroyChains( &result );
 	}
 
 	// Overlapping polygons are not supported, an exact duplicate shows up as duplicate edges and
@@ -645,13 +645,13 @@ static int ComputeChainsTest( void )
 
 		b2ChainResult result = b2ComputeChains( boxes, 2, B2_LINEAR_SLOP );
 		ENSURE( result.status == b2_chainStatusOverlap );
-		b2FreeChains( &result );
+		b2DestroyChains( &result );
 	}
 
 	{
 		b2ChainResult result = b2ComputeChains( NULL, 0, B2_LINEAR_SLOP );
 		ENSURE( result.chains == NULL && result.chainCount == 0 && result.status == b2_chainStatusSuccess );
-		b2FreeChains( &result );
+		b2DestroyChains( &result );
 	}
 
 	return 0;

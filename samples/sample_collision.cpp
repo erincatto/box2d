@@ -325,7 +325,7 @@ public:
 
 		// Shape A is at the world origin, so its frame-A distance output doubles as world points
 		DrawShape( m_typeA, b2WorldTransform_identity, m_radiusA, b2_colorCyan );
-		DrawShape( m_typeB, b2MakeWorldTransform( m_transform ), m_radiusB, b2_colorBisque );
+		DrawShape( m_typeB, b2ToWorldTransform( m_transform ), m_radiusB, b2_colorBisque );
 
 		if ( m_drawSimplex )
 		{
@@ -369,7 +369,7 @@ public:
 				DrawString( m_draw, m_camera, b2ToPos( m_proxyA.points[i] ), b2_colorWhite, " %d", i );
 			}
 
-			b2WorldTransform transformB = b2MakeWorldTransform( m_transform );
+			b2WorldTransform transformB = b2ToWorldTransform( m_transform );
 			for ( int i = 0; i < m_proxyB.count; ++i )
 			{
 				b2Pos p = b2TransformWorldPoint( transformB, m_proxyB.points[i] );
@@ -379,7 +379,7 @@ public:
 
 		DrawScreenTextLine( "mouse button 1: drag" );
 		DrawScreenTextLine( "mouse button 1 + shift: rotate" );
-		DrawScreenTextLine( "distance = %.2f, iterations = %d", output.distance, output.iterations );
+		DrawScreenTextLine( "distance = %.2f, iterations = %d", output.distance, output.iterationCount );
 
 		if ( m_cache.count == 1 )
 		{
@@ -548,7 +548,7 @@ public:
 					p->fatBox.lowerBound = b2Sub( p->box.lowerBound, aabbMargin );
 					p->fatBox.upperBound = b2Add( p->box.upperBound, aabbMargin );
 
-					p->proxyId = b2CreateTreeProxy( m_tree, p->fatBox, B2_DEFAULT_CATEGORY_BITS, m_proxyCount );
+					p->proxyId = b2DynamicTree_CreateProxy( m_tree, p->fatBox, B2_DEFAULT_CATEGORY_BITS, m_proxyCount );
 					p->rayStamp = -1;
 					p->queryStamp = -1;
 					p->moved = false;
@@ -664,13 +664,11 @@ public:
 		if ( m_rayDrag )
 		{
 			b2RayCastInput input = { b2ToVec2( m_startPoint ), m_endPoint - m_startPoint, 1.0f };
-			b2TreeStats result = b2DynamicTree_CastRay( m_tree, &input, B2_DEFAULT_MASK_BITS, RayCallback, this );
+			b2DynamicTree_CastRay( m_tree, &input, B2_DEFAULT_MASK_BITS, RayCallback, this );
 
 			DrawLine( m_draw, m_startPoint, m_endPoint, b2_colorWhite );
 			DrawPoint( m_draw, m_startPoint, 5.0f, b2_colorGreen );
 			DrawPoint( m_draw, m_endPoint, 5.0f, b2_colorRed );
-
-			DrawScreenTextLine( "node visits = %d, leaf visits = %d", result.nodeVisits, result.leafVisits );
 		}
 
 		b2HexColor c = b2_colorBlue;
@@ -974,7 +972,7 @@ public:
 
 		// circle
 		{
-			b2WorldTransform transform = b2MakeWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
+			b2WorldTransform transform = b2ToWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
 			DrawSolidCircle( m_draw, transform, m_circle.center, m_circle.radius, color1 );
 
 			b2Vec2 start = b2InvTransformWorldPoint( transform, m_rayStart );
@@ -995,7 +993,7 @@ public:
 
 		// capsule
 		{
-			b2WorldTransform transform = b2MakeWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
+			b2WorldTransform transform = b2ToWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
 			b2Pos v1 = b2TransformWorldPoint( transform, m_capsule.center1 );
 			b2Pos v2 = b2TransformWorldPoint( transform, m_capsule.center2 );
 			DrawCapsule( m_draw, v1, v2, m_capsule.radius, color1 );
@@ -1018,7 +1016,7 @@ public:
 
 		// box
 		{
-			b2WorldTransform transform = b2MakeWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
+			b2WorldTransform transform = b2ToWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
 			DrawSolidPolygon( m_draw, transform, m_box.vertices, m_box.count, 0.0f, color1 );
 
 			b2Vec2 start = b2InvTransformWorldPoint( transform, m_rayStart );
@@ -1039,7 +1037,7 @@ public:
 
 		// triangle
 		{
-			b2WorldTransform transform = b2MakeWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
+			b2WorldTransform transform = b2ToWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
 			DrawSolidPolygon( m_draw, transform, m_triangle.vertices, m_triangle.count, 0.0f, color1 );
 
 			b2Vec2 start = b2InvTransformWorldPoint( transform, m_rayStart );
@@ -1060,7 +1058,7 @@ public:
 
 		// segment
 		{
-			b2WorldTransform transform = b2MakeWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
+			b2WorldTransform transform = b2ToWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
 
 			b2Pos p1 = b2TransformWorldPoint( transform, m_segment.point1 );
 			b2Pos p2 = b2TransformWorldPoint( transform, m_segment.point2 );
@@ -2339,8 +2337,8 @@ public:
 			b2Circle circle1 = { { 0.0f, 0.0f }, 0.5f };
 			b2Circle circle2 = { { 0.0f, 0.0f }, 1.0f };
 
-			b2WorldTransform transform1 = b2MakeWorldTransform( { offset, b2Rot_identity } );
-			b2WorldTransform transform2 = b2MakeWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
+			b2WorldTransform transform1 = b2ToWorldTransform( { offset, b2Rot_identity } );
+			b2WorldTransform transform2 = b2ToWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
 
 			b2LocalManifold m = b2CollideCircles( &circle1, &circle2, b2InvMulWorldTransforms( transform1, transform2 ) );
 
@@ -2357,8 +2355,8 @@ public:
 			b2Capsule capsule = { { -0.5f, 0.0f }, { 0.5f, 0.0f }, 0.25f };
 			b2Circle circle = { { 0.0f, 0.0f }, 0.5f };
 
-			b2WorldTransform transform1 = b2MakeWorldTransform( { offset, b2Rot_identity } );
-			b2WorldTransform transform2 = b2MakeWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
+			b2WorldTransform transform1 = b2ToWorldTransform( { offset, b2Rot_identity } );
+			b2WorldTransform transform2 = b2ToWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
 
 			b2LocalManifold m = b2CollideCapsuleAndCircle( &capsule, &circle, b2InvMulWorldTransforms( transform1, transform2 ) );
 
@@ -2377,8 +2375,8 @@ public:
 			b2Segment segment = { { -1.0f, 0.0f }, { 1.0f, 0.0f } };
 			b2Circle circle = { { 0.0f, 0.0f }, 0.5f };
 
-			b2WorldTransform transform1 = b2MakeWorldTransform( { offset, b2Rot_identity } );
-			b2WorldTransform transform2 = b2MakeWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
+			b2WorldTransform transform1 = b2ToWorldTransform( { offset, b2Rot_identity } );
+			b2WorldTransform transform2 = b2ToWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
 
 			b2LocalManifold m = b2CollideSegmentAndCircle( &segment, &circle, b2InvMulWorldTransforms( transform1, transform2 ) );
 
@@ -2398,8 +2396,8 @@ public:
 			b2Polygon box = b2MakeSquare( 0.5f );
 			box.radius = m_round;
 
-			b2WorldTransform transform1 = b2MakeWorldTransform( { offset, b2Rot_identity } );
-			b2WorldTransform transform2 = b2MakeWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
+			b2WorldTransform transform1 = b2ToWorldTransform( { offset, b2Rot_identity } );
+			b2WorldTransform transform2 = b2ToWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
 
 			b2LocalManifold m = b2CollidePolygonAndCircle( &box, &circle, b2InvMulWorldTransforms( transform1, transform2 ) );
 
@@ -2416,8 +2414,8 @@ public:
 			b2Capsule capsule1 = { { -0.5f, 0.0f }, { 0.5f, 0.0f }, 0.25f };
 			b2Capsule capsule2 = { { 0.25f, 0.0f }, { 1.0f, 0.0f }, 0.1f };
 
-			b2WorldTransform transform1 = b2MakeWorldTransform( { offset, b2Rot_identity } );
-			b2WorldTransform transform2 = b2MakeWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
+			b2WorldTransform transform1 = b2ToWorldTransform( { offset, b2Rot_identity } );
+			b2WorldTransform transform2 = b2ToWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
 
 			b2LocalManifold m = b2CollideCapsules( &capsule1, &capsule2, b2InvMulWorldTransforms( transform1, transform2 ) );
 
@@ -2439,8 +2437,8 @@ public:
 			b2Capsule capsule = { { -0.4f, 0.0f }, { -0.1f, 0.0f }, 0.1f };
 			b2Polygon box = b2MakeOffsetBox( 0.25f, 1.0f, { 1.0f, -1.0f }, b2MakeRot( 0.25f * B2_PI ) );
 
-			b2WorldTransform transform1 = b2MakeWorldTransform( { offset, b2Rot_identity } );
-			b2WorldTransform transform2 = b2MakeWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
+			b2WorldTransform transform1 = b2ToWorldTransform( { offset, b2Rot_identity } );
+			b2WorldTransform transform2 = b2ToWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
 
 			b2LocalManifold m = b2CollidePolygonAndCapsule( &box, &capsule, b2InvMulWorldTransforms( transform1, transform2 ) );
 
@@ -2460,8 +2458,8 @@ public:
 			b2Segment segment = { { -1.0f, 0.0f }, { 1.0f, 0.0f } };
 			b2Capsule capsule = { { -0.5f, 0.0f }, { 0.5f, 0.0f }, 0.25f };
 
-			b2WorldTransform transform1 = b2MakeWorldTransform( { offset, b2Rot_identity } );
-			b2WorldTransform transform2 = b2MakeWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
+			b2WorldTransform transform1 = b2ToWorldTransform( { offset, b2Rot_identity } );
+			b2WorldTransform transform2 = b2ToWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
 
 			b2LocalManifold m =
 				b2CollideSegmentAndCapsule( &segment, &capsule, b2InvMulWorldTransforms( transform1, transform2 ) );
@@ -2488,8 +2486,8 @@ public:
 			b2Polygon box1 = b2MakeSquare( 0.5f );
 			b2Polygon box = b2MakeSquare( 0.5f );
 
-			b2WorldTransform transform1 = b2MakeWorldTransform( { offset, b2Rot_identity } );
-			b2WorldTransform transform2 = b2MakeWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
+			b2WorldTransform transform1 = b2ToWorldTransform( { offset, b2Rot_identity } );
+			b2WorldTransform transform2 = b2ToWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
 
 			b2LocalManifold m = b2CollidePolygons( &box1, &box, b2InvMulWorldTransforms( transform1, transform2 ) );
 
@@ -2506,8 +2504,8 @@ public:
 			b2Polygon box1 = b2MakeBox( 2.0f, 0.1f );
 			b2Polygon box = b2MakeSquare( 0.25f );
 
-			b2WorldTransform transform1 = b2MakeWorldTransform( { offset, b2Rot_identity } );
-			b2WorldTransform transform2 = b2MakeWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
+			b2WorldTransform transform1 = b2ToWorldTransform( { offset, b2Rot_identity } );
+			b2WorldTransform transform2 = b2ToWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
 			// b2Transform transform2 = {b2Add({0.0f, -0.1f}, offset), {0.0f, 1.0f}};
 
 			b2LocalManifold m = b2CollidePolygons( &box1, &box, b2InvMulWorldTransforms( transform1, transform2 ) );
@@ -2526,8 +2524,8 @@ public:
 			float h = 0.5f - m_round;
 			b2Polygon rox = b2MakeRoundedBox( h, h, m_round );
 
-			b2WorldTransform transform1 = b2MakeWorldTransform( { offset, b2Rot_identity } );
-			b2WorldTransform transform2 = b2MakeWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
+			b2WorldTransform transform1 = b2ToWorldTransform( { offset, b2Rot_identity } );
+			b2WorldTransform transform2 = b2ToWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
 			// b2Transform transform2 = {b2Add({0.0f, -0.1f}, offset), {0.0f, 1.0f}};
 
 			b2LocalManifold m = b2CollidePolygons( &box, &rox, b2InvMulWorldTransforms( transform1, transform2 ) );
@@ -2545,8 +2543,8 @@ public:
 			float h = 0.5f - m_round;
 			b2Polygon rox = b2MakeRoundedBox( h, h, m_round );
 
-			b2WorldTransform transform1 = b2MakeWorldTransform( { offset, b2Rot_identity } );
-			b2WorldTransform transform2 = b2MakeWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
+			b2WorldTransform transform1 = b2ToWorldTransform( { offset, b2Rot_identity } );
+			b2WorldTransform transform2 = b2ToWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
 			// b2Transform transform1 = {{6.48024225f, 2.07872653f}, {-0.938356698f, 0.345668465f}};
 			// b2Transform transform2 = {{5.52862263f, 2.51146317f}, {-0.859374702f, -0.511346340f}};
 
@@ -2566,8 +2564,8 @@ public:
 			float h = 0.5f - m_round;
 			b2Polygon rox = b2MakeRoundedBox( h, h, m_round );
 
-			b2WorldTransform transform1 = b2MakeWorldTransform( { offset, b2Rot_identity } );
-			b2WorldTransform transform2 = b2MakeWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
+			b2WorldTransform transform1 = b2ToWorldTransform( { offset, b2Rot_identity } );
+			b2WorldTransform transform2 = b2ToWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
 			// b2Transform transform2 = {b2Add({-1.44583416f, 0.397352695f}, offset), m_transform.q};
 
 			b2LocalManifold m = b2CollideSegmentAndPolygon( &segment, &rox, b2InvMulWorldTransforms( transform1, transform2 ) );
@@ -2587,8 +2585,8 @@ public:
 		{
 			b2Polygon wox = b2MakePolygon( &m_wedge, m_round );
 
-			b2WorldTransform transform1 = b2MakeWorldTransform( { offset, b2Rot_identity } );
-			b2WorldTransform transform2 = b2MakeWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
+			b2WorldTransform transform1 = b2ToWorldTransform( { offset, b2Rot_identity } );
+			b2WorldTransform transform2 = b2ToWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
 			// b2Transform transform2 = {b2Add({0.0f, -0.1f}, offset), {0.0f, 1.0f}};
 
 			b2LocalManifold m = b2CollidePolygons( &wox, &wox, b2InvMulWorldTransforms( transform1, transform2 ) );
@@ -2614,8 +2612,8 @@ public:
 			b2Polygon w1 = b2MakePolygon( &h1, 0.158798501 );
 			b2Polygon w2 = b2MakePolygon( &h2, 0.205900759 );
 
-			b2WorldTransform transform1 = b2MakeWorldTransform( { offset, b2Rot_identity } );
-			b2WorldTransform transform2 = b2MakeWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
+			b2WorldTransform transform1 = b2ToWorldTransform( { offset, b2Rot_identity } );
+			b2WorldTransform transform2 = b2ToWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
 			// b2Transform transform2 = {b2Add({0.0f, -0.1f}, offset), {0.0f, 1.0f}};
 
 			b2LocalManifold m = b2CollidePolygons( &w1, &w2, b2InvMulWorldTransforms( transform1, transform2 ) );
@@ -2639,8 +2637,8 @@ public:
 			b2Hull hull = b2ComputeHull( points, 3 );
 			b2Polygon tri = b2MakePolygon( &hull, 0.0f );
 
-			b2WorldTransform transform1 = b2MakeWorldTransform( { offset, b2Rot_identity } );
-			b2WorldTransform transform2 = b2MakeWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
+			b2WorldTransform transform1 = b2ToWorldTransform( { offset, b2Rot_identity } );
+			b2WorldTransform transform2 = b2ToWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
 			// b2Transform transform2 = {b2Add({0.0f, -0.1f}, offset), {0.0f, 1.0f}};
 
 			b2LocalManifold m = b2CollidePolygons( &box, &tri, b2InvMulWorldTransforms( transform1, transform2 ) );
@@ -2658,8 +2656,8 @@ public:
 			b2ChainSegment segment = { { 2.0f, 1.0f }, { { 1.0f, 1.0f }, { -1.0f, 0.0f } }, { -2.0f, 0.0f }, -1 };
 			b2Circle circle = { { 0.0f, 0.0f }, 0.5f };
 
-			b2WorldTransform transform1 = b2MakeWorldTransform( { offset, b2Rot_identity } );
-			b2WorldTransform transform2 = b2MakeWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
+			b2WorldTransform transform1 = b2ToWorldTransform( { offset, b2Rot_identity } );
+			b2WorldTransform transform2 = b2ToWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
 
 			b2LocalManifold m =
 				b2CollideChainSegmentAndCircle( &segment, &circle, b2InvMulWorldTransforms( transform1, transform2 ) );
@@ -2689,8 +2687,8 @@ public:
 			float h = 0.5f - m_round;
 			b2Polygon rox = b2MakeRoundedBox( h, h, m_round );
 
-			b2WorldTransform transform1 = b2MakeWorldTransform( { offset, b2Rot_identity } );
-			b2WorldTransform transform2 = b2MakeWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
+			b2WorldTransform transform1 = b2ToWorldTransform( { offset, b2Rot_identity } );
+			b2WorldTransform transform2 = b2ToWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
 
 			b2Transform xf = b2InvMulWorldTransforms( transform1, transform2 );
 			b2LocalManifold m1 = b2CollideChainSegmentAndPolygon( &segment1, &rox, xf, &m_smgroxCache1 );
@@ -2731,8 +2729,8 @@ public:
 			b2ChainSegment segment2 = { { 3.0f, 1.0f }, { { 2.0f, 1.0f }, { 1.0f, 1.0f } }, { -1.0f, 0.0f }, -1 };
 			b2Capsule capsule = { { -0.5f, 0.0f }, { 0.5f, 0.0f }, 0.25f };
 
-			b2WorldTransform transform1 = b2MakeWorldTransform( { offset, b2Rot_identity } );
-			b2WorldTransform transform2 = b2MakeWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
+			b2WorldTransform transform1 = b2ToWorldTransform( { offset, b2Rot_identity } );
+			b2WorldTransform transform2 = b2ToWorldTransform( { b2Add( m_transform.p, offset ), m_transform.q } );
 
 			b2Transform xf = b2InvMulWorldTransforms( transform1, transform2 );
 			b2LocalManifold m1 = b2CollideChainSegmentAndCapsule( &segment1, &capsule, xf, &m_smgcapCache1 );
@@ -3031,7 +3029,7 @@ public:
 		b2HexColor color2 = b2_colorMagenta;
 
 		b2WorldTransform transform1 = b2WorldTransform_identity;
-		b2WorldTransform transform2 = b2MakeWorldTransform( m_transform );
+		b2WorldTransform transform2 = b2ToWorldTransform( m_transform );
 
 		for ( int i = 0; i < m_count; ++i )
 		{
@@ -3422,16 +3420,16 @@ public:
 		b2DistanceOutput distanceOutput = b2ComputeShapeDistance( &distanceInput, &distanceCache, nullptr, 0 );
 
 		DrawScreenTextLine( "hit = %s, iterations = %d, fraction = %g, distance = %g", output.hit ? "true" : "false",
-							output.iterations, output.fraction, distanceOutput.distance );
+							output.iterationCount, output.fraction, distanceOutput.distance );
 
 		DrawShape( m_typeA, b2WorldTransform_identity, m_radiusA, b2_colorCyan );
-		DrawShape( m_typeB, b2MakeWorldTransform( m_transform ), m_radiusB, b2_colorLightGreen );
+		DrawShape( m_typeB, b2ToWorldTransform( m_transform ), m_radiusB, b2_colorLightGreen );
 		b2Transform transform2 = { m_transform.p + m_translation, m_transform.q };
-		DrawShape( m_typeB, b2MakeWorldTransform( transform2 ), m_radiusB, b2_colorIndianRed );
+		DrawShape( m_typeB, b2ToWorldTransform( transform2 ), m_radiusB, b2_colorIndianRed );
 
 		if ( output.hit )
 		{
-			DrawShape( m_typeB, b2MakeWorldTransform( transform ), m_radiusB, b2_colorPlum );
+			DrawShape( m_typeB, b2ToWorldTransform( transform ), m_radiusB, b2_colorPlum );
 
 			if ( output.fraction > 0.0f )
 			{
@@ -3452,7 +3450,7 @@ public:
 				DrawString( m_draw, m_camera, b2ToPos( m_proxyA.points[i] ), b2_colorWhite, " %d", i );
 			}
 
-			b2WorldTransform transformB = b2MakeWorldTransform( m_transform );
+			b2WorldTransform transformB = b2ToWorldTransform( m_transform );
 			for ( int i = 0; i < m_proxyB.count; ++i )
 			{
 				b2Pos p = b2TransformWorldPoint( transformB, m_proxyB.points[i] );
@@ -3463,7 +3461,7 @@ public:
 		DrawScreenTextLine( "mouse button 1: drag" );
 		DrawScreenTextLine( "mouse button 1 + shift: rotate" );
 		DrawScreenTextLine( "mouse button 1 + control: sweep" );
-		DrawScreenTextLine( "distance = %.2f, iterations = %d", distanceOutput.distance, output.iterations );
+		DrawScreenTextLine( "distance = %.2f, iterations = %d", distanceOutput.distance, output.iterationCount );
 	}
 
 	static Sample* Create( SampleContext* context )
@@ -3547,20 +3545,20 @@ public:
 		DrawScreenTextLine( "toi = %g", output.fraction );
 
 		// Draw A
-		b2WorldTransform transformA = b2MakeWorldTransform( b2GetSweepTransform( &sweepA, 0.0f ) );
+		b2WorldTransform transformA = b2ToWorldTransform( b2GetSweepTransform( &sweepA, 0.0f ) );
 		DrawPolygon( m_draw, transformA, m_verticesA, m_countA, b2_colorGray );
 
 		// Draw B at t = 0
-		b2WorldTransform transformB = b2MakeWorldTransform( b2GetSweepTransform( &sweepB, 0.0f ) );
+		b2WorldTransform transformB = b2ToWorldTransform( b2GetSweepTransform( &sweepB, 0.0f ) );
 		DrawCapsule( m_draw, b2TransformWorldPoint( transformB, m_verticesB[0] ),
 					 b2TransformWorldPoint( transformB, m_verticesB[1] ), m_radiusB, b2_colorGreen );
 
 		// Draw B at t = hit_time
-		transformB = b2MakeWorldTransform( b2GetSweepTransform( &sweepB, output.fraction ) );
+		transformB = b2ToWorldTransform( b2GetSweepTransform( &sweepB, output.fraction ) );
 		DrawPolygon( m_draw, transformB, m_verticesB, m_countB, b2_colorOrange );
 
 		// Draw B at t = 1
-		transformB = b2MakeWorldTransform( b2GetSweepTransform( &sweepB, 1.0f ) );
+		transformB = b2ToWorldTransform( b2GetSweepTransform( &sweepB, 1.0f ) );
 		DrawCapsule( m_draw, b2TransformWorldPoint( transformB, m_verticesB[0] ),
 					 b2TransformWorldPoint( transformB, m_verticesB[1] ), m_radiusB, b2_colorRed );
 

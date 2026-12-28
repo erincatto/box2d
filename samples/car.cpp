@@ -80,7 +80,7 @@ void Car::Spawn( b2WorldId worldId, b2Pos position, float scale, float hertz, fl
 	jointDef.base.localFrameA.q = b2MakeRot( 0.5f * B2_PI );
 	jointDef.base.localFrameA.p = b2Body_GetLocalPoint( jointDef.base.bodyIdA, pivot );
 	jointDef.base.localFrameB.p = b2Body_GetLocalPoint( jointDef.base.bodyIdB, pivot );
-	jointDef.motorSpeed = 0.0f;
+	jointDef.motorVelocity = 0.0f;
 	jointDef.maxMotorTorque = torque;
 	jointDef.enableMotor = true;
 	jointDef.hertz = hertz;
@@ -96,7 +96,7 @@ void Car::Spawn( b2WorldId worldId, b2Pos position, float scale, float hertz, fl
 	jointDef.base.localFrameA.q = b2MakeRot( 0.5f * B2_PI );
 	jointDef.base.localFrameA.p = b2Body_GetLocalPoint( jointDef.base.bodyIdA, pivot );
 	jointDef.base.localFrameB.p = b2Body_GetLocalPoint( jointDef.base.bodyIdB, pivot );
-	jointDef.motorSpeed = 0.0f;
+	jointDef.motorVelocity = 0.0f;
 	jointDef.maxMotorTorque = torque;
 	jointDef.enableMotor = true;
 	jointDef.hertz = hertz;
@@ -122,8 +122,8 @@ void Car::Despawn()
 
 void Car::SetSpeed( float speed )
 {
-	b2WheelJoint_SetTargetMotorSpeed( m_rearAxleId, speed );
-	b2WheelJoint_SetTargetMotorSpeed( m_frontAxleId, speed );
+	b2WheelJoint_SetMotorVelocity( m_rearAxleId, speed );
+	b2WheelJoint_SetMotorVelocity( m_frontAxleId, speed );
 	b2Joint_WakeBodies( m_rearAxleId );
 }
 
@@ -228,7 +228,7 @@ void Truck::Spawn( b2WorldId worldId, b2Pos position, float scale, float hertz, 
 	jointDef.base.localFrameA.q = b2MakeRot( 0.5f * B2_PI );
 	jointDef.base.localFrameA.p = b2Body_GetLocalPoint( jointDef.base.bodyIdA, pivot );
 	jointDef.base.localFrameB.p = b2Body_GetLocalPoint( jointDef.base.bodyIdB, pivot );
-	jointDef.motorSpeed = 0.0f;
+	jointDef.motorVelocity = 0.0f;
 	jointDef.maxMotorTorque = torque;
 	jointDef.enableMotor = true;
 	jointDef.hertz = hertz;
@@ -244,7 +244,7 @@ void Truck::Spawn( b2WorldId worldId, b2Pos position, float scale, float hertz, 
 	jointDef.base.localFrameA.q = b2MakeRot( 0.5f * B2_PI );
 	jointDef.base.localFrameA.p = b2Body_GetLocalPoint( jointDef.base.bodyIdA, pivot );
 	jointDef.base.localFrameB.p = b2Body_GetLocalPoint( jointDef.base.bodyIdB, pivot );
-	jointDef.motorSpeed = 0.0f;
+	jointDef.motorVelocity = 0.0f;
 	jointDef.maxMotorTorque = torque;
 	jointDef.enableMotor = true;
 	jointDef.hertz = hertz;
@@ -270,8 +270,8 @@ void Truck::Despawn()
 
 void Truck::SetSpeed( float speed )
 {
-	b2WheelJoint_SetTargetMotorSpeed( m_rearAxleId, speed );
-	b2WheelJoint_SetTargetMotorSpeed( m_frontAxleId, speed );
+	b2WheelJoint_SetMotorVelocity( m_rearAxleId, speed );
+	b2WheelJoint_SetMotorVelocity( m_frontAxleId, speed );
 	b2Joint_WakeBodies( m_rearAxleId );
 }
 

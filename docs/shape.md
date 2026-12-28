@@ -156,7 +156,7 @@ to play the appropriate sounds.
 The material is set during shape creation:
 
 ```c
-shapeDef.material.userMaterialId = 24;
+shapeDef.material.userMaterial = 24;
 ```
 
 Later you can retrieve that material id. For example you can get the value from a ray cast:
@@ -177,9 +177,9 @@ b2RestitutionCallbackFcn. These should be very lightweight functions because the
 frequently. See the API reference for details.
 
 ```c
-float MyFrictionCallback(float frictionA, uint64_t userMaterialIdA, float frictionB, uint64_t userMaterialIdB)
+float MyFrictionCallback(float frictionA, uint64_t userMaterialA, float frictionB, uint64_t userMaterialB)
 {
-    if (userMaterialIdA > userMaterialIdB)
+    if (userMaterialA > userMaterialB)
     {
         return frictionA;
     }
@@ -197,7 +197,7 @@ You can assign a tangent speed to a shape. This allows you to use a shape as a c
 effect is basically free in the solver and can be useful in some cases.
 
 ```c
-conveyorBeltShapeDef.material.tangentSpeed = 10.0f;
+conveyorBeltShapeDef.material.tangentVelocity = 10.0f;
 ```
 
 See the **Shapes : Conveyor Belt** sample for details.
@@ -411,7 +411,7 @@ for ( int i = 0; i < result.chainCount; ++i )
     b2CreateChain( groundId, &chainDef );
 }
 
-b2FreeChains( &result );
+b2DestroyChains( &result );
 ```
 
 The polygons must have counter-clockwise winding, as `b2MakePolygon()` and `b2MakeBox()` produce.
@@ -424,7 +424,7 @@ Vertices closer than the weld tolerance are merged. This absorbs small misalignm
 such as round-off from a level editor. The tolerance is never less than `B2_LINEAR_SLOP`. Polygon
 radius is ignored, so rounded polygons produce a sharp outline.
 
-Chain creation copies the points, so free the result with `b2FreeChains()` once the chains are
+Chain creation copies the points, so free the result with `b2DestroyChains()` once the chains are
 created. The Polygon Chains sample compares tiles against merged chains across many ghost collision scenarios.
 
 ## Sensors {#sensors}

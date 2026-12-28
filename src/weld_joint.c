@@ -426,7 +426,7 @@ void b2SolveWeldJoint( b2JointSim* base, b2StepContext* context, bool useBias )
 		K.cy.x = -rA.y * rA.x * iA - rB.y * rB.x * iB;
 		K.cx.y = K.cy.x;
 		K.cy.y = mA + mB + rA.x * rA.x * iA + rB.x * rB.x * iB;
-		b2Vec2 b = b2Solve22( K, b2Add( Cdot, bias ) );
+		b2Vec2 b = b2SolveMat22( K, b2Add( Cdot, bias ) );
 
 		b2Vec2 impulse = {
 			-massScale * b.x - impulseScale * joint->linearImpulse.x,
@@ -469,6 +469,6 @@ void b2DrawWeldJoint( b2DebugDraw* draw, b2JointSim* base, b2WorldTransform tran
 	b2WorldTransform frameB = b2MulWorldTransforms( transformB, base->localFrameB );
 
 	b2Polygon box = b2MakeBox( 0.25f * drawScale, 0.125f * drawScale );
-	draw->DrawPolygonFcn( frameA, box.vertices, 4, b2_colorDarkOrange, draw->context );
-	draw->DrawPolygonFcn( frameB, box.vertices, 4, b2_colorDarkCyan, draw->context );
+	draw->drawPolygonFcn( frameA, box.vertices, 4, b2_colorDarkOrange, draw->context );
+	draw->drawPolygonFcn( frameB, box.vertices, 4, b2_colorDarkCyan, draw->context );
 }

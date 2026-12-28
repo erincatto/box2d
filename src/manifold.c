@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "core.h"
+#include "platform.h"
 
 #include "box2d/collision.h"
 #include "box2d/constants.h"
@@ -45,7 +46,7 @@ b2LocalManifold b2CollideCircles( const b2Circle* circleA, const b2Circle* circl
 	b2Vec2 pointB = b2TransformPoint( xf, circleB->center );
 
 	float distance;
-	b2Vec2 normal = b2GetLengthAndNormalize( &distance, b2Sub( pointB, pointA ) );
+	b2Vec2 normal = b2GetLengthAndNormalize( b2Sub( pointB, pointA ), &distance );
 
 	float radiusA = circleA->radius;
 	float radiusB = circleB->radius;
@@ -106,7 +107,7 @@ b2LocalManifold b2CollideCapsuleAndCircle( const b2Capsule* capsuleA, const b2Ci
 	}
 
 	float distance;
-	b2Vec2 normal = b2GetLengthAndNormalize( &distance, b2Sub( pB, pA ) );
+	b2Vec2 normal = b2GetLengthAndNormalize( b2Sub( pB, pA ), &distance );
 
 	float radiusA = capsuleA->radius;
 	float radiusB = circleB->radius;
@@ -309,8 +310,8 @@ b2LocalManifold b2CollideCapsules( const b2Capsule* capsuleA, const b2Capsule* c
 	float distance = sqrtf( distanceSquared );
 
 	float length1, length2;
-	b2Vec2 u1 = b2GetLengthAndNormalize( &length1, d1 );
-	b2Vec2 u2 = b2GetLengthAndNormalize( &length2, d2 );
+	b2Vec2 u1 = b2GetLengthAndNormalize( d1, &length1 );
+	b2Vec2 u2 = b2GetLengthAndNormalize( d2, &length2 );
 
 	// Does segment B project outside segment A?
 	float fp2 = b2Dot( b2Sub( p2, p1 ), u1 );
@@ -690,11 +691,14 @@ static float b2FindMaxSeparation( int* edgeIndex, const b2Polygon* poly1, const 
 			s = _mm_min_ps( s, sj );
 		}
 
-		// [(0 < count1) (1 < count1) (2 < count1) (3 < count1)]
-		__m128 valid = _mm_castsi128_ps( _mm_cmplt_epi32( _mm_setr_epi32( 0, 1, 2, 3 ), _mm_set1_epi32( count1 ) ) );
+		if ( count1 < 4 )
+		{
+			// [(0 < count1) (1 < count1) (2 < count1) (3 < count1)]
+			__m128 valid = _mm_castsi128_ps( _mm_cmplt_epi32( _mm_setr_epi32( 0, 1, 2, 3 ), _mm_set1_epi32( count1 ) ) );
 
-		// Invalid lanes become -FLT_MAX
-		s = _mm_or_ps( _mm_and_ps( valid, s ), _mm_andnot_ps( valid, _mm_set1_ps( -FLT_MAX ) ) );
+			// Invalid lanes become -FLT_MAX
+			s = _mm_or_ps( _mm_and_ps( valid, s ), _mm_andnot_ps( valid, _mm_set1_ps( -FLT_MAX ) ) );
+		}
 
 		// [max(s1,s3) max(s2,s4) max(s3,s1) max(s4,s2)]
 		__m128 m = _mm_max_ps( s, _mm_shuffle_ps( s, s, _MM_SHUFFLE( 1, 0, 3, 2 ) ) );
@@ -706,14 +710,7 @@ static float b2FindMaxSeparation( int* edgeIndex, const b2Polygon* poly1, const 
 		int bits = _mm_movemask_ps( _mm_cmpeq_ps( s, m ) );
 
 		// Get the lane index of the maximum. Lowest index wins a tie.
-		int index = 0;
-		while ( ( bits & 1 ) == 0 )
-		{
-			bits >>= 1;
-			index += 1;
-		}
-
-		*edgeIndex = index;
+		*edgeIndex = (int)b2CTZ32( (uint32_t)bits );
 		return _mm_cvtss_f32( m );
 	}
 #endif
@@ -786,14 +783,13 @@ b2LocalManifold b2CollidePolygons( const b2Polygon* polygonA, const b2Polygon* p
 		localPolyA.normals[i] = polygonA->normals[i];
 	}
 
-	// Put polyB in polyA's frame to reduce round-off error
+	// Put polyB vertices in polyA's frame; defer rotating normals until after the first SAT early-out
 	b2Polygon localPolyB;
 	localPolyB.count = polygonB->count;
 	localPolyB.radius = polygonB->radius;
 	for ( int i = 0; i < localPolyB.count; ++i )
 	{
 		localPolyB.vertices[i] = b2TransformPoint( xfs, polygonB->vertices[i] );
-		localPolyB.normals[i] = b2RotateVector( xfs.q, polygonB->normals[i] );
 	}
 
 	float radius = localPolyA.radius + localPolyB.radius;
@@ -803,6 +799,11 @@ b2LocalManifold b2CollidePolygons( const b2Polygon* polygonA, const b2Polygon* p
 	if ( separationA > speculativeDistance + radius )
 	{
 		return (b2LocalManifold){ 0 };
+	}
+
+	for ( int i = 0; i < localPolyB.count; ++i )
+	{
+		localPolyB.normals[i] = b2RotateVector( xfs.q, polygonB->normals[i] );
 	}
 
 	int edgeB = 0;
@@ -1169,7 +1170,7 @@ b2LocalManifold b2CollideChainSegmentAndCircle( const b2ChainSegment* segmentA, 
 	}
 
 	float distance;
-	b2Vec2 normal = b2GetLengthAndNormalize( &distance, b2Sub( pB, pA ) );
+	b2Vec2 normal = b2GetLengthAndNormalize( b2Sub( pB, pA ), &distance );
 
 	float radius = circleB->radius;
 	float separation = distance - radius;

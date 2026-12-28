@@ -16,7 +16,7 @@ snapshot.
 
 ```c
 // Serialize: query the size, then fill a buffer you own.
-int size = b2World_GetSnapshot( worldId, NULL, 0 );
+size_t size = b2World_GetSnapshot( worldId, NULL, 0 );
 uint8_t* image = malloc( size );
 b2World_GetSnapshot( worldId, image, size );
 
@@ -27,7 +27,7 @@ b2World_RestoreFromSnapshot( worldId, image, size );
 
 // You can also load the image into a brand new world. The new world has a fresh id. All body,
 // shape, joint, ids are fresh as well. Application hooks are reset to default. User data is null.
-b2WorldId loaded = b2CreateWorldFromSnapshot( image, size, /*workerCount*/ 0 );
+b2WorldId loaded = b2CreateWorldFromSnapshot( image, size, /*workerCount*/ 1 );
 ```
 
 `b2World_GetSnapshot` and `b2World_RestoreFromSnapshot` must be called between world steps.

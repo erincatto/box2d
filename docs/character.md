@@ -109,13 +109,13 @@ force is free.
 b2MoverJointDef jointDef = b2DefaultMoverJointDef();
 jointDef.base.bodyIdA = myGroundId;
 jointDef.base.bodyIdB = myMoverId;
-jointDef.base.collideConnected = true;
+jointDef.base.enableCollision = true;
 jointDef.maxVelocityForce = (b2Vec2){70.0f, 0.0f};
 
 b2JointId myMoverJointId = b2CreateMoverJoint(myWorldId, &jointDef);
 ```
 
-Set `collideConnected` so the mover still collides with the ground it is attached to.
+Set `enableCollision` so the mover still collides with the ground it is attached to.
 
 Update the target velocity every time step from player input. You can also change the maximum force,
 such as using a smaller force for air control.
@@ -146,16 +146,16 @@ tension force to zero while jumping so the pogo doesn't pull the mover back down
 
 The pogo is designed to be recreated every time step based on user ray casts. This allows custom
 filtering, multiple ray casts, etc. The performance impact of recreating the joint is minor since
-joints are pooled. Carry the impulse and speed from the old joint into the new one so the spring
+joints are pooled. Carry the impulse and velocity from the old joint into the new one so the spring
 stays smooth.
 
 ```c
 float impulse = 0.0f;
-float speed = 0.0f;
+float velocity = 0.0f;
 if (b2Joint_IsValid(myPogoId))
 {
     impulse = b2PogoJoint_GetImpulse(myPogoId);
-    speed = b2PogoJoint_GetCurrentSpeed(myPogoId);
+    velocity = b2PogoJoint_GetVelocity(myPogoId);
     b2DestroyJoint(myPogoId);
     myPogoId = b2_nullJointId;
 }
@@ -171,7 +171,7 @@ if (result.hit)
     jointDef.base.bodyIdB = myMoverId;
     jointDef.base.localFrameA.p = b2Body_GetLocalPoint(groundId, result.point);
     jointDef.base.localFrameB.p = myFootPoint;
-    jointDef.base.collideConnected = true;
+    jointDef.base.enableCollision = true;
     jointDef.normal = result.normal;
     jointDef.restLength = 0.9f;
     jointDef.hertz = 5.0f;
@@ -179,13 +179,13 @@ if (result.hit)
     jointDef.maxCompressionForce = 100.0f * moverWeight;
     jointDef.maxTensionForce = jumping ? 0.0f : 100.0f * moverWeight;
     jointDef.impulse = impulse;
-    jointDef.velocity = speed;
+    jointDef.velocity = velocity;
 
     myPogoId = b2CreatePogoJoint(myWorldId, &jointDef);
 }
 ```
 
-You can read the current pogo length with `b2PogoJoint_GetCurrentLength()`, for example to tell if
+You can read the current pogo length with `b2PogoJoint_GetLength()`, for example to tell if
 the mover is on the ground.
 
 ### Dynamic mover sample

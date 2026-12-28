@@ -18,12 +18,12 @@ b2WorldDef b2DefaultWorldDef( void )
 	def.restitutionThreshold = 1.0f * lengthUnits;
 	def.restitutionIterations = 2;
 	def.enableRestitutionPropagation = false;
-	def.contactSpeed = 3.0f * lengthUnits;
+	def.contactPushSpeed = 3.0f * lengthUnits;
 	def.contactHertz = 30.0;
 	def.contactDampingRatio = 10.0f;
 
 	// 400 meters per second, faster than the speed of sound
-	def.maximumLinearSpeed = 400.0f * lengthUnits;
+	def.maxLinearSpeed = 400.0f * lengthUnits;
 	def.enableSleep = true;
 	def.enableContinuous = true;
 	def.internalValue = B2_SECRET_COOKIE;
@@ -154,16 +154,16 @@ b2DebugDraw b2DefaultDebugDraw( void )
 	b2DebugDraw draw = { 0 };
 
 	// These allow the user to skip some implementations and not hit null exceptions.
-	draw.DrawPolygonFcn = b2EmptyDrawPolygon;
-	draw.DrawSolidPolygonFcn = b2EmptyDrawSolidPolygon;
-	draw.DrawCircleFcn = b2EmptyDrawCircle;
-	draw.DrawSolidCircleFcn = b2EmptyDrawSolidCircle;
-	draw.DrawSolidCapsuleFcn = b2EmptyDrawSolidCapsule;
-	draw.DrawLineFcn = b2EmptyDrawSegment;
-	draw.DrawTransformFcn = b2EmptyDrawTransform;
-	draw.DrawPointFcn = b2EmptyDrawPoint;
-	draw.DrawStringFcn = b2EmptyDrawString;
-	draw.DrawBoundsFcn = b2EmptyDrawBounds;
+	draw.drawPolygonFcn = b2EmptyDrawPolygon;
+	draw.drawSolidPolygonFcn = b2EmptyDrawSolidPolygon;
+	draw.drawCircleFcn = b2EmptyDrawCircle;
+	draw.drawSolidCircleFcn = b2EmptyDrawSolidCircle;
+	draw.drawSolidCapsuleFcn = b2EmptyDrawSolidCapsule;
+	draw.drawLineFcn = b2EmptyDrawSegment;
+	draw.drawTransformFcn = b2EmptyDrawTransform;
+	draw.drawPointFcn = b2EmptyDrawPoint;
+	draw.drawStringFcn = b2EmptyDrawString;
+	draw.drawBoundsFcn = b2EmptyDrawBounds;
 
 	draw.drawingBounds.lowerBound = (b2Vec2){ -FLT_MAX, -FLT_MAX };
 	draw.drawingBounds.upperBound = (b2Vec2){ FLT_MAX, FLT_MAX };

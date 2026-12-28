@@ -349,6 +349,133 @@ void b2RemoveJointFromGraph( b2World* world, int bodyIdA, int bodyIdB, int color
 	}
 }
 
+// The key is the lowest awake dynamic body index.
+static inline int b2GetContactSortKey( const b2ContactSim* sim )
+{
+	int a = sim->encodedBodySimA;
+	int b = sim->encodedBodySimB;
+	B2_ASSERT( a >= 0 || b >= 0 );
+
+	if ( b < 0 || ( a >= 0 && sim->invMassB == 0.0f && sim->invIB == 0.0f ) )
+	{
+		return a;
+	}
+
+	if ( a < 0 || ( sim->invMassA == 0.0f && sim->invIA == 0.0f ) )
+	{
+		return b;
+	}
+
+	return b2MinInt( a, b );
+}
+
+// Sort contacts so bodies hug an L2. Contacts enter a color in touch order. With enough churn, neighboring contacts use
+// bodies that are far apart in memory. Workers solve contiguous slices of each color, so every worker ends up touching
+// every body and the gathers become cross core cache misses. Sorting by body index gives each worker a compact range of
+// bodies.
+//
+// This moves the contact sims instead of sorting an index array, so the other stages can still stream them.
+//
+// Constraints within a color don't share dynamic bodies, so the order doesn't affect the simulation. The order is part
+// of the snapshot and the state hash though, so the choice to sort can only depend on the simulation state. It cannot
+// depend on the worker count.
+//
+// Overflow constraints do share bodies and the result depends on their order, so they are not sorted.
+//
+// Uses counting sort with coarse buckets for the keys. Bodies only need to be nearby, so a full sort is not needed.
+// https://en.wikipedia.org/wiki/Counting_sort
+void b2SortGraphContacts( b2World* world )
+{
+	enum
+	{
+		B2_SORT_BUCKETS = 32,
+		B2_SORT_SHIFT = 20
+	};
+
+	// The order degrades slowly, so don't pay for this every step.
+	if ( world->stepIndex & 3 )
+	{
+		return;
+	}
+
+	b2SolverSet* awakeSet = b2Array_Get( world->solverSets, b2_awakeSet );
+	int awakeBodyCount = awakeSet->bodySims.count;
+	if ( awakeBodyCount <= 64 )
+	{
+		return;
+	}
+
+	b2ConstraintGraph* graph = &world->constraintGraph;
+	b2Contact* contacts = world->contacts.data;
+
+	// Fixed point to avoid a divide per contact.
+	uint64_t scale = ( (uint64_t)B2_SORT_BUCKETS << B2_SORT_SHIFT ) / (uint32_t)awakeBodyCount;
+
+	for ( int i = 0; i < B2_OVERFLOW_INDEX; ++i )
+	{
+		b2GraphColor* color = graph->colors + i;
+		int count = color->contactSims.count;
+		if ( count <= 64 )
+		{
+			continue;
+		}
+
+		b2ContactSim* sims = color->contactSims.data;
+
+		// Cheap strided check to skip already-ordered colors without scanning the whole array.
+		int prevBucket = 0;
+		int outOfOrder = 0;
+		int samples = 0;
+		for ( int k = 0; k < count; k += 8 )
+		{
+			int key = b2GetContactSortKey( sims + k );
+			int bucket = (int)( ( (uint64_t)(uint32_t)key * scale ) >> B2_SORT_SHIFT );
+			B2_ASSERT( 0 <= bucket && bucket < B2_SORT_BUCKETS );
+			outOfOrder += bucket < prevBucket ? 1 : 0;
+			prevBucket = bucket;
+			samples += 1;
+		}
+
+		// Tolerate some disorder. A random order has about half the samples out of order.
+		if ( outOfOrder * 8 < samples )
+		{
+			continue;
+		}
+
+		int counts[B2_SORT_BUCKETS] = { 0 };
+		for ( int k = 0; k < count; ++k )
+		{
+			int key = b2GetContactSortKey( sims + k );
+			int bucket = (int)( ( (uint64_t)(uint32_t)key * scale ) >> B2_SORT_SHIFT );
+			B2_ASSERT( 0 <= bucket && bucket < B2_SORT_BUCKETS );
+			counts[bucket] += 1;
+		}
+
+		int offsets[B2_SORT_BUCKETS];
+		int sum = 0;
+		for ( int b = 0; b < B2_SORT_BUCKETS; ++b )
+		{
+			offsets[b] = sum;
+			sum += counts[b];
+		}
+
+		// Stable counting sort, so sorting again doesn't shuffle the contacts within a bucket.
+		b2ContactSim* temp = b2StackAlloc( &world->stack, count * sizeof( b2ContactSim ), "sort contacts" );
+		for ( int k = 0; k < count; ++k )
+		{
+			int key = b2GetContactSortKey( sims + k );
+			int bucket = (int)( ( (uint64_t)(uint32_t)key * scale ) >> B2_SORT_SHIFT );
+			B2_ASSERT( 0 <= bucket && bucket < B2_SORT_BUCKETS );
+			int dst = offsets[bucket]++;
+			temp[dst] = sims[k];
+			contacts[sims[k].contactId].localIndex = dst;
+		}
+
+		memcpy( sims, temp, count * sizeof( b2ContactSim ) );
+		b2StackFree( &world->stack, temp );
+	}
+}
+
 static const b2HexColor b2_graphColors[B2_GRAPH_COLOR_COUNT] = {
 	b2_colorRed,	   b2_colorOrange,		b2_colorYellow,			b2_colorLimeGreen,		 b2_colorSpringGreen,
 	b2_colorAqua,	   b2_colorDodgerBlue,	b2_colorBlueViolet,		b2_colorMagenta,		 b2_colorDeepPink,

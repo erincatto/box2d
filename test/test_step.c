@@ -795,7 +795,7 @@ static int PhasedRecordingTest( void )
 	DestroyFallingHinges( &data );
 
 	const uint8_t* bytes = b2Recording_GetData( recording );
-	int size = b2Recording_GetSize( recording );
+	size_t size = b2Recording_GetSize( recording );
 	ENSURE( b2ValidateRecording( bytes, size, 0 ) );
 	ENSURE( b2ValidateRecording( bytes, size, 4 ) );
 

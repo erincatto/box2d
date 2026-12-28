@@ -322,7 +322,7 @@ public:
 		bodyDef.linearVelocity = { 0.0f, m_speed };
 		bodyDef.position = { 0.0f, 10.0f + m_yOffset };
 		bodyDef.rotation = b2MakeRot( 0.5f * B2_PI );
-		bodyDef.fixedRotation = true;
+		bodyDef.isRotationFixed = true;
 		m_bodyId = b2CreateBody( m_worldId, &bodyDef );
 
 		b2ShapeDef shapeDef = b2DefaultShapeDef();
@@ -1104,7 +1104,7 @@ public:
 			// ballShapeDef.restitution = 1.f;
 			b2CreatePolygonShape( m_ballId, &ballShapeDef, &ballShape );
 			b2Body_SetLinearVelocity( m_ballId, { 0.f, -5.0f } );
-			b2Body_SetFixedRotation( m_ballId, true );
+			b2Body_SetRotationFixed( m_ballId, true );
 		}
 	}
 
@@ -1174,7 +1174,7 @@ public:
 			b2CreateCircleShape( m_ballId, &ballShapeDef, &ballShape );
 
 			b2Body_SetLinearVelocity( m_ballId, { 0.f, -2.9f } );	   // Initial velocity
-			b2Body_SetFixedRotation( m_ballId, true ); // Do not rotate a ball
+			b2Body_SetRotationFixed( m_ballId, true ); // Do not rotate a ball
 		}
 	}
 
@@ -1591,14 +1591,14 @@ public:
 			jointDef.maxMotorTorque = 1000.0f;
 			jointDef.enableLimit = true;
 
-			jointDef.motorSpeed = 0.0f;
+			jointDef.motorVelocity = 0.0f;
 			jointDef.base.localFrameA.p = b2ToVec2( p1 );
 			jointDef.base.bodyIdB = leftFlipperId;
 			jointDef.lowerAngle = -30.0f * B2_PI / 180.0f;
 			jointDef.upperAngle = 5.0f * B2_PI / 180.0f;
 			m_leftJointId = b2CreateRevoluteJoint( m_worldId, &jointDef );
 
-			jointDef.motorSpeed = 0.0f;
+			jointDef.motorVelocity = 0.0f;
 			jointDef.base.localFrameA.p = b2ToVec2( p2 );
 			jointDef.base.bodyIdB = rightFlipperId;
 			jointDef.lowerAngle = -5.0f * B2_PI / 180.0f;
@@ -1684,13 +1684,13 @@ public:
 
 		if ( glfwGetKey( m_context->window, GLFW_KEY_A ) == GLFW_PRESS )
 		{
-			b2RevoluteJoint_SetTargetMotorSpeed( m_leftJointId, 20.0f );
-			b2RevoluteJoint_SetTargetMotorSpeed( m_rightJointId, -20.0f );
+			b2RevoluteJoint_SetMotorVelocity( m_leftJointId, 20.0f );
+			b2RevoluteJoint_SetMotorVelocity( m_rightJointId, -20.0f );
 		}
 		else
 		{
-			b2RevoluteJoint_SetTargetMotorSpeed( m_leftJointId, -10.0f );
-			b2RevoluteJoint_SetTargetMotorSpeed( m_rightJointId, 10.0f );
+			b2RevoluteJoint_SetMotorVelocity( m_leftJointId, -10.0f );
+			b2RevoluteJoint_SetMotorVelocity( m_rightJointId, 10.0f );
 		}
 	}
 
@@ -2022,7 +2022,7 @@ public:
 		bodyDef.linearVelocity = def.velocity;
 		bodyDef.angularVelocity = def.angularVelocity;
 		bodyDef.gravityScale = m_gravityScale;
-		bodyDef.fixedRotation = def.lockRotation;
+		bodyDef.isRotationFixed = def.lockRotation;
 		bodyDef.isBullet = def.isBullet;
 		bodyDef.enableSleep = false;
 		m_playerId = b2CreateBody( m_worldId, &bodyDef );
@@ -2373,7 +2373,7 @@ public:
 
 		m_chainCount = result.chainCount;
 		m_chainStatus = result.status;
-		b2FreeChains( &result );
+		b2DestroyChains( &result );
 	}
 
 	void Rebuild()

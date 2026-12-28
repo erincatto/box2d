@@ -101,9 +101,9 @@ typedef enum b2SolverStageType
 	b2_stagePrepareContacts,
 	b2_stageIntegrateVelocities,
 	b2_stageWarmStart,
-	b2_stageSolve,
+	b2_stagePush,
 	b2_stageIntegratePositions,
-	b2_stageRelax,
+	b2_stageSolve,
 	b2_stageRestitution,
 	b2_stageStoreImpulses
 } b2SolverStageType;
@@ -136,6 +136,16 @@ typedef struct b2SyncBlock
 	char padding[64 - sizeof( b2SolverBlock ) - sizeof( b2AtomicInt )];
 } b2SyncBlock;
 
+// This staggers the worker start indices so they avoid touching the same solver blocks. Blocks are divided evenly and
+// lower workers get the remainder. The blocks of a worker end at the start index of the next worker. A worker has no
+// blocks if its start index is the block count.
+static inline int b2GetWorkerStartIndex( int workerIndex, int blockCount, int workerCount )
+{
+	int blocksPerWorker = blockCount / workerCount;
+	int remainder = blockCount % workerCount;
+	return blocksPerWorker * workerIndex + b2MinInt( remainder, workerIndex );
+}
+
 // Each stage must be completed before going to the next stage.
 // Non-iterative stages use a stage instance once while iterative stages re-use the same
 // instance each iteration.
@@ -158,19 +168,25 @@ typedef struct b2Softness
 	float impulseScale;
 } b2Softness;
 
-// Prepare/store run as a flat parallel-for over the whole wide-constraint
-// range. Each span maps a slice of that range back to the color's
-// contact sims so workers can decode flat wide-slot indices without touching
-// graph state. The spans array has one entry per active color plus a sentinel
-// whose start == wideContactCount.
+// Prepare/store run as chunks that match the blocks each worker starts with in the
+// graph color stages. Each span holds the block layout and contact data for a color
+// so workers can find their slice of every color without touching graph state. The
+// spans array has one entry per active color plus a sentinel whose
+// start == wideContactCount.
 typedef struct b2ContactPrepareSpan
 {
 	int start;
 	int count;
+	int wideCount;
+	int blockSize;
+	int blockCount;
 	b2ContactSim* contacts;
+	void* wideConstraints;
+	void* wideRestitution;
 } b2ContactPrepareSpan;
 
-// Similar for the narrow phase.
+// The narrow phase runs as a flat parallel-for over the contacts of all colors. Each
+// span maps a slice of that range back to the color's contact sims.
 typedef struct b2ContactCollideSpan
 {
 	int start;
@@ -252,6 +268,7 @@ typedef struct b2StepContext
 
 	// shortcut to body states from awake set
 	b2BodyState* states;
+	int identityStateIndex;
 
 	// shortcut to body sims from awake set
 	b2BodySim* sims;
@@ -265,6 +282,9 @@ typedef struct b2StepContext
 	b2AtomicInt bulletBodyCount;
 
 	b2AtomicInt anyRestitution;
+	b2AtomicInt anyHitEvents;
+	b2AtomicInt anyRollingResistance;
+	b2AtomicInt anyTangentSpeed;
 
 	// Graph color spans for the narrow-phase, includes non-touching contacts as well.
 	b2ContactCollideSpan collideSpans[B2_GRAPH_COLOR_COUNT + 2];
@@ -274,8 +294,10 @@ typedef struct b2StepContext
 	// at wideContactCount. wideContactConstraints is the contiguous base
 	// pointer; per-color slices live at colors[i].wideConstraints.
 	void* wideContactConstraints;
+	void* wideRestitutionConstraints;
 	b2ContactPrepareSpan contactPrepareSpans[B2_GRAPH_COLOR_COUNT + 1];
 	int wideContactCount;
+	int contactChunkCount;
 
 	b2JointPrepareSpan jointPrepareSpans[B2_GRAPH_COLOR_COUNT + 1];
 	int jointCount;

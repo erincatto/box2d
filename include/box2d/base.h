@@ -148,7 +148,30 @@ B2_API bool b2IsDoublePrecision( void );
 /// @return true if the current CPU has the AVX2 instruction set.
 B2_API bool b2IsAVX2Available( void );
 
-/**@}*/
+/// Box2D bases all length units on meters, but you may need different units for your game. You can
+/// set this value to use different units. This should be done at application startup and only
+/// modified once. Default value is 1. For example, if your game uses pixels for units you can use
+/// pixels for all length values sent to Box2D. There should be no extra cost. However, Box2D has
+/// some internal tolerances and thresholds that have been tuned for meters. By calling this
+/// function, Box2D is able to adjust those tolerances and thresholds to improve accuracy. A good
+/// rule of thumb is to pass the height of your player character to this function. So if your player
+/// character is 32 pixels high, then pass 32 to this function. Then you may confidently use pixels
+/// for all the length values sent to Box2D. All length values returned from Box2D will also be
+/// pixels because Box2D does not do any scaling internally. However, you are now on the hook for
+/// coming up with good values for gravity, density, and forces.
+/// @warning This must be modified before any calls to Box2D
+B2_API void b2SetLengthUnitsPerMeter( float lengthUnits );
+
+/// Get the current length units per meter.
+B2_API float b2GetLengthUnitsPerMeter( void );
+
+#ifdef __cplusplus
+/// This value is exported for efficiency. Don't modify directly.
+extern "C" BOX2D_EXPORT float b2_lengthUnitsPerMeter;
+#else
+/// This value is exported for efficiency.
+BOX2D_EXPORT extern float b2_lengthUnitsPerMeter;
+#endif
 
 //! @cond
 
@@ -199,3 +222,5 @@ B2_API void b2Yield( void );
 
 /// Simple djb2 hash function for determinism testing
 B2_API uint32_t b2Hash( uint32_t hash, const uint8_t* data, int count );
+
+/**@}*/

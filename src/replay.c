@@ -263,8 +263,8 @@ b2SurfaceMaterial b2RecR_MATERIAL( b2RecReader* rdr )
 	m.friction = b2RecR_F32( rdr );
 	m.restitution = b2RecR_F32( rdr );
 	m.rollingResistance = b2RecR_F32( rdr );
-	m.tangentSpeed = b2RecR_F32( rdr );
-	m.userMaterialId = b2RecR_U64( rdr );
+	m.tangentVelocity = b2RecR_F32( rdr );
+	m.userMaterial = b2RecR_U64( rdr );
 	m.customColor = b2RecR_U32( rdr );
 	return m;
 }
@@ -338,7 +338,7 @@ b2BodyDef b2RecR_BODYDEF( b2RecReader* rdr )
 	def.name = b2RecR_STR( rdr );
 
 	(void)b2RecR_U64( rdr ); // userData (not preserved)
-	def.fixedRotation = b2RecR_BOOL( rdr );
+	def.isRotationFixed = b2RecR_BOOL( rdr );
 	def.enableSleep = b2RecR_BOOL( rdr );
 	def.isAwake = b2RecR_BOOL( rdr );
 	def.isBullet = b2RecR_BOOL( rdr );
@@ -415,9 +415,9 @@ b2ChainDef b2RecR_CHAINDEF( b2RecReader* rdr )
 	return def;
 }
 
-b2ExplosionDef b2RecR_EXPLOSIONDEF( b2RecReader* rdr )
+b2Explosion b2RecR_EXPLOSIONDEF( b2RecReader* rdr )
 {
-	b2ExplosionDef def = b2DefaultExplosionDef();
+	b2Explosion def = b2DefaultExplosion();
 	def.maskBits = b2RecR_U64( rdr );
 	def.position = b2RecR_POSITION( rdr );
 	def.radius = b2RecR_F32( rdr );
@@ -439,7 +439,7 @@ static void b2RecR_JointBase( b2RecReader* rdr, b2JointDef* base )
 	base->constraintHertz = b2RecR_F32( rdr );
 	base->constraintDampingRatio = b2RecR_F32( rdr );
 	base->drawScale = b2RecR_F32( rdr );
-	base->collideConnected = b2RecR_BOOL( rdr );
+	base->enableCollision = b2RecR_BOOL( rdr );
 	base->userData = NULL;
 }
 
@@ -447,18 +447,18 @@ b2DistanceJointDef b2RecR_DISTANCEJOINTDEF( b2RecReader* rdr )
 {
 	b2DistanceJointDef def = b2DefaultDistanceJointDef();
 	b2RecR_JointBase( rdr, &def.base );
-	def.length = b2RecR_F32( rdr );
+	def.restLength = b2RecR_F32( rdr );
 	def.enableSpring = b2RecR_BOOL( rdr );
 	def.lowerSpringForce = b2RecR_F32( rdr );
 	def.upperSpringForce = b2RecR_F32( rdr );
 	def.hertz = b2RecR_F32( rdr );
 	def.dampingRatio = b2RecR_F32( rdr );
 	def.enableLimit = b2RecR_BOOL( rdr );
-	def.minLength = b2RecR_F32( rdr );
-	def.maxLength = b2RecR_F32( rdr );
+	def.lowerLength = b2RecR_F32( rdr );
+	def.upperLength = b2RecR_F32( rdr );
 	def.enableMotor = b2RecR_BOOL( rdr );
 	def.maxMotorForce = b2RecR_F32( rdr );
-	def.motorSpeed = b2RecR_F32( rdr );
+	def.motorVelocity = b2RecR_F32( rdr );
 	return def;
 }
 
@@ -508,7 +508,7 @@ b2PrismaticJointDef b2RecR_PRISMATICJOINTDEF( b2RecReader* rdr )
 	def.upperTranslation = b2RecR_F32( rdr );
 	def.enableMotor = b2RecR_BOOL( rdr );
 	def.maxMotorForce = b2RecR_F32( rdr );
-	def.motorSpeed = b2RecR_F32( rdr );
+	def.motorVelocity = b2RecR_F32( rdr );
 	return def;
 }
 
@@ -541,7 +541,7 @@ b2RevoluteJointDef b2RecR_REVOLUTEJOINTDEF( b2RecReader* rdr )
 	def.upperAngle = b2RecR_F32( rdr );
 	def.enableMotor = b2RecR_BOOL( rdr );
 	def.maxMotorTorque = b2RecR_F32( rdr );
-	def.motorSpeed = b2RecR_F32( rdr );
+	def.motorVelocity = b2RecR_F32( rdr );
 	return def;
 }
 
@@ -577,7 +577,7 @@ b2WheelJointDef b2RecR_WHEELJOINTDEF( b2RecReader* rdr )
 	def.upperTranslation = b2RecR_F32( rdr );
 	def.enableMotor = b2RecR_BOOL( rdr );
 	def.maxMotorTorque = b2RecR_F32( rdr );
-	def.motorSpeed = b2RecR_F32( rdr );
+	def.motorVelocity = b2RecR_F32( rdr );
 	return def;
 }
 
@@ -623,8 +623,6 @@ b2RayResult b2RecR_RAYRESULT( b2RecReader* rdr )
 	v.point = b2RecR_POSITION( rdr );
 	v.normal = b2RecR_VEC2( rdr );
 	v.fraction = b2RecR_F32( rdr );
-	v.nodeVisits = b2RecR_I32( rdr );
-	v.leafVisits = b2RecR_I32( rdr );
 	v.hit = b2RecR_BOOL( rdr );
 	return v;
 }
@@ -636,14 +634,6 @@ b2PlaneResult b2RecR_PLANERESULT( b2RecReader* rdr )
 	v.plane.offset = b2RecR_F32( rdr );
 	v.point = b2RecR_VEC2( rdr );
 	v.hit = b2RecR_BOOL( rdr );
-	return v;
-}
-
-b2TreeStats b2RecR_TREESTATS( b2RecReader* rdr )
-{
-	b2TreeStats v;
-	v.nodeVisits = b2RecR_I32( rdr );
-	v.leafVisits = b2RecR_I32( rdr );
 	return v;
 }
 
@@ -791,9 +781,9 @@ static void b2RecDispatch_Step( const b2RecArgs_Step* a, b2RecReader* rdr )
 	b2World_Step( rdr->replayWorldId, a->dt, a->subStepCount );
 }
 
-static void b2RecDispatch_WorldEnableSleeping( const b2RecArgs_WorldEnableSleeping* a, b2RecReader* rdr )
+static void b2RecDispatch_WorldEnableSleep( const b2RecArgs_WorldEnableSleep* a, b2RecReader* rdr )
 {
-	b2World_EnableSleeping( rdr->replayWorldId, a->flag );
+	b2World_EnableSleep( rdr->replayWorldId, a->flag );
 }
 
 static void b2RecDispatch_WorldEnableContinuous( const b2RecArgs_WorldEnableContinuous* a, b2RecReader* rdr )
@@ -922,7 +912,7 @@ static void b2RecDispatch_DestroyBody( const b2RecArgs_DestroyBody* a, b2RecRead
 static void b2RecDispatch_BodySetTransform( const b2RecArgs_BodySetTransform* a, b2RecReader* rdr )
 {
 	b2BodyId id = b2RecMakeBodyId( rdr, a->body );
-	b2Body_SetTransform( id, a->position, a->rotation );
+	b2Body_SetTransform( id, a->transform );
 }
 
 static void b2RecDispatch_BodySetLinearVelocity( const b2RecArgs_BodySetLinearVelocity* a, b2RecReader* rdr )
@@ -1021,9 +1011,9 @@ static void b2RecDispatch_BodyWakeTouching( const b2RecArgs_BodyWakeTouching* a,
 	b2Body_WakeTouching( b2RecMakeBodyId( rdr, a->body ) );
 }
 
-static void b2RecDispatch_BodyEnableSleeping( const b2RecArgs_BodyEnableSleeping* a, b2RecReader* rdr )
+static void b2RecDispatch_BodyEnableSleep( const b2RecArgs_BodyEnableSleep* a, b2RecReader* rdr )
 {
-	b2Body_EnableSleeping( b2RecMakeBodyId( rdr, a->body ), a->flag );
+	b2Body_EnableSleep( b2RecMakeBodyId( rdr, a->body ), a->flag );
 }
 
 static void b2RecDispatch_BodySetSleepThreshold( const b2RecArgs_BodySetSleepThreshold* a, b2RecReader* rdr )
@@ -1036,19 +1026,14 @@ static void b2RecDispatch_BodySetSafetyFactor( const b2RecArgs_BodySetSafetyFact
 	b2Body_SetSafetyFactor( b2RecMakeBodyId( rdr, a->body ), a->value );
 }
 
-static void b2RecDispatch_BodyDisable( const b2RecArgs_BodyDisable* a, b2RecReader* rdr )
+static void b2RecDispatch_BodySetEnabled( const b2RecArgs_BodySetEnabled* a, b2RecReader* rdr )
 {
-	b2Body_Disable( b2RecMakeBodyId( rdr, a->body ) );
+	b2Body_SetEnabled( b2RecMakeBodyId( rdr, a->body ), a->flag );
 }
 
-static void b2RecDispatch_BodyEnable( const b2RecArgs_BodyEnable* a, b2RecReader* rdr )
+static void b2RecDispatch_BodySetRotationFixed( const b2RecArgs_BodySetRotationFixed* a, b2RecReader* rdr )
 {
-	b2Body_Enable( b2RecMakeBodyId( rdr, a->body ) );
-}
-
-static void b2RecDispatch_BodySetFixedRotation( const b2RecArgs_BodySetFixedRotation* a, b2RecReader* rdr )
-{
-	b2Body_SetFixedRotation( b2RecMakeBodyId( rdr, a->body ), a->flag );
+	b2Body_SetRotationFixed( b2RecMakeBodyId( rdr, a->body ), a->flag );
 }
 
 static void b2RecDispatch_BodySetBullet( const b2RecArgs_BodySetBullet* a, b2RecReader* rdr )
@@ -1222,7 +1207,7 @@ static void b2RecDispatch_DestroyChain( const b2RecArgs_DestroyChain* a, b2RecRe
 
 static void b2RecDispatch_ChainSetSurfaceMaterial( const b2RecArgs_ChainSetSurfaceMaterial* a, b2RecReader* rdr )
 {
-	b2Chain_SetSurfaceMaterial( b2RecMakeChainId( rdr, a->chain ), &a->material, a->segmentIndex );
+	b2Chain_SetSurfaceMaterial( b2RecMakeChainId( rdr, a->chain ), a->segmentIndex, &a->material );
 }
 
 static void b2RecDispatch_ChainSetAllSurfaceMaterials( const b2RecArgs_ChainSetAllSurfaceMaterials* a, b2RecReader* rdr )
@@ -1330,9 +1315,9 @@ static void b2RecDispatch_JointSetLocalFrameB( const b2RecArgs_JointSetLocalFram
 	b2Joint_SetLocalFrameB( b2RecMakeJointId( rdr, a->joint ), a->localFrame );
 }
 
-static void b2RecDispatch_JointSetCollideConnected( const b2RecArgs_JointSetCollideConnected* a, b2RecReader* rdr )
+static void b2RecDispatch_JointEnableCollision( const b2RecArgs_JointEnableCollision* a, b2RecReader* rdr )
 {
-	b2Joint_SetCollideConnected( b2RecMakeJointId( rdr, a->joint ), a->shouldCollide );
+	b2Joint_EnableCollision( b2RecMakeJointId( rdr, a->joint ), a->enableCollision );
 }
 
 static void b2RecDispatch_JointWakeBodies( const b2RecArgs_JointWakeBodies* a, b2RecReader* rdr )
@@ -1399,9 +1384,9 @@ static void b2RecDispatch_DistanceJointEnableMotor( const b2RecArgs_DistanceJoin
 	b2DistanceJoint_EnableMotor( b2RecMakeJointId( rdr, a->joint ), a->enableMotor );
 }
 
-static void b2RecDispatch_DistanceJointSetTargetMotorSpeed( const b2RecArgs_DistanceJointSetTargetMotorSpeed* a, b2RecReader* rdr )
+static void b2RecDispatch_DistanceJointSetMotorVelocity( const b2RecArgs_DistanceJointSetMotorVelocity* a, b2RecReader* rdr )
 {
-	b2DistanceJoint_SetTargetMotorSpeed( b2RecMakeJointId( rdr, a->joint ), a->motorSpeed );
+	b2DistanceJoint_SetMotorVelocity( b2RecMakeJointId( rdr, a->joint ), a->motorVelocity );
 }
 
 static void b2RecDispatch_DistanceJointSetMaxMotorForce( const b2RecArgs_DistanceJointSetMaxMotorForce* a, b2RecReader* rdr )
@@ -1529,9 +1514,9 @@ static void b2RecDispatch_PrismaticJointEnableMotor( const b2RecArgs_PrismaticJo
 	b2PrismaticJoint_EnableMotor( b2RecMakeJointId( rdr, a->joint ), a->enableMotor );
 }
 
-static void b2RecDispatch_PrismaticJointSetTargetMotorSpeed( const b2RecArgs_PrismaticJointSetTargetMotorSpeed* a, b2RecReader* rdr )
+static void b2RecDispatch_PrismaticJointSetMotorVelocity( const b2RecArgs_PrismaticJointSetMotorVelocity* a, b2RecReader* rdr )
 {
-	b2PrismaticJoint_SetTargetMotorSpeed( b2RecMakeJointId( rdr, a->joint ), a->motorSpeed );
+	b2PrismaticJoint_SetMotorVelocity( b2RecMakeJointId( rdr, a->joint ), a->motorVelocity );
 }
 
 static void b2RecDispatch_PrismaticJointSetMaxMotorForce( const b2RecArgs_PrismaticJointSetMaxMotorForce* a, b2RecReader* rdr )
@@ -1577,9 +1562,9 @@ static void b2RecDispatch_RevoluteJointEnableMotor( const b2RecArgs_RevoluteJoin
 	b2RevoluteJoint_EnableMotor( b2RecMakeJointId( rdr, a->joint ), a->enableMotor );
 }
 
-static void b2RecDispatch_RevoluteJointSetTargetMotorSpeed( const b2RecArgs_RevoluteJointSetTargetMotorSpeed* a, b2RecReader* rdr )
+static void b2RecDispatch_RevoluteJointSetMotorVelocity( const b2RecArgs_RevoluteJointSetMotorVelocity* a, b2RecReader* rdr )
 {
-	b2RevoluteJoint_SetTargetMotorSpeed( b2RecMakeJointId( rdr, a->joint ), a->motorSpeed );
+	b2RevoluteJoint_SetMotorVelocity( b2RecMakeJointId( rdr, a->joint ), a->motorVelocity );
 }
 
 static void b2RecDispatch_RevoluteJointSetMaxMotorTorque( const b2RecArgs_RevoluteJointSetMaxMotorTorque* a, b2RecReader* rdr )
@@ -1641,9 +1626,9 @@ static void b2RecDispatch_WheelJointEnableMotor( const b2RecArgs_WheelJointEnabl
 	b2WheelJoint_EnableMotor( b2RecMakeJointId( rdr, a->joint ), a->enableMotor );
 }
 
-static void b2RecDispatch_WheelJointSetTargetMotorSpeed( const b2RecArgs_WheelJointSetTargetMotorSpeed* a, b2RecReader* rdr )
+static void b2RecDispatch_WheelJointSetMotorVelocity( const b2RecArgs_WheelJointSetMotorVelocity* a, b2RecReader* rdr )
 {
-	b2WheelJoint_SetTargetMotorSpeed( b2RecMakeJointId( rdr, a->joint ), a->motorSpeed );
+	b2WheelJoint_SetMotorVelocity( b2RecMakeJointId( rdr, a->joint ), a->motorVelocity );
 }
 
 static void b2RecDispatch_WheelJointSetMaxMotorTorque( const b2RecArgs_WheelJointSetMaxMotorTorque* a, b2RecReader* rdr )
@@ -1761,7 +1746,6 @@ static void b2RecDispatch_QueryOverlapAABB( const b2RecArgs_QueryOverlapAABB* a,
 		rdr->hits[i].id = b2RecMakeShapeId( rdr, b2RecR_SHAPEID( rdr ) );
 		rdr->hits[i].userReturnB = b2RecR_BOOL( rdr );
 	}
-	(void)b2RecR_TREESTATS( rdr );
 	if ( !rdr->ok )
 		return;
 	b2RecReplayQueryCtx rc = { rdr, rdr->hits, (int)n, 0 };
@@ -1790,7 +1774,6 @@ static void b2RecDispatch_QueryOverlapShape( const b2RecArgs_QueryOverlapShape* 
 		rdr->hits[i].id = b2RecMakeShapeId( rdr, b2RecR_SHAPEID( rdr ) );
 		rdr->hits[i].userReturnB = b2RecR_BOOL( rdr );
 	}
-	(void)b2RecR_TREESTATS( rdr );
 	if ( !rdr->ok )
 		return;
 	b2RecReplayQueryCtx rc = { rdr, rdr->hits, (int)n, 0 };
@@ -1844,7 +1827,6 @@ static void b2RecDispatch_QueryCastRay( const b2RecArgs_QueryCastRay* a, b2RecRe
 		rdr->hits[i].fraction = b2RecR_F32( rdr );
 		rdr->hits[i].userReturnF = b2RecR_F32( rdr );
 	}
-	(void)b2RecR_TREESTATS( rdr );
 	if ( !rdr->ok )
 		return;
 	b2RecReplayQueryCtx rc = { rdr, rdr->hits, (int)n, 0 };
@@ -1876,7 +1858,6 @@ static void b2RecDispatch_QueryCastShape( const b2RecArgs_QueryCastShape* a, b2R
 		rdr->hits[i].fraction = b2RecR_F32( rdr );
 		rdr->hits[i].userReturnF = b2RecR_F32( rdr );
 	}
-	(void)b2RecR_TREESTATS( rdr );
 	if ( !rdr->ok )
 		return;
 	b2RecReplayQueryCtx rc = { rdr, rdr->hits, (int)n, 0 };
@@ -2120,9 +2101,9 @@ static void b2RecScanFile( b2Replay* player )
 	player->frameCount = frameCount;
 }
 
-b2Replay* b2CreateReplay( const void* data, int size, int workerCount )
+b2Replay* b2CreateReplay( const uint8_t* data, size_t size, int workerCount )
 {
-	if ( data == NULL || size < 32 )
+	if ( data == NULL || size < 32 || size > (size_t)INT_MAX )
 	{
 		printf( "b2CreateReplay: recording too small\n" );
 		return NULL;
@@ -2168,11 +2149,11 @@ b2Replay* b2CreateReplay( const void* data, int size, int workerCount )
 
 	// Own a private copy of the bytes so the caller can free its buffer right after this call
 	uint8_t* copy = b2Alloc( size );
-	memcpy( copy, data, (size_t)size );
+	memcpy( copy, data, size );
 
 	b2Replay* player = b2Alloc( (int)sizeof( b2Replay ) );
 	player->data = copy;
-	player->size = size;
+	player->size = (int)size;
 	player->headerEnd = headerEnd;
 	player->lengthScale = hdr.lengthScale;
 	player->previousLengthScale = b2GetLengthUnitsPerMeter();
@@ -2185,7 +2166,7 @@ b2Replay* b2CreateReplay( const void* data, int size, int workerCount )
 	player->divergeFrame = -1;
 	player->atEnd = false;
 	player->rdr.data = copy;
-	player->rdr.size = size;
+	player->rdr.size = (int)size;
 	player->rdr.cursor = headerEnd; // past header and the snapshot blob
 	player->rdr.replayWorldId = b2_nullWorldId;
 	player->rdr.workerCount = workerCount;
@@ -2233,14 +2214,16 @@ b2Replay* b2CreateReplay( const void* data, int size, int workerCount )
 
 	// Deserialize the seed snapshot to stand up the replay world. The op stream that follows is the
 	// hook log. The blob doubles as the frame-0 restore image, owned by the copy we hold.
-	player->rdr.replayWorldId = b2CreateWorldFromSnapshot( copy + 32, (int)hdr.snapshotSize, workerCount );
+	player->rdr.replayWorldId = b2CreateWorldFromSnapshot( copy + 32, (size_t)hdr.snapshotSize, workerCount );
 	if ( b2World_IsValid( player->rdr.replayWorldId ) == false )
 	{
 		printf( "b2CreateReplay: snapshot deserialize failed\n" );
 		b2DestroyReplay( player );
 		return NULL;
 	}
-	player->recordedWorkerCount = workerCount;
+	int effectiveWorkerCount = b2World_GetWorkerCount( player->rdr.replayWorldId );
+	player->rdr.workerCount = effectiveWorkerCount;
+	player->recordedWorkerCount = effectiveWorkerCount;
 	player->frame0Image = copy + 32;
 	player->frame0Size = (int)hdr.snapshotSize;
 
@@ -2346,7 +2329,7 @@ static void b2RecCaptureKeyframe( b2Replay* player )
 // so the replay world id stays stable.
 static void b2ReplayRestoreKeyframe( b2Replay* player, const b2RecKeyframe* kf )
 {
-	if ( b2World_RestoreFromSnapshot( player->rdr.replayWorldId, kf->image, kf->imageSize ) == false )
+	if ( b2World_RestoreFromSnapshot( player->rdr.replayWorldId, kf->image, (size_t)kf->imageSize ) == false )
 	{
 		player->rdr.ok = false;
 		return;
@@ -2425,7 +2408,7 @@ void b2Replay_Restart( b2Replay* player )
 	// Restore the frame-0 image in place so the replay world id stays stable across a restart or
 	// backward scrub. Stepping resumes at the first Step, which rebuilds the body
 	// list deterministically.
-	if ( b2World_RestoreFromSnapshot( player->rdr.replayWorldId, player->frame0Image, player->frame0Size ) == false )
+	if ( b2World_RestoreFromSnapshot( player->rdr.replayWorldId, player->frame0Image, (size_t)player->frame0Size ) == false )
 	{
 		player->rdr.ok = false;
 		return;
@@ -2451,7 +2434,7 @@ void b2Replay_Restart( b2Replay* player )
 	}
 }
 
-b2WorldId b2Replay_GetWorldId( const b2Replay* player )
+b2WorldId b2Replay_GetWorld( const b2Replay* player )
 {
 	return player != NULL ? player->rdr.replayWorldId : b2_nullWorldId;
 }
@@ -2519,7 +2502,7 @@ b2ReplayInfo b2Replay_GetInfo( const b2Replay* player )
 		info.workerCount = player->recordedWorkerCount;
 		info.timeStep = player->recordedDt;
 		info.subStepCount = player->recordedSubStepCount;
-		info.lengthScale = player->lengthScale;
+		info.lengthUnitsPerMeter = player->lengthScale;
 		info.bounds = player->bounds;
 	}
 	return info;
@@ -2581,7 +2564,7 @@ int b2Replay_GetKeyframeInterval( const b2Replay* player )
 	return player != NULL ? player->keyframeInterval : 0;
 }
 
-size_t b2Replay_GetKeyframeBytes( const b2Replay* player )
+size_t b2Replay_GetKeyframeByteCount( const b2Replay* player )
 {
 	return player != NULL ? player->keyframeBytes : 0;
 }
@@ -2648,7 +2631,7 @@ void b2DestroyReplay( b2Replay* player )
 // per the b2Shape_GetBounds contract that overlap results may contain stale shapes.
 static void b2RecDrawHitAABBs( const b2Replay* player, const b2RecDrawQuery* q, b2DebugDraw* draw )
 {
-	if ( draw->DrawPolygonFcn == NULL )
+	if ( draw->drawPolygonFcn == NULL )
 	{
 		return;
 	}
@@ -2663,11 +2646,11 @@ static void b2RecDrawHitAABBs( const b2Replay* player, const b2RecDrawQuery* q, 
 		b2Vec2 lower = b.lowerBound;
 		b2Vec2 upper = b.upperBound;
 		b2Vec2 vs[4] = { lower, { upper.x, lower.y }, upper, { lower.x, upper.y } };
-		draw->DrawPolygonFcn( b2WorldTransform_identity, vs, 4, b2_colorMagenta, draw->context );
+		draw->drawPolygonFcn( b2WorldTransform_identity, vs, 4, b2_colorMagenta, draw->context );
 	}
 }
 
-void b2Replay_DrawFrameQueries( b2Replay* player, b2DebugDraw* draw, int queryIndex )
+void b2Replay_DrawFrameQueries( const b2Replay* player, b2DebugDraw* draw, int queryIndex )
 {
 	if ( player == NULL || draw == NULL )
 		return;
@@ -2690,23 +2673,23 @@ void b2Replay_DrawFrameQueries( b2Replay* player, b2DebugDraw* draw, int queryIn
 				// Ray origin to endpoint
 				b2Pos origin = q->origin;
 				b2Pos end = b2OffsetPos( origin, q->translation );
-				if ( draw->DrawLineFcn )
+				if ( draw->drawLineFcn )
 				{
-					draw->DrawLineFcn( origin, end, b2_colorYellow, draw->context );
+					draw->drawLineFcn( origin, end, b2_colorYellow, draw->context );
 				}
 				// Per-hit point + short normal
 				for ( int hi = q->hitStart; hi < q->hitStart + q->hitCount; ++hi )
 				{
 					const b2RecRecordedHit* h = &player->frameHits[hi];
 					b2Pos point = h->point;
-					if ( draw->DrawPointFcn )
+					if ( draw->drawPointFcn )
 					{
-						draw->DrawPointFcn( point, 4.0f, b2_colorYellow, draw->context );
+						draw->drawPointFcn( point, 4.0f, b2_colorYellow, draw->context );
 					}
-					if ( draw->DrawLineFcn )
+					if ( draw->drawLineFcn )
 					{
 						b2Pos np = b2OffsetPos( point, b2MulSV( 0.2f, h->normal ) );
-						draw->DrawLineFcn( point, np, b2_colorLightYellow, draw->context );
+						draw->drawLineFcn( point, np, b2_colorLightYellow, draw->context );
 					}
 				}
 				break;
@@ -2718,14 +2701,14 @@ void b2Replay_DrawFrameQueries( b2Replay* player, b2DebugDraw* draw, int queryIn
 				{
 					const b2RecRecordedHit* h = &player->frameHits[hi];
 					b2Pos point = h->point;
-					if ( draw->DrawPointFcn )
+					if ( draw->drawPointFcn )
 					{
-						draw->DrawPointFcn( point, 4.0f, b2_colorSkyBlue, draw->context );
+						draw->drawPointFcn( point, 4.0f, b2_colorSkyBlue, draw->context );
 					}
-					if ( draw->DrawLineFcn )
+					if ( draw->drawLineFcn )
 					{
 						b2Pos np = b2OffsetPos( point, b2MulSV( 0.2f, h->normal ) );
-						draw->DrawLineFcn( point, np, b2_colorLightSkyBlue, draw->context );
+						draw->drawLineFcn( point, np, b2_colorLightSkyBlue, draw->context );
 					}
 				}
 				break;
@@ -2733,11 +2716,11 @@ void b2Replay_DrawFrameQueries( b2Replay* player, b2DebugDraw* draw, int queryIn
 			case B2_RECQ_CAST_MOVER:
 			{
 				// The mover capsule is relative to the query origin
-				if ( draw->DrawSolidCapsuleFcn )
+				if ( draw->drawSolidCapsuleFcn )
 				{
 					b2Pos c1 = b2OffsetPos( q->origin, q->mover.center1 );
 					b2Pos c2 = b2OffsetPos( q->origin, q->mover.center2 );
-					draw->DrawSolidCapsuleFcn( c1, c2, q->mover.radius, b2_colorLightSkyBlue, draw->context );
+					draw->drawSolidCapsuleFcn( c1, c2, q->mover.radius, b2_colorLightSkyBlue, draw->context );
 				}
 				break;
 			}
@@ -2747,9 +2730,9 @@ void b2Replay_DrawFrameQueries( b2Replay* player, b2DebugDraw* draw, int queryIn
 				b2Vec2 lower = q->aabb.lowerBound;
 				b2Vec2 upper = q->aabb.upperBound;
 				b2Vec2 vs[4] = { lower, { upper.x, lower.y }, upper, { lower.x, upper.y } };
-				if ( draw->DrawPolygonFcn )
+				if ( draw->drawPolygonFcn )
 				{
-					draw->DrawPolygonFcn( (b2WorldTransform){ q->origin, b2Rot_identity }, vs, 4, b2_colorLimeGreen,
+					draw->drawPolygonFcn( (b2WorldTransform){ q->origin, b2Rot_identity }, vs, 4, b2_colorLimeGreen,
 										  draw->context );
 				}
 				b2RecDrawHitAABBs( player, q, draw );
@@ -2760,15 +2743,15 @@ void b2Replay_DrawFrameQueries( b2Replay* player, b2DebugDraw* draw, int queryIn
 				// The proxy points are relative to the query origin
 				if ( q->proxy.count == 1 )
 				{
-					if ( draw->DrawCircleFcn )
+					if ( draw->drawCircleFcn )
 					{
-						draw->DrawCircleFcn( b2OffsetPos( q->origin, q->proxy.points[0] ), q->proxy.radius, b2_colorLimeGreen,
+						draw->drawCircleFcn( b2OffsetPos( q->origin, q->proxy.points[0] ), q->proxy.radius, b2_colorLimeGreen,
 											 draw->context );
 					}
 				}
-				else if ( q->proxy.count >= 2 && draw->DrawPolygonFcn )
+				else if ( q->proxy.count >= 2 && draw->drawPolygonFcn )
 				{
-					draw->DrawPolygonFcn( (b2WorldTransform){ q->origin, b2Rot_identity }, q->proxy.points, q->proxy.count,
+					draw->drawPolygonFcn( (b2WorldTransform){ q->origin, b2Rot_identity }, q->proxy.points, q->proxy.count,
 										  b2_colorLimeGreen, draw->context );
 				}
 				b2RecDrawHitAABBs( player, q, draw );
@@ -2777,21 +2760,21 @@ void b2Replay_DrawFrameQueries( b2Replay* player, b2DebugDraw* draw, int queryIn
 			case B2_RECQ_COLLIDE_MOVER:
 			{
 				// The mover capsule and the collision planes are relative to the query origin
-				if ( draw->DrawSolidCapsuleFcn )
+				if ( draw->drawSolidCapsuleFcn )
 				{
 					b2Pos c1 = b2OffsetPos( q->origin, q->mover.center1 );
 					b2Pos c2 = b2OffsetPos( q->origin, q->mover.center2 );
-					draw->DrawSolidCapsuleFcn( c1, c2, q->mover.radius, b2_colorTan, draw->context );
+					draw->drawSolidCapsuleFcn( c1, c2, q->mover.radius, b2_colorTan, draw->context );
 				}
 				// Per-hit plane point and normal
 				for ( int hi = q->hitStart; hi < q->hitStart + q->hitCount; ++hi )
 				{
 					const b2RecRecordedHit* h = &player->frameHits[hi];
-					if ( h->plane.hit && draw->DrawLineFcn )
+					if ( h->plane.hit && draw->drawLineFcn )
 					{
 						b2Pos point = b2OffsetPos( q->origin, h->plane.point );
 						b2Pos np = b2OffsetPos( point, b2MulSV( 0.2f, h->plane.plane.normal ) );
-						draw->DrawLineFcn( point, np, b2_colorOrange, draw->context );
+						draw->drawLineFcn( point, np, b2_colorOrange, draw->context );
 					}
 				}
 				break;
@@ -2857,7 +2840,7 @@ int b2Replay_GetBodyCount( const b2Replay* player )
 	return player != NULL ? player->bodyIdCount : 0;
 }
 
-b2BodyId b2Replay_GetBodyId( const b2Replay* player, int index )
+b2BodyId b2Replay_GetBody( const b2Replay* player, int index )
 {
 	if ( player == NULL || index < 0 || index >= player->bodyIdCount )
 	{
@@ -2866,7 +2849,7 @@ b2BodyId b2Replay_GetBodyId( const b2Replay* player, int index )
 	return player->bodyIds[index];
 }
 
-bool b2ValidateRecording( const void* data, int size, int workerCount )
+bool b2ValidateRecording( const uint8_t* data, size_t size, int workerCount )
 {
 	b2Replay* player = b2CreateReplay( data, size, workerCount );
 	if ( player == NULL )

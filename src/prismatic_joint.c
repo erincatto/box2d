@@ -141,23 +141,23 @@ bool b2PrismaticJoint_IsMotorEnabled( b2JointId jointId )
 	return joint->prismaticJoint.enableMotor;
 }
 
-void b2PrismaticJoint_SetTargetMotorSpeed( b2JointId jointId, float motorSpeed )
+void b2PrismaticJoint_SetMotorVelocity( b2JointId jointId, float motorVelocity )
 {
-	B2_CHECK_INPUT( b2IsValidFloat( motorSpeed ) );
+	B2_CHECK_INPUT( b2IsValidFloat( motorVelocity ) );
 
 	b2World* world = b2GetWorld( jointId.world0 );
-	B2_REC( world, PrismaticJointSetTargetMotorSpeed, jointId, motorSpeed );
+	B2_REC( world, PrismaticJointSetMotorVelocity, jointId, motorVelocity );
 	b2JointSim* joint = b2GetJointSimCheckType( jointId, b2_prismaticJoint );
-	joint->prismaticJoint.motorSpeed = motorSpeed;
+	joint->prismaticJoint.motorSpeed = motorVelocity;
 }
 
-float b2PrismaticJoint_GetTargetMotorSpeed( b2JointId jointId )
+float b2PrismaticJoint_GetMotorVelocity( b2JointId jointId )
 {
 	b2JointSim* joint = b2GetJointSimCheckType( jointId, b2_prismaticJoint );
 	return joint->prismaticJoint.motorSpeed;
 }
 
-float b2PrismaticJoint_GetCurrentMotorForce( b2JointId jointId )
+float b2PrismaticJoint_GetMotorForce( b2JointId jointId )
 {
 	b2World* world = b2GetWorld( jointId.world0 );
 	b2JointSim* base = b2GetJointSimCheckType( jointId, b2_prismaticJoint );
@@ -180,7 +180,7 @@ float b2PrismaticJoint_GetMaxMotorForce( b2JointId jointId )
 	return joint->prismaticJoint.maxMotorForce;
 }
 
-float b2PrismaticJoint_GetCurrentTranslation( b2JointId jointId )
+float b2PrismaticJoint_GetTranslation( b2JointId jointId )
 {
 	b2World* world = b2GetWorld( jointId.world0 );
 	b2JointSim* jointSim = b2GetJointSimCheckType( jointId, b2_prismaticJoint );
@@ -198,7 +198,7 @@ float b2PrismaticJoint_GetCurrentTranslation( b2JointId jointId )
 	return translation;
 }
 
-float b2PrismaticJoint_GetCurrentSpeed( b2JointId jointId )
+float b2PrismaticJoint_GetVelocity( b2JointId jointId )
 {
 	b2World* world = b2GetWorld( jointId.world0 );
 	b2Joint* joint = b2GetJointFullId( world, jointId );
@@ -640,7 +640,7 @@ void b2SolvePrismaticJoint( b2JointSim* base, b2StepContext* context, bool useBi
 
 		b2Mat22 K = { { k11, k12 }, { k12, k22 } };
 
-		b2Vec2 b = b2Solve22( K, b2Add( Cdot, bias ) );
+		b2Vec2 b = b2SolveMat22( K, b2Add( Cdot, bias ) );
 		b2Vec2 deltaImpulse;
 		deltaImpulse.x = -massScale * b.x - impulseScale * joint->impulse.x;
 		deltaImpulse.y = -massScale * b.y - impulseScale * joint->impulse.y;
@@ -687,7 +687,7 @@ void b2DrawPrismaticJoint( b2DebugDraw* draw, b2JointSim* base, b2WorldTransform
 	b2WorldTransform frameB = b2MulWorldTransforms( transformB, base->localFrameB );
 	b2Vec2 axisA = b2RotateVector( frameA.q, (b2Vec2){ 1.0f, 0.0f } );
 
-	draw->DrawLineFcn( frameA.p, frameB.p, b2_colorDimGray, draw->context );
+	draw->drawLineFcn( frameA.p, frameB.p, b2_colorDimGray, draw->context );
 
 	if ( joint->enableLimit )
 	{
@@ -695,24 +695,24 @@ void b2DrawPrismaticJoint( b2DebugDraw* draw, b2JointSim* base, b2WorldTransform
 		b2Pos lower = b2OffsetPos( frameA.p, b2MulSV( joint->lowerTranslation, axisA ) );
 		b2Pos upper = b2OffsetPos( frameA.p, b2MulSV( joint->upperTranslation, axisA ) );
 		b2Vec2 perp = b2LeftPerp( axisA );
-		draw->DrawLineFcn( lower, upper, b2_colorGray, draw->context );
-		draw->DrawLineFcn( b2OffsetPos( lower, b2MulSV( -b, perp ) ), b2OffsetPos( lower, b2MulSV( b, perp ) ), b2_colorGreen,
+		draw->drawLineFcn( lower, upper, b2_colorGray, draw->context );
+		draw->drawLineFcn( b2OffsetPos( lower, b2MulSV( -b, perp ) ), b2OffsetPos( lower, b2MulSV( b, perp ) ), b2_colorGreen,
 						   draw->context );
-		draw->DrawLineFcn( b2OffsetPos( upper, b2MulSV( -b, perp ) ), b2OffsetPos( upper, b2MulSV( b, perp ) ), b2_colorRed,
+		draw->drawLineFcn( b2OffsetPos( upper, b2MulSV( -b, perp ) ), b2OffsetPos( upper, b2MulSV( b, perp ) ), b2_colorRed,
 						   draw->context );
 	}
 	else
 	{
-		draw->DrawLineFcn( b2OffsetPos( frameA.p, b2Neg( axisA ) ), b2OffsetPos( frameA.p, axisA ), b2_colorGray,
+		draw->drawLineFcn( b2OffsetPos( frameA.p, b2Neg( axisA ) ), b2OffsetPos( frameA.p, axisA ), b2_colorGray,
 						   draw->context );
 	}
 
 	if ( joint->enableSpring )
 	{
 		b2Pos p = b2OffsetPos( frameA.p, b2MulSV( joint->targetTranslation, axisA ) );
-		draw->DrawPointFcn( p, 8.0f, b2_colorViolet, draw->context );
+		draw->drawPointFcn( p, 8.0f, b2_colorViolet, draw->context );
 	}
 
-	draw->DrawPointFcn( frameA.p, 5.0f, b2_colorGray, draw->context );
-	draw->DrawPointFcn( frameB.p, 5.0f, b2_colorBlue, draw->context );
+	draw->drawPointFcn( frameA.p, 5.0f, b2_colorGray, draw->context );
+	draw->drawPointFcn( frameB.p, 5.0f, b2_colorBlue, draw->context );
 }

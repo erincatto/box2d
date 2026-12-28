@@ -26,7 +26,7 @@ B2_REC_OP( 0x01, DestroyWorld, RET_NONE, ARG( WORLDID, world ) )
 B2_REC_OP( 0x80, Step, RET_NONE, ARG( WORLDID, world ) ARG( F32, dt ) ARG( I32, subStepCount ) )
 
 // World config. The world arg is informational; replay always targets its own world.
-B2_REC_OP( 0x02, WorldEnableSleeping, RET_NONE, ARG( WORLDID, world ) ARG( BOOL, flag ) )
+B2_REC_OP( 0x02, WorldEnableSleep, RET_NONE, ARG( WORLDID, world ) ARG( BOOL, flag ) )
 B2_REC_OP( 0x03, WorldEnableContinuous, RET_NONE, ARG( WORLDID, world ) ARG( BOOL, flag ) )
 B2_REC_OP( 0x04, WorldSetRestitutionThreshold, RET_NONE, ARG( WORLDID, world ) ARG( F32, value ) )
 B2_REC_OP( 0x05, WorldSetHitEventThreshold, RET_NONE, ARG( WORLDID, world ) ARG( F32, value ) )
@@ -44,7 +44,7 @@ B2_REC_OP( 0x0E, WorldEnableRestitutionPropagation, RET_NONE, ARG( WORLDID, worl
 // Body
 B2_REC_OP( 0x10, CreateBody, RET_BODYID, ARG( WORLDID, world ) ARG( BODYDEF, def ) )
 B2_REC_OP( 0x11, DestroyBody, RET_NONE, ARG( BODYID, body ) )
-B2_REC_OP( 0x20, BodySetTransform, RET_NONE, ARG( BODYID, body ) ARG( POSITION, position ) ARG( ROT, rotation ) )
+B2_REC_OP( 0x20, BodySetTransform, RET_NONE, ARG( BODYID, body ) ARG( WORLDXF, transform ) )
 B2_REC_OP( 0x21, BodySetLinearVelocity, RET_NONE, ARG( BODYID, body ) ARG( VEC2, v ) )
 B2_REC_OP( 0x22, BodySetType, RET_NONE, ARG( BODYID, body ) ARG( I32, type ) )
 B2_REC_OP( 0x23, BodySetName, RET_NONE, ARG( BODYID, body ) ARG( STR, name ) )
@@ -64,11 +64,10 @@ B2_REC_OP( 0x30, BodySetAngularDamping, RET_NONE, ARG( BODYID, body ) ARG( F32, 
 B2_REC_OP( 0x31, BodySetGravityScale, RET_NONE, ARG( BODYID, body ) ARG( F32, scale ) )
 B2_REC_OP( 0x32, BodySetAwake, RET_NONE, ARG( BODYID, body ) ARG( BOOL, awake ) )
 B2_REC_OP( 0x33, BodyWakeTouching, RET_NONE, ARG( BODYID, body ) )
-B2_REC_OP( 0x34, BodyEnableSleeping, RET_NONE, ARG( BODYID, body ) ARG( BOOL, flag ) )
+B2_REC_OP( 0x34, BodyEnableSleep, RET_NONE, ARG( BODYID, body ) ARG( BOOL, flag ) )
 B2_REC_OP( 0x35, BodySetSleepThreshold, RET_NONE, ARG( BODYID, body ) ARG( F32, threshold ) )
-B2_REC_OP( 0x36, BodyDisable, RET_NONE, ARG( BODYID, body ) )
-B2_REC_OP( 0x37, BodyEnable, RET_NONE, ARG( BODYID, body ) )
-B2_REC_OP( 0x38, BodySetFixedRotation, RET_NONE, ARG( BODYID, body ) ARG( BOOL, flag ) )
+B2_REC_OP( 0x36, BodySetEnabled, RET_NONE, ARG( BODYID, body ) ARG( BOOL, flag ) )
+B2_REC_OP( 0x38, BodySetRotationFixed, RET_NONE, ARG( BODYID, body ) ARG( BOOL, flag ) )
 B2_REC_OP( 0x39, BodySetBullet, RET_NONE, ARG( BODYID, body ) ARG( BOOL, flag ) )
 B2_REC_OP( 0x3A, BodyEnableContactRecycling, RET_NONE, ARG( BODYID, body ) ARG( BOOL, flag ) )
 B2_REC_OP( 0x3B, BodyEnableContactEvents, RET_NONE, ARG( BODYID, body ) ARG( BOOL, flag ) )
@@ -117,7 +116,7 @@ B2_REC_OP( 0x90, DestroyJoint, RET_NONE, ARG( JOINTID, joint ) )
 // Generic joint mutators
 B2_REC_OP( 0x91, JointSetLocalFrameA, RET_NONE, ARG( JOINTID, joint ) ARG( XF, localFrame ) )
 B2_REC_OP( 0x92, JointSetLocalFrameB, RET_NONE, ARG( JOINTID, joint ) ARG( XF, localFrame ) )
-B2_REC_OP( 0x93, JointSetCollideConnected, RET_NONE, ARG( JOINTID, joint ) ARG( BOOL, shouldCollide ) )
+B2_REC_OP( 0x93, JointEnableCollision, RET_NONE, ARG( JOINTID, joint ) ARG( BOOL, enableCollision ) )
 B2_REC_OP( 0x94, JointWakeBodies, RET_NONE, ARG( JOINTID, joint ) )
 B2_REC_OP( 0x95, JointSetConstraintTuning, RET_NONE, ARG( JOINTID, joint ) ARG( F32, hertz ) ARG( F32, dampingRatio ) )
 B2_REC_OP( 0x96, JointSetForceThreshold, RET_NONE, ARG( JOINTID, joint ) ARG( F32, threshold ) )
@@ -133,7 +132,7 @@ B2_REC_OP( 0x9D, DistanceJointSetSpringDampingRatio, RET_NONE, ARG( JOINTID, joi
 B2_REC_OP( 0x9E, DistanceJointEnableLimit, RET_NONE, ARG( JOINTID, joint ) ARG( BOOL, enableLimit ) )
 B2_REC_OP( 0x9F, DistanceJointSetLimits, RET_NONE, ARG( JOINTID, joint ) ARG( F32, minLength ) ARG( F32, maxLength ) )
 B2_REC_OP( 0xA0, DistanceJointEnableMotor, RET_NONE, ARG( JOINTID, joint ) ARG( BOOL, enableMotor ) )
-B2_REC_OP( 0xA1, DistanceJointSetTargetMotorSpeed, RET_NONE, ARG( JOINTID, joint ) ARG( F32, motorSpeed ) )
+B2_REC_OP( 0xA1, DistanceJointSetMotorVelocity, RET_NONE, ARG( JOINTID, joint ) ARG( F32, motorVelocity ) )
 B2_REC_OP( 0xA2, DistanceJointSetMaxMotorForce, RET_NONE, ARG( JOINTID, joint ) ARG( F32, force ) )
 
 // Filter joint
@@ -172,7 +171,7 @@ B2_REC_OP( 0xBA, PrismaticJointSetTargetTranslation, RET_NONE, ARG( JOINTID, joi
 B2_REC_OP( 0xBB, PrismaticJointEnableLimit, RET_NONE, ARG( JOINTID, joint ) ARG( BOOL, enableLimit ) )
 B2_REC_OP( 0xBC, PrismaticJointSetLimits, RET_NONE, ARG( JOINTID, joint ) ARG( F32, lower ) ARG( F32, upper ) )
 B2_REC_OP( 0xBD, PrismaticJointEnableMotor, RET_NONE, ARG( JOINTID, joint ) ARG( BOOL, enableMotor ) )
-B2_REC_OP( 0xBE, PrismaticJointSetTargetMotorSpeed, RET_NONE, ARG( JOINTID, joint ) ARG( F32, motorSpeed ) )
+B2_REC_OP( 0xBE, PrismaticJointSetMotorVelocity, RET_NONE, ARG( JOINTID, joint ) ARG( F32, motorVelocity ) )
 B2_REC_OP( 0xBF, PrismaticJointSetMaxMotorForce, RET_NONE, ARG( JOINTID, joint ) ARG( F32, force ) )
 
 // Revolute joint
@@ -184,7 +183,7 @@ B2_REC_OP( 0xC4, RevoluteJointSetTargetAngle, RET_NONE, ARG( JOINTID, joint ) AR
 B2_REC_OP( 0xC5, RevoluteJointEnableLimit, RET_NONE, ARG( JOINTID, joint ) ARG( BOOL, enableLimit ) )
 B2_REC_OP( 0xC6, RevoluteJointSetLimits, RET_NONE, ARG( JOINTID, joint ) ARG( F32, lower ) ARG( F32, upper ) )
 B2_REC_OP( 0xC7, RevoluteJointEnableMotor, RET_NONE, ARG( JOINTID, joint ) ARG( BOOL, enableMotor ) )
-B2_REC_OP( 0xC8, RevoluteJointSetTargetMotorSpeed, RET_NONE, ARG( JOINTID, joint ) ARG( F32, motorSpeed ) )
+B2_REC_OP( 0xC8, RevoluteJointSetMotorVelocity, RET_NONE, ARG( JOINTID, joint ) ARG( F32, motorVelocity ) )
 B2_REC_OP( 0xC9, RevoluteJointSetMaxMotorTorque, RET_NONE, ARG( JOINTID, joint ) ARG( F32, torque ) )
 
 // Weld joint
@@ -202,7 +201,7 @@ B2_REC_OP( 0xD2, WheelJointSetSpringDampingRatio, RET_NONE, ARG( JOINTID, joint 
 B2_REC_OP( 0xD3, WheelJointEnableLimit, RET_NONE, ARG( JOINTID, joint ) ARG( BOOL, enableLimit ) )
 B2_REC_OP( 0xD4, WheelJointSetLimits, RET_NONE, ARG( JOINTID, joint ) ARG( F32, lower ) ARG( F32, upper ) )
 B2_REC_OP( 0xD5, WheelJointEnableMotor, RET_NONE, ARG( JOINTID, joint ) ARG( BOOL, enableMotor ) )
-B2_REC_OP( 0xD6, WheelJointSetTargetMotorSpeed, RET_NONE, ARG( JOINTID, joint ) ARG( F32, motorSpeed ) )
+B2_REC_OP( 0xD6, WheelJointSetMotorVelocity, RET_NONE, ARG( JOINTID, joint ) ARG( F32, motorVelocity ) )
 B2_REC_OP( 0xD7, WheelJointSetMaxMotorTorque, RET_NONE, ARG( JOINTID, joint ) ARG( F32, torque ) )
 
 // Motion lock joint

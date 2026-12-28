@@ -118,7 +118,7 @@ b2ShapeProxy b2MakeProxy( const b2Vec2* points, int count, float radius )
 	return proxy;
 }
 
-b2ShapeProxy b2MakeOffsetProxy( const b2Vec2* points, int count, float radius, b2Vec2 position, b2Rot rotation )
+b2ShapeProxy b2MakeOffsetProxy( const b2Vec2* points, int count, b2Vec2 position, b2Rot rotation, float radius )
 {
 	count = b2MinInt( count, B2_MAX_POLYGON_VERTICES );
 	b2Transform transform = {
@@ -589,7 +589,7 @@ b2DistanceOutput b2ComputeShapeDistance( const b2DistanceInput* input, b2Simplex
 	output.distance = b2Distance( localPointA, localPointB );
 	output.pointA = localPointA;
 	output.pointB = localPointB;
-	output.iterations = iteration;
+	output.iterationCount = iteration;
 	output.simplexCount = simplexIndex;
 
 	// Cache the simplex
@@ -643,7 +643,7 @@ b2CastOutput b2CastShape( const b2ShapeCastPairInput* input )
 
 	for ( ; iteration < maxIterations; ++iteration )
 	{
-		output.iterations += 1;
+		output.iterationCount += 1;
 
 		b2DistanceOutput distanceOutput = b2ComputeShapeDistance( &distanceInput, &cache, NULL, 0 );
 
@@ -870,20 +870,20 @@ b2CastOutput b2ShapeCastMerged( const b2ShapeCastPairInput* input, b2ShapeCastDa
 		}
 
 #ifndef NDEBUG
-		if ( debugData != NULL && output.iterations < debugCapacity )
+		if ( debugData != NULL && output.iterationCount < debugCapacity )
 		{
-			debugData[output.iterations].simplex = simplex;
-			debugData[output.iterations].normal = normal;
-			debugData[output.iterations].p0 = p0;
+			debugData[output.iterationCount].simplex = simplex;
+			debugData[output.iterationCount].normal = normal;
+			debugData[output.iterationCount].p0 = p0;
 			b2Vec2 cA, cB;
 			b2ComputeSimplexWitnessPoints( &cA, &cB, &simplex );
-			debugData[output.iterations].closestA = cA;
-			debugData[output.iterations].closestB = cB;
-			debugData[output.iterations].fraction = lambda;
+			debugData[output.iterationCount].closestA = cA;
+			debugData[output.iterationCount].closestB = cB;
+			debugData[output.iterationCount].fraction = lambda;
 		}
 #endif
 
-		output.iterations += 1;
+		output.iterationCount += 1;
 
 		// If we have 3 points, then the origin is in the corresponding triangle.
 		if ( simplex.count == 3 )
@@ -916,7 +916,7 @@ b2CastOutput b2ShapeCastMerged( const b2ShapeCastPairInput* input, b2ShapeCastDa
 	output.point = point;
 	output.normal = n;
 	output.fraction = lambda;
-	output.iterations = iteration;
+	output.iterationCount = iteration;
 	output.hit = true;
 	return output;
 }

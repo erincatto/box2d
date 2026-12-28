@@ -146,7 +146,7 @@ static float ReplaySafetyFactor( b2Replay* player, const char* name )
 	int count = b2Replay_GetBodyCount( player );
 	for ( int i = 0; i < count; ++i )
 	{
-		b2BodyId bodyId = b2Replay_GetBodyId( player, i );
+		b2BodyId bodyId = b2Replay_GetBody( player, i );
 		if ( b2Body_IsValid( bodyId ) && strcmp( b2Body_GetName( bodyId ), name ) == 0 )
 		{
 			return b2Body_GetSafetyFactor( bodyId );
@@ -285,7 +285,7 @@ int RecordingTest( void )
 	b2CreatePolygonShape( fastId, &shapeDef, &fastBox );
 
 	// Exercise the recorded body mutators
-	b2Body_SetTransform( bodyId, (b2Pos){ 1.0f, 5.0f }, b2Rot_identity );
+	b2Body_SetTransform( bodyId, (b2WorldTransform){ { 1.0f, 5.0f }, b2Rot_identity } );
 	b2Body_SetLinearVelocity( bodyId, (b2Vec2){ 0.5f, 0.0f } );
 	b2Body_SetAngularVelocity( bodyId, 0.25f );
 	b2Body_SetName( bodyId, "renamedBody" );
@@ -294,20 +294,20 @@ int RecordingTest( void )
 	b2Body_SetGravityScale( bodyId, 0.9f );
 	b2Body_SetSleepThreshold( bodyId, 0.02f );
 	b2Body_SetSafetyFactor( disableId, 0.25f );
-	b2Body_EnableSleeping( bodyId, false );
+	b2Body_EnableSleep( bodyId, false );
 	b2Body_SetBullet( bodyId, true );
 	b2Body_EnableContactRecycling( bodyId, false );
 	b2Body_EnableContactEvents( bodyId, true );
 	b2Body_EnableHitEvents( bodyId, true );
-	b2Body_SetFixedRotation( bodyId, true );
+	b2Body_SetRotationFixed( bodyId, true );
 	b2MassData md = { 2.0f, { 0.0f, 0.0f }, 0.5f };
 	b2Body_SetMassData( bodyId, md );
 	b2Body_UpdateMassFromShapes( bodyId );
 	b2Body_SetType( capsuleBodyId, b2_kinematicBody );
 	b2Body_SetType( capsuleBodyId, b2_dynamicBody );
 	b2Body_SetTargetTransform( kinematicId, (b2WorldTransform){ { -2.0f, 5.0f }, b2Rot_identity }, 1.0f / 60.0f, true );
-	b2Body_Disable( disableId );
-	b2Body_Enable( disableId );
+	b2Body_SetEnabled( disableId, false );
+	b2Body_SetEnabled( disableId, true );
 	b2Body_SetAwake( bodyId, true );
 	b2Body_WakeTouching( bodyId );
 
@@ -342,7 +342,7 @@ int RecordingTest( void )
 
 	// Leave one segment different from the broadcast so both opcodes are observable
 	chainSurface.friction = 0.7f;
-	b2Chain_SetSurfaceMaterial( chainId, &chainSurface, 3 );
+	b2Chain_SetSurfaceMaterial( chainId, 3, &chainSurface );
 
 	b2ChainId tmpChainId = b2CreateChain( chainBodyId, &chainDef );
 	b2DestroyChain( tmpChainId );
@@ -371,7 +371,7 @@ int RecordingTest( void )
 	b2RevoluteJoint_EnableLimit( revId, true );
 	b2RevoluteJoint_SetLimits( revId, -1.0f, 1.0f );
 	b2RevoluteJoint_EnableMotor( revId, true );
-	b2RevoluteJoint_SetTargetMotorSpeed( revId, 0.5f );
+	b2RevoluteJoint_SetMotorVelocity( revId, 0.5f );
 	b2RevoluteJoint_SetMaxMotorTorque( revId, 10.0f );
 	b2RevoluteJoint_EnableSpring( revId, true );
 	b2RevoluteJoint_SetSpringHertz( revId, 2.0f );
@@ -383,14 +383,14 @@ int RecordingTest( void )
 	b2Joint_SetConstraintTuning( revId, 60.0f, 2.0f );
 	b2Joint_SetForceThreshold( revId, 100.0f );
 	b2Joint_SetTorqueThreshold( revId, 50.0f );
-	b2Joint_SetCollideConnected( revId, false );
+	b2Joint_EnableCollision( revId, false );
 	b2Joint_WakeBodies( revId );
 
 	// Distance joint
 	b2DistanceJointDef distDef = b2DefaultDistanceJointDef();
 	distDef.base.bodyIdA = jb[1];
 	distDef.base.bodyIdB = jb[2];
-	distDef.length = 1.0f;
+	distDef.restLength = 1.0f;
 	b2JointId distId = b2CreateDistanceJoint( worldId, &distDef );
 	b2DistanceJoint_SetRestLength( distId, 1.2f );
 	b2DistanceJoint_EnableSpring( distId, true );
@@ -400,7 +400,7 @@ int RecordingTest( void )
 	b2DistanceJoint_EnableLimit( distId, true );
 	b2DistanceJoint_SetLimits( distId, 0.5f, 2.0f );
 	b2DistanceJoint_EnableMotor( distId, true );
-	b2DistanceJoint_SetTargetMotorSpeed( distId, 0.3f );
+	b2DistanceJoint_SetMotorVelocity( distId, 0.3f );
 	b2DistanceJoint_SetMaxMotorForce( distId, 5.0f );
 
 	// Prismatic joint
@@ -415,7 +415,7 @@ int RecordingTest( void )
 	b2PrismaticJoint_EnableLimit( prisId, true );
 	b2PrismaticJoint_SetLimits( prisId, -1.0f, 1.0f );
 	b2PrismaticJoint_EnableMotor( prisId, true );
-	b2PrismaticJoint_SetTargetMotorSpeed( prisId, 0.2f );
+	b2PrismaticJoint_SetMotorVelocity( prisId, 0.2f );
 	b2PrismaticJoint_SetMaxMotorForce( prisId, 8.0f );
 
 	// Wheel joint
@@ -429,7 +429,7 @@ int RecordingTest( void )
 	b2WheelJoint_EnableLimit( wheelId, true );
 	b2WheelJoint_SetLimits( wheelId, -0.5f, 0.5f );
 	b2WheelJoint_EnableMotor( wheelId, true );
-	b2WheelJoint_SetTargetMotorSpeed( wheelId, 1.0f );
+	b2WheelJoint_SetMotorVelocity( wheelId, 1.0f );
 	b2WheelJoint_SetMaxMotorTorque( wheelId, 6.0f );
 
 	// Weld joint
@@ -476,13 +476,13 @@ int RecordingTest( void )
 	b2DistanceJointDef tmpJointDef = b2DefaultDistanceJointDef();
 	tmpJointDef.base.bodyIdA = jb[0];
 	tmpJointDef.base.bodyIdB = jb[7];
-	tmpJointDef.length = 5.0f;
+	tmpJointDef.restLength = 5.0f;
 	b2JointId tmpJointId = b2CreateDistanceJoint( worldId, &tmpJointDef );
 	b2DestroyJoint( tmpJointId );
 
 	// Exercise world config mutators
 	b2World_SetGravity( worldId, (b2Vec2){ 0.0f, -9.8f } );
-	b2World_EnableSleeping( worldId, true );
+	b2World_EnableSleep( worldId, true );
 	b2World_EnableContinuous( worldId, true );
 	b2World_EnableWarmStarting( worldId, true );
 	b2World_SetRestitutionThreshold( worldId, 1.5f );
@@ -493,7 +493,7 @@ int RecordingTest( void )
 	b2World_SetContactRecycleDistance( worldId, 0.05f );
 	b2World_SetMaxLinearSpeed( worldId, 100.0f );
 	b2World_RebuildStaticTree( worldId );
-	b2ExplosionDef explosion = b2DefaultExplosionDef();
+	b2Explosion explosion = b2DefaultExplosion();
 	explosion.position = (b2Pos){ 0.0f, 4.0f };
 	explosion.radius = 3.0f;
 	explosion.falloff = 1.0f;
@@ -532,7 +532,7 @@ int RecordingTest( void )
 
 	// The recording buffer now holds the full session
 	const uint8_t* recData = b2Recording_GetData( rec );
-	int recSize = b2Recording_GetSize( rec );
+	size_t recSize = b2Recording_GetSize( rec );
 	ENSURE( recSize > 0 );
 
 	// Replay from the buffer with the recorded worker count
@@ -573,17 +573,17 @@ int RecordingTest( void )
 		// Recorded bounds frame the whole session, so they must enclose the static ground circle
 		// and segment that bracket the scene from x in [-20, 20] down to the bottom of the circle
 		b2AABB recBounds = b2Replay_GetInfo( player ).bounds;
-		b2Vec2 recExtents = b2AABB_Extents( recBounds );
+		b2Vec2 recExtents = b2AABB_GetExtents( recBounds );
 		ENSURE( recExtents.x > 0.0f && recExtents.y > 0.0f );
 		ENSURE( recBounds.lowerBound.x <= -20.0f && recBounds.upperBound.x >= 20.0f );
 		ENSURE( recBounds.lowerBound.y <= -20.0f );
 
 		// Build a no-op b2DebugDraw to exercise the draw path headlessly
 		b2DebugDraw dd = b2DefaultDebugDraw();
-		dd.DrawLineFcn = s_DrawLine;
-		dd.DrawPointFcn = s_DrawPoint;
-		dd.DrawPolygonFcn = s_DrawPoly;
-		dd.DrawSolidCapsuleFcn = s_DrawCapsule;
+		dd.drawLineFcn = s_DrawLine;
+		dd.drawPointFcn = s_DrawPoint;
+		dd.drawPolygonFcn = s_DrawPoly;
+		dd.drawSolidCapsuleFcn = s_DrawCapsule;
 
 		int frames = 0;
 		while ( b2Replay_StepFrame( player ) )
@@ -602,7 +602,7 @@ int RecordingTest( void )
 
 		// The trailing DestroyWorld is an end marker; the world stays valid so a viewer can keep
 		// drawing the final step rather than blanking at the end
-		ENSURE( b2World_IsValid( b2Replay_GetWorldId( player ) ) );
+		ENSURE( b2World_IsValid( b2Replay_GetWorld( player ) ) );
 
 		// Restart reproduces the same run without reloading the file
 		b2Replay_Restart( player );
@@ -688,7 +688,7 @@ int RecordingOutlinerTest( void )
 	b2DestroyWorld( worldId );
 
 	const uint8_t* recData = b2Recording_GetData( rec );
-	int recSize = b2Recording_GetSize( rec );
+	size_t recSize = b2Recording_GetSize( rec );
 	ENSURE( recSize > 0 );
 
 	b2Replay* player = b2CreateReplay( recData, recSize, 0 );
@@ -696,7 +696,7 @@ int RecordingOutlinerTest( void )
 
 	// The outliner list must be populated from the seed snapshot before any frame is stepped, and
 	// match the live body count of the restored world (no destroys yet, so no nulled holes)
-	b2WorldId replayWorldId = b2Replay_GetWorldId( player );
+	b2WorldId replayWorldId = b2Replay_GetWorld( player );
 	int seedCount = b2Replay_GetBodyCount( player );
 	ENSURE( seedCount == expectedBodies );
 	ENSURE( seedCount == b2World_GetCounters( replayWorldId ).bodyCount );
@@ -704,7 +704,7 @@ int RecordingOutlinerTest( void )
 	// Each seeded id is a valid handle into the replay world
 	for ( int ord = 0; ord < seedCount; ++ord )
 	{
-		ENSURE( b2Body_IsValid( b2Replay_GetBodyId( player, ord ) ) );
+		ENSURE( b2Body_IsValid( b2Replay_GetBody( player, ord ) ) );
 	}
 
 	while ( b2Replay_StepFrame( player ) )
@@ -723,7 +723,7 @@ int RecordingOutlinerTest( void )
 // Deep hash of a replay world, the ground truth a keyframe seek must reproduce
 static uint64_t ReplayDeepHash( b2Replay* player )
 {
-	return b2HashWorldStateDeep( b2GetWorldFromId( b2Replay_GetWorldId( player ) ) );
+	return b2HashWorldStateDeep( b2GetWorldFromId( b2Replay_GetWorld( player ) ) );
 }
 
 // A backward seek restores the nearest keyframe and re-steps the gap, so it must land on the exact
@@ -731,7 +731,7 @@ static uint64_t ReplayDeepHash( b2Replay* player )
 // forward-only deep-hash table at the given worker count. A positive budgetBytes tightens the
 // keyframe policy on the player under test to force repeated budget eviction; the forward-only
 // reference is left at the default policy since it never seeks back.
-static int CheckKeyframeSeek( const uint8_t* recData, int recSize, int workerCount, int budgetBytes, int minInterval )
+static int CheckKeyframeSeek( const uint8_t* recData, size_t recSize, int workerCount, size_t budgetBytes, int minInterval )
 {
 	// Forward-only reference: a fresh player never seeks backward, so it never restores a keyframe
 	// and gives the linear ground truth deep hash at every frame
@@ -837,17 +837,17 @@ int RecordingKeyframeTest( void )
 	b2DestroyWorld( worldId );
 
 	const uint8_t* recData = b2Recording_GetData( rec );
-	int recSize = b2Recording_GetSize( rec );
+	size_t recSize = b2Recording_GetSize( rec );
 	ENSURE( recSize > 0 );
 
 	// Measure one snapshot so the tight budget holds only a handful of keyframes, forcing the
 	// interval-doubling eviction during the 320-frame replay
 	b2Replay* probe = b2CreateReplay( recData, recSize, 0 );
 	ENSURE( probe != NULL );
-	int snapSize = b2World_GetSnapshot( b2Replay_GetWorldId( probe ), NULL, 0 );
+	size_t snapSize = b2World_GetSnapshot( b2Replay_GetWorld( probe ), NULL, 0 );
 	b2DestroyReplay( probe );
 	ENSURE( snapSize > 0 );
-	int tightBudget = 6 * snapSize;
+	size_t tightBudget = 6 * snapSize;
 
 	// Default policy (capture + restore, no eviction) and a tight budget (forces eviction and the
 	// SetKeyframePolicy path), each at the recorded worker count and a different one
@@ -956,7 +956,7 @@ static b2Recording* RecordScene( void ( *build )( b2WorldId ), int workerCount, 
 // via the keyframe machinery and compare the replay deep hash against a linear forward reference. A
 // tight budget forces keyframe eviction so seeks restore from distant keyframes and re-step long gaps,
 // the stress a calm sparse seek list never reaches. Returns 0 on success, 1 on the first bad frame.
-static int CheckScrubAllFrames( const uint8_t* recData, int recSize, int workerCount, int budgetBytes, int minInterval )
+static int CheckScrubAllFrames( const uint8_t* recData, size_t recSize, int workerCount, size_t budgetBytes, int minInterval )
 {
 	b2Replay* ref = b2CreateReplay( recData, recSize, workerCount );
 	ENSURE( ref != NULL );
@@ -995,7 +995,7 @@ static int CheckScrubAllFrames( const uint8_t* recData, int recSize, int workerC
 			// Deep hash matches but the player diverged => an order sensitive query re-verification
 			// failed (broad-phase traversal order), not the simulation state
 			const char* kind = ( got == refHash[t] ) ? "query-order" : "state";
-			printf( "scrub mismatch at frame %d (wc %d budget %d): %s divergence (deep got %llu want %llu)\n", t, workerCount,
+			printf( "scrub mismatch at frame %d (wc %d budget %zu): %s divergence (deep got %llu want %llu)\n", t, workerCount,
 					budgetBytes, kind, (unsigned long long)got, (unsigned long long)refHash[t] );
 			free( refHash );
 			b2DestroyReplay( player );
@@ -1013,14 +1013,14 @@ static int CheckScrubAllFrames( const uint8_t* recData, int recSize, int workerC
 static int ScrubRecording( b2Recording* rec, int workerCount )
 {
 	const uint8_t* recData = b2Recording_GetData( rec );
-	int recSize = b2Recording_GetSize( rec );
+	size_t recSize = b2Recording_GetSize( rec );
 	ENSURE( recSize > 0 );
 
 	b2Replay* probe = b2CreateReplay( recData, recSize, 0 );
 	ENSURE( probe != NULL );
-	int snapSize = b2World_GetSnapshot( b2Replay_GetWorldId( probe ), NULL, 0 );
+	size_t snapSize = b2World_GetSnapshot( b2Replay_GetWorld( probe ), NULL, 0 );
 	b2DestroyReplay( probe );
-	int tightBudget = 4 * snapSize;
+	size_t tightBudget = 4 * snapSize;
 
 	ENSURE( CheckScrubAllFrames( recData, recSize, workerCount, tightBudget, 8 ) == 0 );
 	ENSURE( CheckScrubAllFrames( recData, recSize, workerCount, 0, 0 ) == 0 );
@@ -1063,7 +1063,7 @@ int ReplayFileScrubDiag( void )
 		return 0;
 	}
 
-	printf( "  ReplayFileScrubDiag: scrubbing %s (%d bytes)\n", path, b2Recording_GetSize( rec ) );
+	printf( "  ReplayFileScrubDiag: scrubbing %s (%zu bytes)\n", path, b2Recording_GetSize( rec ) );
 	int r = ScrubRecording( rec, 0 );
 	b2DestroyRecording( rec );
 	return r;
@@ -1088,7 +1088,7 @@ static int RestepRaceStress( void ( *build )( b2WorldId ), const char* name, int
 		b2World_Step( liveId, dt, subSteps );
 	}
 
-	int size = b2World_GetSnapshot( liveId, NULL, 0 );
+	size_t size = b2World_GetSnapshot( liveId, NULL, 0 );
 	uint8_t* image = b2Alloc( size );
 	b2World_GetSnapshot( liveId, image, size );
 	b2DestroyWorld( liveId );

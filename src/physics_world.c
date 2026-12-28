@@ -151,8 +151,8 @@ b2WorldId b2CreateWorld( const b2WorldDef* def )
 	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->hitEventThreshold ), (b2WorldId){ 0 } );
 	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->contactHertz ), (b2WorldId){ 0 } );
 	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->contactDampingRatio ), (b2WorldId){ 0 } );
-	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->contactSpeed ), (b2WorldId){ 0 } );
-	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->maximumLinearSpeed ) && def->maximumLinearSpeed > 0.0f,
+	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->contactPushSpeed ), (b2WorldId){ 0 } );
+	B2_CHECK_INPUT_RETURN( b2IsValidFloat( def->maxLinearSpeed ) && def->maxLinearSpeed > 0.0f,
 						   (b2WorldId){ 0 } );
 
 	if ( b2IsDenormalFlushEnabled() )
@@ -257,8 +257,8 @@ b2WorldId b2CreateWorld( const b2WorldDef* def )
 	// Clamp this to avoid overflowing the solver sync flags.
 	world->restitutionIterations = b2ClampInt( def->restitutionIterations, 0, B2_MAX_RESTITUTION_ITERATIONS );
 	world->enableRestitutionPropagation = def->enableRestitutionPropagation;
-	world->maxLinearSpeed = def->maximumLinearSpeed;
-	world->contactSpeed = b2ClampFloat( def->contactSpeed, 0.0f, FLT_MAX );
+	world->maxLinearSpeed = def->maxLinearSpeed;
+	world->contactSpeed = b2ClampFloat( def->contactPushSpeed, 0.0f, FLT_MAX );
 	world->contactHertz = b2ClampFloat( def->contactHertz, 0.0f, FLT_MAX );
 	world->contactDampingRatio = b2ClampFloat( def->contactDampingRatio, 0.0f, FLT_MAX );
 	world->contactRecycleDistance = B2_CONTACT_RECYCLE_DISTANCE;
@@ -452,7 +452,7 @@ static inline float b2RelativeCos( b2Rot a, b2Rot b )
 }
 
 static inline b2BodySim* b2ResolveContactBodySim( b2World* world, b2BodySim* awakeSims, b2BodySim* staticSims,
-												  int encodedIndex, int bodyId )
+												  const b2Shape* shapes, int encodedIndex, int shapeId )
 {
 	if ( encodedIndex >= 0 )
 	{
@@ -464,7 +464,7 @@ static inline b2BodySim* b2ResolveContactBodySim( b2World* world, b2BodySim* awa
 		return staticSims - encodedIndex - 2;
 	}
 
-	return b2GetBodySim( world, b2Array_Get( world->bodies, bodyId ) );
+	return b2GetBodySim( world, b2Array_Get( world->bodies, shapes[shapeId].bodyId ) );
 }
 
 static void b2CollideTask( int startIndex, int endIndex, int workerIndex, void* context )
@@ -523,18 +523,15 @@ static void b2CollideTask( int startIndex, int endIndex, int workerIndex, void* 
 		}
 		else
 		{
-			b2Shape* shapeA = shapes + shapeIdA;
-			b2Shape* shapeB = shapes + shapeIdB;
-
 			bool wasTouching = ( contactSim->simFlags & b2_simTouchingFlag );
 
 			// Use these encoded body sim indices to avoid cache misses.
 			int encodedA = contactSim->encodedBodySimA;
 			int encodedB = contactSim->encodedBodySimB;
 
-			// These only load the body id from the shape if the body is sleeping.
-			b2BodySim* bodySimA = b2ResolveContactBodySim( world, awakeSims, staticSims, encodedA, shapeA->bodyId );
-			b2BodySim* bodySimB = b2ResolveContactBodySim( world, awakeSims, staticSims, encodedB, shapeB->bodyId );
+			// Avoid touching world->shapes on the recycling fast path unless a body is sleeping.
+			b2BodySim* bodySimA = b2ResolveContactBodySim( world, awakeSims, staticSims, shapes, encodedA, shapeIdA );
+			b2BodySim* bodySimB = b2ResolveContactBodySim( world, awakeSims, staticSims, shapes, encodedB, shapeIdB );
 
 			b2WorldTransform transformA = bodySimA->transform;
 			b2WorldTransform transformB = bodySimB->transform;
@@ -550,7 +547,7 @@ static void b2CollideTask( int startIndex, int endIndex, int workerIndex, void* 
 			{
 				contactSim->simFlags |= b2_simHadTimeOfImpact;
 			}
-			else
+			else if ( ( contactSim->simFlags & b2_simHadTimeOfImpact ) != 0 )
 			{
 				contactSim->simFlags &= ~b2_simHadTimeOfImpact;
 			}
@@ -570,54 +567,68 @@ static void b2CollideTask( int startIndex, int endIndex, int workerIndex, void* 
 			{
 				b2Rot cachedQA = contactSim->cachedRotationA;
 				b2Rot cachedQB = contactSim->cachedRotationB;
-				b2Transform xfc = contactSim->cachedRelativePose;
-				b2Transform xf = b2InvMulWorldTransforms( transformA, transformB );
-
 				float cosA = b2RelativeCos( transformA.q, cachedQA );
 				float cosB = b2RelativeCos( transformB.q, cachedQB );
-				float minCos = b2MinFloat( cosA, cosB );
 
-				float maxExtentA = b2IsStaticSimIndex( encodedA ) ? 0.0f : bodySimA->maxExtent;
-				float maxExtentB = b2IsStaticSimIndex( encodedB ) ? 0.0f : bodySimB->maxExtent;
-				float maxExtent = b2MaxFloat( maxExtentA, maxExtentB );
-				float distance = b2Distance( xf.p, xfc.p );
-				b2Rot qr = b2InvMulRot( xf.q, xfc.q );
-
-				// This metric is used for fast bodies and sleeping. It comes from conservative
-				// advancement. Note that qr.s == sin(theta) ~= theta for small angles. Need a
-				// tighter tolerance for non-touching shapes so that contacts are not missed.
-				float tolerance = wasTouching ? recycleDistance : recycleDistanceNonTouching;
-
-				if ( minCos > B2_CONTACT_RECYCLE_COS_ANGLE && distance + maxExtent * b2AbsFloat( qr.s ) < tolerance )
+				if ( b2MinFloat( cosA, cosB ) > B2_CONTACT_RECYCLE_COS_ANGLE )
 				{
-					b2Rot dqA = b2MulRot( transformA.q, b2InvertRot( cachedQA ) );
-					b2Rot dqB = b2MulRot( transformB.q, b2InvertRot( cachedQB ) );
-					b2Vec2 normal = contactSim->manifold.normal;
+					b2Transform xfc = contactSim->cachedRelativePose;
+					b2Transform xf = b2InvMulWorldTransforms( transformA, transformB );
 
-					// Minimize round-off
-					b2Vec2 dc = b2SubPos( bodySimB->center, bodySimA->center );
+					float maxExtentA = b2IsStaticSimIndex( encodedA ) ? 0.0f : bodySimA->maxExtent;
+					float maxExtentB = b2IsStaticSimIndex( encodedB ) ? 0.0f : bodySimB->maxExtent;
+					float maxExtent = b2MaxFloat( maxExtentA, maxExtentB );
+					b2Rot qr = b2InvMulRot( xf.q, xfc.q );
 
-					for ( int i = 0; i < contactSim->manifold.pointCount; ++i )
+					// This metric is used for fast bodies and sleeping. It comes from conservative
+					// advancement. Note that qr.s == sin(theta) ~= theta for small angles. Need a
+					// tighter tolerance for non-touching shapes so that contacts are not missed.
+					float tolerance = wasTouching ? recycleDistance : recycleDistanceNonTouching;
+					float rem = tolerance - maxExtent * b2AbsFloat( qr.s );
+
+					if ( rem > 0.0f && b2DistanceSquared( xf.p, xfc.p ) < rem * rem )
 					{
-						// Keep anchors but update separation, same as sub-stepping. This eliminates
-						// jitter.
-						b2ManifoldPoint* mp = contactSim->manifold.points + i;
-						b2Vec2 rA = b2RotateVector( dqA, mp->anchorA );
-						b2Vec2 rB = b2RotateVector( dqB, mp->anchorB );
-						b2Vec2 dp = b2Add( dc, b2Sub( rB, rA ) );
+						b2Rot dqA = b2MulRot( transformA.q, b2InvertRot( cachedQA ) );
+						b2Rot dqB = b2MulRot( transformB.q, b2InvertRot( cachedQB ) );
+						b2Vec2 normal = contactSim->manifold.normal;
 
-						mp->separation = mp->baseSeparation + b2Dot( dp, normal );
-						mp->normalVelocity = 0.0f;
-						mp->persisted = true;
+						// Minimize round-off; rotate normal once into each cached frame instead of
+						// rotating every contact point's anchors.
+						b2Vec2 dc = b2SubPos( bodySimB->center, bodySimA->center );
+						float baseSep = b2Dot( dc, normal );
+						b2Vec2 nA = b2InvRotateVector( dqA, normal );
+						b2Vec2 nB = b2InvRotateVector( dqB, normal );
+
+						// Keep anchors but update separation, same as sub-stepping. This eliminates jitter.
+						int pointCount = contactSim->manifold.pointCount;
+						if ( pointCount > 0 )
+						{
+							b2ManifoldPoint* mp = contactSim->manifold.points;
+							mp->separation = mp->baseSeparation + baseSep + ( b2Dot( mp->anchorB, nB ) - b2Dot( mp->anchorA, nA ) );
+							mp->normalVelocity = 0.0f;
+							mp->persisted = true;
+
+							if ( pointCount > 1 )
+							{
+								mp = contactSim->manifold.points + 1;
+								mp->separation =
+									mp->baseSeparation + baseSep + ( b2Dot( mp->anchorB, nB ) - b2Dot( mp->anchorA, nA ) );
+								mp->normalVelocity = 0.0f;
+								mp->persisted = true;
+							}
+						}
+
+						taskContext->recycledContactCount += 1;
+
+						// Contact is recycled. This also skips updating other aspects of the contact
+						// such as material parameters.
+						continue;
 					}
-
-					taskContext->recycledContactCount += 1;
-
-					// Contact is recycled. This also skips updating other aspects of the contact
-					// such as material parameters.
-					continue;
 				}
 			}
+
+			b2Shape* shapeA = shapes + shapeIdA;
+			b2Shape* shapeB = shapes + shapeIdB;
 
 			// Caching for contact recycling.
 			contactSim->cachedRotationA = transformA.q;
@@ -1449,21 +1460,21 @@ static void b2DrawShape( b2DebugDraw* draw, b2Shape* shape, b2WorldTransform tra
 			b2Capsule* capsule = &shape->capsule;
 			b2Pos p1 = b2TransformWorldPoint( transform, capsule->center1 );
 			b2Pos p2 = b2TransformWorldPoint( transform, capsule->center2 );
-			draw->DrawSolidCapsuleFcn( p1, p2, capsule->radius, color, draw->context );
+			draw->drawSolidCapsuleFcn( p1, p2, capsule->radius, color, draw->context );
 		}
 		break;
 
 		case b2_circleShape:
 		{
 			b2Circle* circle = &shape->circle;
-			draw->DrawSolidCircleFcn( transform, circle->center, circle->radius, color, draw->context );
+			draw->drawSolidCircleFcn( transform, circle->center, circle->radius, color, draw->context );
 		}
 		break;
 
 		case b2_polygonShape:
 		{
 			b2Polygon* poly = &shape->polygon;
-			draw->DrawSolidPolygonFcn( transform, poly->vertices, poly->count, poly->radius, color, draw->context );
+			draw->drawSolidPolygonFcn( transform, poly->vertices, poly->count, poly->radius, color, draw->context );
 		}
 		break;
 
@@ -1472,7 +1483,7 @@ static void b2DrawShape( b2DebugDraw* draw, b2Shape* shape, b2WorldTransform tra
 			b2Segment* segment = &shape->segment;
 			b2Pos p1 = b2TransformWorldPoint( transform, segment->point1 );
 			b2Pos p2 = b2TransformWorldPoint( transform, segment->point2 );
-			draw->DrawLineFcn( p1, p2, color, draw->context );
+			draw->drawLineFcn( p1, p2, color, draw->context );
 		}
 		break;
 
@@ -1481,8 +1492,8 @@ static void b2DrawShape( b2DebugDraw* draw, b2Shape* shape, b2WorldTransform tra
 			b2Segment* segment = &shape->chainSegment.segment;
 			b2Pos p1 = b2TransformWorldPoint( transform, segment->point1 );
 			b2Pos p2 = b2TransformWorldPoint( transform, segment->point2 );
-			draw->DrawLineFcn( p1, p2, color, draw->context );
-			draw->DrawPointFcn( p2, 4.0f, color, draw->context );
+			draw->drawLineFcn( p1, p2, color, draw->context );
+			draw->drawPointFcn( p2, 4.0f, color, draw->context );
 
 			if ( drawChainNormals )
 			{
@@ -1490,7 +1501,7 @@ static void b2DrawShape( b2DebugDraw* draw, b2Shape* shape, b2WorldTransform tra
 				b2Vec2 e = b2Normalize( b2SubPos( p2, p1 ) );
 				b2Vec2 n = b2RightPerp( e );
 				float L = 0.2f * b2GetLengthUnitsPerMeter();
-				draw->DrawLineFcn( c, b2OffsetPos( c, b2MulSV( L, n ) ), b2_colorPaleGreen, draw->context );
+				draw->drawLineFcn( c, b2OffsetPos( c, b2MulSV( L, n ) ), b2_colorPaleGreen, draw->context );
 			}
 		}
 		break;
@@ -1582,7 +1593,7 @@ static bool DrawQueryCallback( int proxyId, uint64_t userData, void* context )
 
 	if ( draw->drawBounds )
 	{
-		draw->DrawBoundsFcn( world->fatAABBs.data[shapeId], b2_colorGold, draw->context );
+		draw->drawBoundsFcn( world->fatAABBs.data[shapeId], b2_colorGold, draw->context );
 	}
 
 	return true;
@@ -1648,7 +1659,7 @@ void b2World_Draw( b2WorldId worldId, b2DebugDraw* draw )
 
 				b2WorldTransform transform = { bodySim->center, bodySim->transform.q };
 				b2Pos p = b2TransformWorldPoint( transform, offset );
-				draw->DrawStringFcn( p, body->name, b2_colorWhiteSmoke, draw->context );
+				draw->drawStringFcn( p, body->name, b2_colorWhiteSmoke, draw->context );
 			}
 
 			if ( draw->drawMass && body->type == b2_dynamicBody )
@@ -1657,13 +1668,13 @@ void b2World_Draw( b2WorldId worldId, b2DebugDraw* draw )
 				b2BodySim* bodySim = b2GetBodySim( world, body );
 
 				b2WorldTransform transform = { bodySim->center, bodySim->transform.q };
-				draw->DrawLineFcn( bodySim->center0, bodySim->center, b2_colorWhiteSmoke, draw->context );
-				draw->DrawTransformFcn( transform, draw->context );
+				draw->drawLineFcn( bodySim->center0, bodySim->center, b2_colorWhiteSmoke, draw->context );
+				draw->drawTransformFcn( transform, draw->context );
 
 				b2Pos p = b2TransformWorldPoint( transform, offset );
 				char buffer[32];
 				snprintf( buffer, 32, "  %.2f", body->mass );
-				draw->DrawStringFcn( p, buffer, b2_colorWhite, draw->context );
+				draw->drawStringFcn( p, buffer, b2_colorWhite, draw->context );
 			}
 
 			if ( draw->drawJoints )
@@ -1727,34 +1738,34 @@ void b2World_Draw( b2WorldId worldId, b2DebugDraw* draw )
 							{
 								// graph color
 								float pointSize = contact->colorIndex == B2_OVERFLOW_INDEX ? 7.5f : 5.0f;
-								draw->DrawPointFcn( p, pointSize, b2GetGraphColor( contact->colorIndex ),
+								draw->drawPointFcn( p, pointSize, b2GetGraphColor( contact->colorIndex ),
 													draw->context );
 								// m_context->draw.DrawString(point->position, "%d", point->color);
 							}
 							else if ( mp->separation > linearSlop )
 							{
 								// Speculative
-								draw->DrawPointFcn( p, 5.0f, speculativeColor, draw->context );
+								draw->drawPointFcn( p, 5.0f, speculativeColor, draw->context );
 							}
 							else if ( mp->persisted == false )
 							{
 								// Add
-								draw->DrawPointFcn( p, 10.0f, addColor, draw->context );
+								draw->drawPointFcn( p, 10.0f, addColor, draw->context );
 							}
 							else if ( mp->persisted == true )
 							{
 								// Persist
-								draw->DrawPointFcn( p, 5.0f, persistColor, draw->context );
+								draw->drawPointFcn( p, 5.0f, persistColor, draw->context );
 							}
 
 							if ( draw->drawContactNormals )
 							{
 								b2Pos p1 = p;
 								b2Pos p2 = b2OffsetPos( p1, b2MulSV( k_axisScale, normal ) );
-								draw->DrawLineFcn( p1, p2, normalColor, draw->context );
+								draw->drawLineFcn( p1, p2, normalColor, draw->context );
 
 								snprintf( buffer, B2_ARRAY_COUNT( buffer ), " %.2f", mp->separation );
-								draw->DrawStringFcn( p1, buffer, b2_colorWhite, draw->context );
+								draw->drawStringFcn( p1, buffer, b2_colorWhite, draw->context );
 							}
 							else if ( draw->drawContactForces )
 							{
@@ -1763,15 +1774,15 @@ void b2World_Draw( b2WorldId worldId, b2DebugDraw* draw )
 								float force = 0.5f * mp->totalNormalImpulse * world->inv_dt;
 								b2Pos p1 = p;
 								b2Pos p2 = b2OffsetPos( p1, b2MulSV( draw->forceScale * force, normal ) );
-								draw->DrawLineFcn( p1, p2, impulseColor, draw->context );
+								draw->drawLineFcn( p1, p2, impulseColor, draw->context );
 								snprintf( buffer, B2_ARRAY_COUNT( buffer ), "%.1f", force );
-								draw->DrawStringFcn( p1, buffer, b2_colorWhite, draw->context );
+								draw->drawStringFcn( p1, buffer, b2_colorWhite, draw->context );
 							}
 
 							if ( draw->drawContactFeatures )
 							{
 								snprintf( buffer, B2_ARRAY_COUNT( buffer ), "%d", mp->id );
-								draw->DrawStringFcn( p, buffer, b2_colorOrange, draw->context );
+								draw->drawStringFcn( p, buffer, b2_colorOrange, draw->context );
 							}
 
 							if ( draw->drawFrictionForces )
@@ -1780,9 +1791,9 @@ void b2World_Draw( b2WorldId worldId, b2DebugDraw* draw )
 								b2Vec2 tangent = b2RightPerp( normal );
 								b2Pos p1 = p;
 								b2Pos p2 = b2OffsetPos( p1, b2MulSV( draw->forceScale * force, tangent ) );
-								draw->DrawLineFcn( p1, p2, frictionColor, draw->context );
+								draw->drawLineFcn( p1, p2, frictionColor, draw->context );
 								snprintf( buffer, B2_ARRAY_COUNT( buffer ), "%.1f", force );
-								draw->DrawStringFcn( p1, buffer, b2_colorWhite, draw->context );
+								draw->drawStringFcn( p1, buffer, b2_colorWhite, draw->context );
 							}
 						}
 
@@ -1826,7 +1837,7 @@ void b2World_Draw( b2WorldId worldId, b2DebugDraw* draw )
 
 					if ( shapeCount > 0 )
 					{
-						draw->DrawBoundsFcn( aabb, b2_colorOrangeRed, draw->context );
+						draw->drawBoundsFcn( aabb, b2_colorOrangeRed, draw->context );
 					}
 
 					b2SetBit( &world->debugIslandSet, islandId );
@@ -2139,7 +2150,7 @@ bool b2Contact_IsValid( b2ContactId id )
 	return id.generation == contact->generation;
 }
 
-void b2World_EnableSleeping( b2WorldId worldId, bool flag )
+void b2World_EnableSleep( b2WorldId worldId, bool flag )
 {
 	b2World* world = b2GetWorldFromId( worldId );
 	B2_ASSERT( world->locked == false );
@@ -2148,7 +2159,7 @@ void b2World_EnableSleeping( b2WorldId worldId, bool flag )
 		return;
 	}
 
-	B2_REC( world, WorldEnableSleeping, worldId, flag );
+	B2_REC( world, WorldEnableSleep, worldId, flag );
 
 	if ( flag == world->enableSleep )
 	{
@@ -2171,7 +2182,7 @@ void b2World_EnableSleeping( b2WorldId worldId, bool flag )
 	}
 }
 
-bool b2World_IsSleepingEnabled( b2WorldId worldId )
+bool b2World_IsSleepEnabled( b2WorldId worldId )
 {
 	b2World* world = b2GetWorldFromId( worldId );
 	return world->enableSleep;
@@ -2206,7 +2217,14 @@ void b2World_EnableSSE2Fallback( b2WorldId worldId, bool flag )
 		return;
 	}
 
+	world->enableSSE2Fallback = flag;
 	world->simdWidth = flag ? 4 : b2GetSIMDWidth();
+}
+
+bool b2World_IsSSE2FallbackEnabled( b2WorldId worldId )
+{
+	b2World* world = b2GetWorldFromId( worldId );
+	return world->enableSSE2Fallback;
 }
 
 int b2World_GetAwakeBodyCount( b2WorldId worldId )
@@ -2372,9 +2390,9 @@ float b2World_GetContactRecycleDistance( b2WorldId worldId )
 	return world->contactRecycleDistance;
 }
 
-void b2World_SetMaxLinearSpeed( b2WorldId worldId, float maximumLinearSpeed )
+void b2World_SetMaxLinearSpeed( b2WorldId worldId, float maxLinearSpeed )
 {
-	B2_CHECK_INPUT( b2IsValidFloat( maximumLinearSpeed ) && maximumLinearSpeed > 0.0f );
+	B2_CHECK_INPUT( b2IsValidFloat( maxLinearSpeed ) && maxLinearSpeed > 0.0f );
 
 	b2World* world = b2GetWorldFromId( worldId );
 	B2_ASSERT( world->locked == false );
@@ -2383,9 +2401,9 @@ void b2World_SetMaxLinearSpeed( b2WorldId worldId, float maximumLinearSpeed )
 		return;
 	}
 
-	B2_REC( world, WorldSetMaxLinearSpeed, worldId, maximumLinearSpeed );
+	B2_REC( world, WorldSetMaxLinearSpeed, worldId, maxLinearSpeed );
 
-	world->maxLinearSpeed = maximumLinearSpeed;
+	world->maxLinearSpeed = maxLinearSpeed;
 }
 
 float b2World_GetMaxLinearSpeed( b2WorldId worldId )
@@ -2823,16 +2841,14 @@ static bool TreeQueryCallback( int proxyId, uint64_t userData, void* context )
 	return result;
 }
 
-b2TreeStats b2World_OverlapAABB( b2WorldId worldId, b2Pos origin, b2AABB aabb, b2QueryFilter filter,
-								 b2OverlapResultCallbackFcn* fcn, void* context )
+void b2World_OverlapAABB( b2WorldId worldId, b2Pos origin, b2AABB aabb, b2QueryFilter filter,
+						  b2OverlapResultCallbackFcn* fcn, void* context )
 {
-	b2TreeStats treeStats = { 0 };
-
 	b2World* world = b2GetWorldFromId( worldId );
 	B2_ASSERT( world->locked == false );
 	if ( world->locked )
 	{
-		return treeStats;
+		return;
 	}
 
 	B2_ASSERT( b2IsValidPos( origin ) );
@@ -2859,21 +2875,14 @@ b2TreeStats b2World_OverlapAABB( b2WorldId worldId, b2Pos origin, b2AABB aabb, b
 
 	for ( int i = 0; i < b2_bodyTypeCount; ++i )
 	{
-		b2TreeStats treeResult = b2DynamicTree_OverlapAABB( world->broadPhase.trees + i, worldBox, filter.maskBits,
-															TreeQueryCallback, &worldContext );
-
-		treeStats.nodeVisits += treeResult.nodeVisits;
-		treeStats.leafVisits += treeResult.leafVisits;
+		b2DynamicTree_OverlapAABB( world->broadPhase.trees + i, worldBox, filter.maskBits, TreeQueryCallback, &worldContext );
 	}
 
 	if ( world->recording != NULL )
 	{
 		b2RecPatchU32( &recWriter.buf, recWriter.countOffset, recWriter.hitCount );
-		b2RecW_TREESTATS( &recWriter.buf, treeStats );
 		b2RecQueryCommit( world->recording, 0xE0, &recWriter );
 	}
-
-	return treeStats;
 }
 
 typedef struct WorldOverlapContext
@@ -2927,16 +2936,14 @@ static bool TreeOverlapCallback( int proxyId, uint64_t userData, void* context )
 	return result;
 }
 
-b2TreeStats b2World_OverlapShape( b2WorldId worldId, b2Pos origin, const b2ShapeProxy* proxy, b2QueryFilter filter,
-								  b2OverlapResultCallbackFcn* fcn, void* context )
+void b2World_OverlapShape( b2WorldId worldId, b2Pos origin, const b2ShapeProxy* proxy, b2QueryFilter filter,
+						   b2OverlapResultCallbackFcn* fcn, void* context )
 {
-	b2TreeStats treeStats = { 0 };
-
 	b2World* world = b2GetWorldFromId( worldId );
 	B2_ASSERT( world->locked == false );
 	if ( world->locked )
 	{
-		return treeStats;
+		return;
 	}
 
 	B2_ASSERT( b2IsValidPos( origin ) );
@@ -2963,21 +2970,14 @@ b2TreeStats b2World_OverlapShape( b2WorldId worldId, b2Pos origin, const b2Shape
 
 	for ( int i = 0; i < b2_bodyTypeCount; ++i )
 	{
-		b2TreeStats treeResult = b2DynamicTree_OverlapAABB( world->broadPhase.trees + i, aabb, filter.maskBits,
-															TreeOverlapCallback, &worldContext );
-
-		treeStats.nodeVisits += treeResult.nodeVisits;
-		treeStats.leafVisits += treeResult.leafVisits;
+		b2DynamicTree_OverlapAABB( world->broadPhase.trees + i, aabb, filter.maskBits, TreeOverlapCallback, &worldContext );
 	}
 
 	if ( world->recording != NULL )
 	{
 		b2RecPatchU32( &recWriter.buf, recWriter.countOffset, recWriter.hitCount );
-		b2RecW_TREESTATS( &recWriter.buf, treeStats );
 		b2RecQueryCommit( world->recording, 0xE1, &recWriter );
 	}
-
-	return treeStats;
 }
 
 typedef struct WorldRayCastContext
@@ -3032,16 +3032,14 @@ static float RayCastCallback( const b2RayCastInput* input, int proxyId, uint64_t
 	return input->maxFraction;
 }
 
-b2TreeStats b2World_CastRay( b2WorldId worldId, b2Pos origin, b2Vec2 translation, b2QueryFilter filter,
-							 b2CastResultCallbackFcn* fcn, void* context )
+void b2World_CastRay( b2WorldId worldId, b2Pos origin, b2Vec2 translation, b2QueryFilter filter,
+					  b2CastResultCallbackFcn* fcn, void* context )
 {
-	b2TreeStats treeStats = { 0 };
-
 	b2World* world = b2GetWorldFromId( worldId );
 	B2_ASSERT( world->locked == false );
 	if ( world->locked )
 	{
-		return treeStats;
+		return;
 	}
 
 	B2_ASSERT( b2IsValidPos( origin ) );
@@ -3070,10 +3068,7 @@ b2TreeStats b2World_CastRay( b2WorldId worldId, b2Pos origin, b2Vec2 translation
 
 	for ( int i = 0; i < b2_bodyTypeCount; ++i )
 	{
-		b2TreeStats treeResult = b2DynamicTree_CastRay( world->broadPhase.trees + i, &input, filter.maskBits,
-														RayCastCallback, &worldContext );
-		treeStats.nodeVisits += treeResult.nodeVisits;
-		treeStats.leafVisits += treeResult.leafVisits;
+		b2DynamicTree_CastRay( world->broadPhase.trees + i, &input, filter.maskBits, RayCastCallback, &worldContext );
 
 		if ( worldContext.fraction == 0.0f )
 		{
@@ -3086,11 +3081,8 @@ b2TreeStats b2World_CastRay( b2WorldId worldId, b2Pos origin, b2Vec2 translation
 	if ( world->recording != NULL )
 	{
 		b2RecPatchU32( &recWriter.buf, recWriter.countOffset, recWriter.hitCount );
-		b2RecW_TREESTATS( &recWriter.buf, treeStats );
 		b2RecQueryCommit( world->recording, 0xE2, &recWriter );
 	}
-
-	return treeStats;
 }
 
 // This callback finds the closest hit. This is the most common callback used in games.
@@ -3130,10 +3122,7 @@ b2RayResult b2World_CastRayClosest( b2WorldId worldId, b2Pos origin, b2Vec2 tran
 
 	for ( int i = 0; i < b2_bodyTypeCount; ++i )
 	{
-		b2TreeStats treeResult = b2DynamicTree_CastRay( world->broadPhase.trees + i, &input, filter.maskBits,
-														RayCastCallback, &worldContext );
-		result.nodeVisits += treeResult.nodeVisits;
-		result.leafVisits += treeResult.leafVisits;
+		b2DynamicTree_CastRay( world->broadPhase.trees + i, &input, filter.maskBits, RayCastCallback, &worldContext );
 
 		if ( worldContext.fraction == 0.0f )
 		{
@@ -3216,16 +3205,14 @@ static float ShapeCastCallback( const b2BoxCastInput* input, int proxyId, uint64
 	return input->maxFraction;
 }
 
-b2TreeStats b2World_CastShape( b2WorldId worldId, b2Pos origin, const b2ShapeProxy* proxy, b2Vec2 translation,
-							   b2QueryFilter filter, b2CastResultCallbackFcn* fcn, void* context )
+void b2World_CastShape( b2WorldId worldId, b2Pos origin, const b2ShapeProxy* proxy, b2Vec2 translation,
+						b2QueryFilter filter, b2CastResultCallbackFcn* fcn, void* context )
 {
-	b2TreeStats treeStats = { 0 };
-
 	b2World* world = b2GetWorldFromId( worldId );
 	B2_ASSERT( world->locked == false );
 	if ( world->locked )
 	{
-		return treeStats;
+		return;
 	}
 
 	B2_ASSERT( b2IsValidPos( origin ) );
@@ -3264,10 +3251,7 @@ b2TreeStats b2World_CastShape( b2WorldId worldId, b2Pos origin, const b2ShapePro
 
 	for ( int i = 0; i < b2_bodyTypeCount; ++i )
 	{
-		b2TreeStats treeResult = b2DynamicTree_CastBox( world->broadPhase.trees + i, &treeInput, filter.maskBits,
-														ShapeCastCallback, &worldContext );
-		treeStats.nodeVisits += treeResult.nodeVisits;
-		treeStats.leafVisits += treeResult.leafVisits;
+		b2DynamicTree_CastBox( world->broadPhase.trees + i, &treeInput, filter.maskBits, ShapeCastCallback, &worldContext );
 
 		if ( worldContext.fraction == 0.0f )
 		{
@@ -3280,11 +3264,8 @@ b2TreeStats b2World_CastShape( b2WorldId worldId, b2Pos origin, const b2ShapePro
 	if ( world->recording != NULL )
 	{
 		b2RecPatchU32( &recWriter.buf, recWriter.countOffset, recWriter.hitCount );
-		b2RecW_TREESTATS( &recWriter.buf, treeStats );
 		b2RecQueryCommit( world->recording, 0xE3, &recWriter );
 	}
-
-	return treeStats;
 }
 
 typedef struct WorldMoverCastContext
@@ -3501,20 +3482,32 @@ void b2World_SetCustomFilterCallback( b2WorldId worldId, b2CustomFilterCallbackF
 	world->customFilterContext = context;
 }
 
-void b2World_SetPreSolveCallback( b2WorldId worldId, b2PreSolveCallbackFcn* preSolveFcn,
-								  b2PreContinuousCallbackFcn* preContinuousFcn, void* context )
+void b2World_SetPreSolveCallback( b2WorldId worldId, b2PreSolveCallbackFcn* fcn, void* context )
 {
 	b2World* world = b2GetWorldFromId( worldId );
-	if ( ( preSolveFcn != NULL || preContinuousFcn != NULL ) && world->recording != NULL )
+	if ( fcn != NULL && world->recording != NULL )
 	{
 		printf( "b2World_SetPreSolveCallback: preSolve not supported while recording\n" );
 		B2_ASSERT( false && "preSolve callbacks are not supported while recording" );
 		return;
 	}
 
-	world->preSolveFcn = preSolveFcn;
-	world->preContinuousFcn = preContinuousFcn;
+	world->preSolveFcn = fcn;
 	world->preSolveContext = context;
+}
+
+void b2World_SetPreContinuousCallback( b2WorldId worldId, b2PreContinuousCallbackFcn* fcn, void* context )
+{
+	b2World* world = b2GetWorldFromId( worldId );
+	if ( fcn != NULL && world->recording != NULL )
+	{
+		printf( "b2World_SetPreContinuousCallback: preContinuous not supported while recording\n" );
+		B2_ASSERT( false && "preContinuous callbacks are not supported while recording" );
+		return;
+	}
+
+	world->preContinuousFcn = fcn;
+	world->preContinuousContext = context;
 }
 
 void b2World_SetGravity( b2WorldId worldId, b2Vec2 gravity )
@@ -3623,7 +3616,7 @@ static bool ExplosionCallback( int proxyId, uint64_t userData, void* context )
 	return true;
 }
 
-void b2World_Explode( b2WorldId worldId, const b2ExplosionDef* explosionDef )
+void b2World_Explode( b2WorldId worldId, const b2Explosion* explosionDef )
 {
 	uint64_t maskBits = explosionDef->maskBits;
 	b2Pos position = explosionDef->position;

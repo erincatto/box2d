@@ -239,7 +239,7 @@ public:
 
 	~ChainBuilder() override
 	{
-		b2FreeChains( &m_chainResult );
+		b2DestroyChains( &m_chainResult );
 	}
 
 	bool DrawControls() override

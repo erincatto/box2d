@@ -83,7 +83,7 @@ float b2DistanceJoint_GetUpperLimit( b2JointId jointId )
 	return joint->maxLength;
 }
 
-float b2DistanceJoint_GetCurrentLength( b2JointId jointId )
+float b2DistanceJoint_GetLength( b2JointId jointId )
 {
 	b2JointSim* base = b2GetJointSimCheckType( jointId, b2_distanceJoint );
 
@@ -205,23 +205,23 @@ bool b2DistanceJoint_IsMotorEnabled( b2JointId jointId )
 	return joint->distanceJoint.enableMotor;
 }
 
-void b2DistanceJoint_SetTargetMotorSpeed( b2JointId jointId, float motorSpeed )
+void b2DistanceJoint_SetMotorVelocity( b2JointId jointId, float motorVelocity )
 {
-	B2_CHECK_INPUT( b2IsValidFloat( motorSpeed ) );
+	B2_CHECK_INPUT( b2IsValidFloat( motorVelocity ) );
 
 	b2World* world = b2GetWorld( jointId.world0 );
-	B2_REC( world, DistanceJointSetTargetMotorSpeed, jointId, motorSpeed );
+	B2_REC( world, DistanceJointSetMotorVelocity, jointId, motorVelocity );
 	b2JointSim* joint = b2GetJointSimCheckType( jointId, b2_distanceJoint );
-	joint->distanceJoint.motorSpeed = motorSpeed;
+	joint->distanceJoint.motorSpeed = motorVelocity;
 }
 
-float b2DistanceJoint_GetTargetMotorSpeed( b2JointId jointId )
+float b2DistanceJoint_GetMotorVelocity( b2JointId jointId )
 {
 	b2JointSim* joint = b2GetJointSimCheckType( jointId, b2_distanceJoint );
 	return joint->distanceJoint.motorSpeed;
 }
 
-float b2DistanceJoint_GetCurrentMotorForce( b2JointId jointId )
+float b2DistanceJoint_GetMotorForce( b2JointId jointId )
 {
 	b2World* world = b2GetWorld( jointId.world0 );
 	b2JointSim* base = b2GetJointSimCheckType( jointId, b2_distanceJoint );
@@ -609,28 +609,28 @@ void b2DrawDistanceJoint( b2DebugDraw* draw, b2JointSim* base, b2WorldTransform 
 
 		if ( joint->minLength > B2_LINEAR_SLOP )
 		{
-			draw->DrawLineFcn( b2OffsetPos( pMin, b2Neg( offset ) ), b2OffsetPos( pMin, offset ), b2_colorLightGreen,
+			draw->drawLineFcn( b2OffsetPos( pMin, b2Neg( offset ) ), b2OffsetPos( pMin, offset ), b2_colorLightGreen,
 							   draw->context );
 		}
 
 		if ( joint->maxLength < B2_HUGE )
 		{
-			draw->DrawLineFcn( b2OffsetPos( pMax, b2Neg( offset ) ), b2OffsetPos( pMax, offset ), b2_colorRed, draw->context );
+			draw->drawLineFcn( b2OffsetPos( pMax, b2Neg( offset ) ), b2OffsetPos( pMax, offset ), b2_colorRed, draw->context );
 		}
 
 		if ( joint->minLength > B2_LINEAR_SLOP && joint->maxLength < B2_HUGE )
 		{
-			draw->DrawLineFcn( pMin, pMax, b2_colorGray, draw->context );
+			draw->drawLineFcn( pMin, pMax, b2_colorGray, draw->context );
 		}
 	}
 
-	draw->DrawLineFcn( pA, pB, b2_colorWhite, draw->context );
-	draw->DrawPointFcn( pA, 4.0f, b2_colorWhite, draw->context );
-	draw->DrawPointFcn( pB, 4.0f, b2_colorWhite, draw->context );
+	draw->drawLineFcn( pA, pB, b2_colorWhite, draw->context );
+	draw->drawPointFcn( pA, 4.0f, b2_colorWhite, draw->context );
+	draw->drawPointFcn( pB, 4.0f, b2_colorWhite, draw->context );
 
 	if ( joint->hertz > 0.0f && joint->enableSpring )
 	{
 		b2Pos pRest = b2OffsetPos( pA, b2MulSV( joint->length, axis ) );
-		draw->DrawPointFcn( pRest, 4.0f, b2_colorBlue, draw->context );
+		draw->drawPointFcn( pRest, 4.0f, b2_colorBlue, draw->context );
 	}
 }

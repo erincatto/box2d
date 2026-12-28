@@ -273,9 +273,9 @@ int TestWorldCoverage( void )
 	b2WorldId worldId = b2CreateWorld( &worldDef );
 	ENSURE( b2World_IsValid( worldId ) );
 
-	b2World_EnableSleeping( worldId, true );
-	b2World_EnableSleeping( worldId, false );
-	bool flag = b2World_IsSleepingEnabled( worldId );
+	b2World_EnableSleep( worldId, true );
+	b2World_EnableSleep( worldId, false );
+	bool flag = b2World_IsSleepEnabled( worldId );
 	ENSURE( flag == false );
 
 	b2World_EnableContinuous( worldId, false );
@@ -294,7 +294,7 @@ int TestWorldCoverage( void )
 	ENSURE( value == 100.0f );
 
 	b2World_SetCustomFilterCallback( worldId, CustomFilter, NULL );
-	b2World_SetPreSolveCallback( worldId, PreSolveStatic, NULL, NULL );
+	b2World_SetPreSolveCallback( worldId, PreSolveStatic, NULL );
 
 	b2Vec2 g = { 1.0f, 2.0f };
 	b2World_SetGravity( worldId, g );
@@ -302,7 +302,7 @@ int TestWorldCoverage( void )
 	ENSURE( v.x == g.x );
 	ENSURE( v.y == g.y );
 
-	b2ExplosionDef explosionDef = b2DefaultExplosionDef();
+	b2Explosion explosionDef = b2DefaultExplosion();
 	b2World_Explode( worldId, &explosionDef );
 
 	b2World_SetContactTuning( worldId, 10.0f, 2.0f, 4.0f );
@@ -573,10 +573,10 @@ static int EnableSleepFlagSyncTest( void )
 	bodyDef.enableSleep = false;
 	b2BodyId bodyId = b2CreateBody( worldId, &bodyDef );
 
-	ENSURE( b2Body_IsSleepingEnabled( bodyId ) == false );
+	ENSURE( b2Body_IsSleepEnabled( bodyId ) == false );
 
-	b2Body_EnableSleeping( bodyId, true );
-	ENSURE( b2Body_IsSleepingEnabled( bodyId ) == true );
+	b2Body_EnableSleep( bodyId, true );
+	ENSURE( b2Body_IsSleepEnabled( bodyId ) == true );
 
 	b2World_Step( worldId, 1.0f / 60.0f, 4 );
 
@@ -634,7 +634,7 @@ static int PreSolveRejectRecycleTest( void )
 	b2WorldId worldId = b2CreateWorld( &worldDef );
 
 	bool reject = true;
-	b2World_SetPreSolveCallback( worldId, PreSolveReject, NULL, &reject );
+	b2World_SetPreSolveCallback( worldId, PreSolveReject, &reject );
 
 	b2BodyDef bodyDef = b2DefaultBodyDef();
 	bodyDef.position = (b2Pos){ 0.0f, -0.5f };
@@ -693,7 +693,7 @@ static int PreSolveToggleTest( void )
 	b2WorldId worldId = b2CreateWorld( &worldDef );
 
 	int preSolveCount = 0;
-	b2World_SetPreSolveCallback( worldId, CountingPreSolve, NULL, &preSolveCount );
+	b2World_SetPreSolveCallback( worldId, CountingPreSolve, &preSolveCount );
 
 	b2BodyDef bodyDef = b2DefaultBodyDef();
 	bodyDef.position = (b2Pos){ 0.0f, -0.5f };
@@ -761,7 +761,7 @@ static int SetBulletDriftTest( void )
 		b2Body_SetBullet( bodyId, true );
 		ENSURE( b2Body_IsBullet( bodyId ) == true );
 
-		b2Body_SetFixedRotation( bodyId, true );
+		b2Body_SetRotationFixed( bodyId, true );
 
 		ENSURE( b2Body_IsBullet( bodyId ) == true );
 	}
@@ -777,7 +777,7 @@ static int SetBulletDriftTest( void )
 		b2Body_SetBullet( bodyId, false );
 		ENSURE( b2Body_IsBullet( bodyId ) == false );
 
-		b2Body_SetFixedRotation( bodyId, true );
+		b2Body_SetRotationFixed( bodyId, true );
 
 		ENSURE( b2Body_IsBullet( bodyId ) == false );
 	}
@@ -959,11 +959,11 @@ static int PairTeleport( int workerCount )
 	StepPairWorld( worldId );
 	ENSURE( PairContactCount( worldId ) == 0 );
 
-	b2Body_SetTransform( mover.bodyId, (b2Pos){ 0.5f, 0.0f }, b2Rot_identity );
+	b2Body_SetTransform( mover.bodyId, (b2WorldTransform){ { 0.5f, 0.0f }, b2Rot_identity } );
 	StepPairWorld( worldId );
 	ENSURE( PairContactCount( worldId ) == 1 );
 
-	b2Body_SetTransform( wall.bodyId, (b2Pos){ 20.5f, 0.0f }, b2Rot_identity );
+	b2Body_SetTransform( wall.bodyId, (b2WorldTransform){ { 20.5f, 0.0f }, b2Rot_identity } );
 	StepPairWorld( worldId );
 	ENSURE( PairContactCount( worldId ) == 2 );
 
@@ -973,7 +973,7 @@ static int PairTeleport( int workerCount )
 	StepPairWorld( worldId );
 	ENSURE( PairContactCount( worldId ) == 2 );
 
-	b2Body_SetTransform( pusher.bodyId, (b2Pos){ 40.5f, 0.0f }, b2Rot_identity );
+	b2Body_SetTransform( pusher.bodyId, (b2WorldTransform){ { 40.5f, 0.0f }, b2Rot_identity } );
 	StepPairWorld( worldId );
 	ENSURE( PairContactCount( worldId ) == 3 );
 
@@ -1041,11 +1041,11 @@ static int PairCollideConnected( int workerCount )
 	StepPairWorld( worldId );
 	ENSURE( PairContactCount( worldId ) == 0 );
 
-	b2Joint_SetCollideConnected( jointId, true );
+	b2Joint_EnableCollision( jointId, true );
 	StepPairWorld( worldId );
 	ENSURE( PairContactCount( worldId ) == 1 );
 
-	b2Joint_SetCollideConnected( jointId, false );
+	b2Joint_EnableCollision( jointId, false );
 	StepPairWorld( worldId );
 	ENSURE( PairContactCount( worldId ) == 0 );
 
@@ -1058,7 +1058,7 @@ static int PairCollideConnected( int workerCount )
 	StepPairWorld( worldId );
 	ENSURE( PairContactCount( worldId ) == 0 );
 
-	b2Joint_SetCollideConnected( wallJointId, true );
+	b2Joint_EnableCollision( wallJointId, true );
 	StepPairWorld( worldId );
 	ENSURE( PairContactCount( worldId ) == 1 );
 
@@ -1181,20 +1181,20 @@ static int PairEnable( int workerCount )
 	StepPairWorld( worldId );
 	ENSURE( PairContactCount( worldId ) == 1 );
 
-	b2Body_Disable( box.bodyId );
+	b2Body_SetEnabled( box.bodyId, false );
 	StepPairWorld( worldId );
 	ENSURE( PairContactCount( worldId ) == 0 );
 
-	b2Body_Enable( box.bodyId );
+	b2Body_SetEnabled( box.bodyId, true );
 	StepPairWorld( worldId );
 	ENSURE( PairContactCount( worldId ) == 1 );
 
 	// The static side, the resting box has no mark of its own
-	b2Body_Disable( ground.bodyId );
+	b2Body_SetEnabled( ground.bodyId, false );
 	StepPairWorld( worldId );
 	ENSURE( PairContactCount( worldId ) == 0 );
 
-	b2Body_Enable( ground.bodyId );
+	b2Body_SetEnabled( ground.bodyId, true );
 	StepPairWorld( worldId );
 	ENSURE( PairContactCount( worldId ) == 1 );
 
@@ -1511,7 +1511,7 @@ static int LocatorSleepingNeighbor( int workerCount, uint64_t* hash )
 
 	// The fat boxes overlap across a tenth of a meter, well past the speculative distance
 	b2BodyId mover = CreateLocatorBox( worldId, b2_kinematicBody, 1.1f, 0.5f );
-	b2Body_EnableSleeping( mover, false );
+	b2Body_EnableSleep( mover, false );
 
 	ENSURE( StepUntilAsleep( worldId, sleeper, 600 ) );
 	ENSURE( b2Body_IsAwake( mover ) );
@@ -1559,11 +1559,11 @@ static int LocatorTypeChange( int workerCount, uint64_t* hash )
 	StepLocatorWorld( worldId, 30 );
 	ENSURE( b2Body_GetType( subject ) == b2_dynamicBody );
 
-	b2Body_Disable( subject );
+	b2Body_SetEnabled( subject, false );
 	StepLocatorWorld( worldId, 10 );
 	ENSURE( b2Body_IsEnabled( subject ) == false );
 
-	b2Body_Enable( subject );
+	b2Body_SetEnabled( subject, true );
 	StepLocatorWorld( worldId, 30 );
 	ENSURE( b2Body_IsEnabled( subject ) );
 
@@ -1585,7 +1585,7 @@ static int LocatorSetMerge( int workerCount, uint64_t* hash )
 	b2BodyId right = CreateLocatorBox( worldId, b2_dynamicBody, 5.0f, 0.5f );
 
 	b2BodyId watcher = CreateLocatorBox( worldId, b2_kinematicBody, -3.9f, 0.5f );
-	b2Body_EnableSleeping( watcher, false );
+	b2Body_EnableSleep( watcher, false );
 
 	ENSURE( StepUntilAsleep( worldId, left, 600 ) );
 	ENSURE( b2Body_IsAwake( right ) == false );
@@ -1595,7 +1595,7 @@ static int LocatorSetMerge( int workerCount, uint64_t* hash )
 	b2DistanceJointDef jointDef = b2DefaultDistanceJointDef();
 	jointDef.base.bodyIdA = left;
 	jointDef.base.bodyIdB = right;
-	jointDef.length = 10.0f;
+	jointDef.restLength = 10.0f;
 	b2JointId jointId = b2CreateDistanceJoint( worldId, &jointDef );
 
 	ENSURE( b2Body_IsAwake( left ) == false );
@@ -1633,10 +1633,10 @@ static int LocatorFastBody( int workerCount, uint64_t* hash )
 	StepLocatorWorld( worldId, 4 );
 	ENSURE( (float)b2Body_GetPosition( bullet ).x > 2.0f );
 
-	b2Body_EnableSleeping( bullet, false );
+	b2Body_EnableSleep( bullet, false );
 	StepLocatorWorld( worldId, 4 );
 
-	b2Body_EnableSleeping( bullet, true );
+	b2Body_EnableSleep( bullet, true );
 	StepLocatorWorld( worldId, 30 );
 
 	// It stopped at the wall instead of tunneling through
@@ -1801,9 +1801,9 @@ static int NonDynamicJointDisableTest( void )
 	b2Body_SetType( bodyIdB, b2_kinematicBody );
 	b2World_Step( worldId, 1.0f / 60.0f, 4 );
 
-	b2Body_Disable( bodyIdB );
+	b2Body_SetEnabled( bodyIdB, false );
 	b2World_Step( worldId, 1.0f / 60.0f, 4 );
-	b2Body_Enable( bodyIdB );
+	b2Body_SetEnabled( bodyIdB, true );
 	b2World_Step( worldId, 1.0f / 60.0f, 4 );
 	ENSURE( b2Joint_IsValid( weldId ) );
 
@@ -1825,8 +1825,8 @@ static int NonDynamicJointDisableTest( void )
 	revoluteDef.base.bodyIdB = bodyIdC;
 	b2JointId revoluteId = b2CreateRevoluteJoint( worldId, &revoluteDef );
 
-	b2Body_Disable( bodyIdC );
-	b2Body_Enable( bodyIdC );
+	b2Body_SetEnabled( bodyIdC, false );
+	b2Body_SetEnabled( bodyIdC, true );
 	b2World_Step( worldId, 1.0f / 60.0f, 4 );
 	ENSURE( b2GetJointFullId( world, revoluteId )->setIndex == b2_staticSet );
 
@@ -1861,9 +1861,9 @@ static int StaleMoveIndexSleepTest( void )
 	b2World_Step( worldId, 1.0f / 60.0f, 4 );
 
 	// Disable and enable leave an index that now belongs to another body
-	b2Body_Disable( bodyIds[0] );
+	b2Body_SetEnabled( bodyIds[0], false );
 	b2World_Step( worldId, 1.0f / 60.0f, 4 );
-	b2Body_Enable( bodyIds[0] );
+	b2Body_SetEnabled( bodyIds[0], true );
 	b2Body_SetAwake( bodyIds[0], false );
 	ENSURE( b2Body_IsAwake( bodyIds[0] ) == false );
 
@@ -1875,9 +1875,9 @@ static int StaleMoveIndexSleepTest( void )
 	}
 
 	// Disable and enable leave an index past the end of the events
-	b2Body_Disable( bodyIds[15] );
+	b2Body_SetEnabled( bodyIds[15], false );
 	b2World_Step( worldId, 1.0f / 60.0f, 4 );
-	b2Body_Enable( bodyIds[15] );
+	b2Body_SetEnabled( bodyIds[15], true );
 	b2Body_SetAwake( bodyIds[15], false );
 	ENSURE( b2Body_IsAwake( bodyIds[15] ) == false );
 
@@ -1985,7 +1985,7 @@ static b2JointId CreateReleaseJoint( b2BodyId groundId, b2BodyId bodyId, int rel
 			def.base.bodyIdA = groundId;
 			def.base.bodyIdB = bodyId;
 			def.base.localFrameA.p = (b2Vec2){ 0.0f, 6.0f };
-			def.length = 2.0f;
+			def.restLength = 2.0f;
 			def.enableSpring = true;
 			if ( releaseCase == e_distanceHertz )
 			{
@@ -1995,7 +1995,7 @@ static b2JointId CreateReleaseJoint( b2BodyId groundId, b2BodyId bodyId, int rel
 			else
 			{
 				def.enableLimit = true;
-				def.maxLength = 2.0f;
+				def.upperLength = 2.0f;
 			}
 			return b2CreateDistanceJoint( b2Body_GetWorld( groundId ), &def );
 		}
@@ -2249,7 +2249,7 @@ static int ShapeApplyBuoyancyTest( void )
 	ENSURE( b2Body_IsAwake( boxBodyId ) );
 
 	// A disabled body is ignored rather than woken
-	b2Body_Disable( boxBodyId );
+	b2Body_SetEnabled( boxBodyId, false );
 	b2Shape_ApplyBuoyancy( boxShapeId, up, waterPosition, 2.0f, b2Vec2_zero, 2.0f, 1.0f, true );
 	b2Shape_ApplyWind( boxShapeId, (b2Vec2){ 10.0f, 0.0f }, 1.0f, 1.0f, true );
 	ENSURE( b2Body_IsEnabled( boxBodyId ) == false );
@@ -2454,7 +2454,7 @@ static int ShapeMaterialRecycleTest( void )
 	ENSURE( b2World_GetCounters( worldId ).recycledContactCount > 0 );
 
 	b2SurfaceMaterial material = b2Shape_GetSurfaceMaterial( groundShapeId );
-	material.tangentSpeed = 1.0f;
+	material.tangentVelocity = 1.0f;
 	b2Shape_SetSurfaceMaterial( groundShapeId, &material );
 
 	for ( int i = 0; i < 60; ++i )

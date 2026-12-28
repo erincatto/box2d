@@ -1369,7 +1369,7 @@ public:
 		if ( result->count < 32 )
 		{
 			b2AABB aabb = b2Shape_GetBounds( shapeId );
-			result->points[result->count] = b2AABB_Center( aabb );
+			result->points[result->count] = b2AABB_GetCenter( aabb );
 			result->count += 1;
 		}
 
@@ -1383,8 +1383,6 @@ public:
 		b2QueryFilter filter = b2DefaultQueryFilter();
 		filter.maskBits = 1;
 		int hitCount = 0;
-		int nodeVisits = 0;
-		int leafVisits = 0;
 		float ms = 0.0f;
 		int sampleCount = (int)m_origins.size();
 
@@ -1406,8 +1404,6 @@ public:
 					drawResult = result;
 				}
 
-				nodeVisits += result.nodeVisits;
-				leafVisits += result.leafVisits;
 				hitCount += result.hit ? 1 : 0;
 			}
 
@@ -1437,16 +1433,13 @@ public:
 				b2Vec2 translation = m_translations[i];
 
 				CastResult result;
-				b2TreeStats traversalResult =
-					b2World_CastShape( m_worldId, m_origins[i], &proxy, translation, filter, CastCallback, &result );
+				b2World_CastShape( m_worldId, m_origins[i], &proxy, translation, filter, CastCallback, &result );
 
 				if ( i == m_drawIndex )
 				{
 					drawResult = result;
 				}
 
-				nodeVisits += traversalResult.nodeVisits;
-				leafVisits += traversalResult.leafVisits;
 				hitCount += result.hit ? 1 : 0;
 			}
 
@@ -1479,16 +1472,13 @@ public:
 				b2AABB aabb = { -extent, extent };
 
 				result.count = 0;
-				b2TreeStats traversalResult =
-					b2World_OverlapAABB( m_worldId, m_origins[i], aabb, filter, OverlapCallback, &result );
+				b2World_OverlapAABB( m_worldId, m_origins[i], aabb, filter, OverlapCallback, &result );
 
 				if ( i == m_drawIndex )
 				{
 					drawResult = result;
 				}
 
-				nodeVisits += traversalResult.nodeVisits;
-				leafVisits += traversalResult.leafVisits;
 				hitCount += result.count;
 			}
 
@@ -1511,7 +1501,7 @@ public:
 		}
 
 		DrawScreenTextLine( "build time ms = %g", m_buildTime );
-		DrawScreenTextLine( "hit count = %d, node visits = %d, leaf visits = %d", hitCount, nodeVisits, leafVisits );
+		DrawScreenTextLine( "hit count = %d", hitCount );
 		DrawScreenTextLine( "total ms = %.3f", ms );
 		DrawScreenTextLine( "min total ms = %.3f", m_minTime );
 
@@ -1712,7 +1702,7 @@ public:
 				b2SimplexCache cache = {};
 				input.transform = b2InvMulWorldTransforms( m_transformAs[i], m_transformBs[i] );
 				m_outputs[i] = b2ComputeShapeDistance( &input, &cache, nullptr, 0 );
-				totalIterations += m_outputs[i].iterations;
+				totalIterations += m_outputs[i].iterationCount;
 			}
 
 			float ms = b2GetMilliseconds( start );
@@ -2133,8 +2123,6 @@ public:
 		m_minTime = 1e6f;
 		m_lastTime = 0.0f;
 		m_hitCount = 0;
-		m_nodeVisits = 0;
-		m_leafVisits = 0;
 	}
 
 	bool DrawControls() override
@@ -2149,14 +2137,10 @@ public:
 	{
 		if ( m_context->pause == false || m_context->singleStep > 0 )
 		{
-			b2TreeStats before = GetQueryBenchmarkStats();
 			uint64_t ticks = b2GetTicks();
 			m_hitCount = (int)StepQueries( m_worldId, m_stepCount );
 			m_lastTime = b2GetMilliseconds( ticks );
 			m_minTime = b2MinFloat( m_minTime, m_lastTime );
-			b2TreeStats after = GetQueryBenchmarkStats();
-			m_nodeVisits = after.nodeVisits - before.nodeVisits;
-			m_leafVisits = after.leafVisits - before.leafVisits;
 		}
 
 		Sample::Step();
@@ -2177,7 +2161,6 @@ public:
 		DrawBounds( m_context->draw, box, b2_colorWhite );
 
 		DrawScreenTextLine( "%d queries of each kind and filter, %d hits", GetQueryBenchmarkCount(), m_hitCount );
-		DrawScreenTextLine( "node visits = %d, leaf visits = %d", m_nodeVisits, m_leafVisits );
 		DrawScreenTextLine( "queries ms = %.3f, min = %.3f", m_lastTime, m_minTime );
 	}
 
@@ -2190,8 +2173,6 @@ public:
 	float m_minTime;
 	float m_lastTime;
 	int m_hitCount;
-	int m_nodeVisits;
-	int m_leafVisits;
 };
 
 static int benchmarkQueries = RegisterSampleWithCapacity( "Benchmark", "Queries", BenchmarkQueries::Create, GetQueriesCapacity );

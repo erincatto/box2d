@@ -195,7 +195,7 @@ static b2WorldId CreateBouncePile( int workerCount, bool sse2Fallback )
 	b2BodyDef groundDef = b2DefaultBodyDef();
 	b2BodyId groundId = b2CreateBody( worldId, &groundDef );
 	b2ShapeDef groundShapeDef = b2DefaultShapeDef();
-	groundShapeDef.material.tangentSpeed = 0.5f;
+	groundShapeDef.material.tangentVelocity = 0.5f;
 	b2Segment segment = { { -40.0f, 0.0f }, { 40.0f, 0.0f } };
 	b2CreateSegmentShape( groundId, &groundShapeDef, &segment );
 
@@ -263,12 +263,34 @@ static int SIMDWidthTest( void )
 	return 0;
 }
 
+// The state hash must not depend on the worker count. The pile is large enough to churn
+// contacts within each graph color.
+static int WorkerCountStateHashTest( void )
+{
+	b2WorldId serialId = CreateBouncePile( 1, false );
+	b2WorldId threadedId = CreateBouncePile( 4, false );
+
+	float timeStep = 1.0f / 60.0f;
+	for ( int i = 0; i < 60; ++i )
+	{
+		b2World_Step( serialId, timeStep, 4 );
+		b2World_Step( threadedId, timeStep, 4 );
+		ENSURE( b2World_GetStateHash( serialId ) == b2World_GetStateHash( threadedId ) );
+	}
+
+	b2DestroyWorld( serialId );
+	b2DestroyWorld( threadedId );
+
+	return 0;
+}
+
 int DeterminismTest( void )
 {
 	RUN_SUBTEST( MultithreadingTest );
 	RUN_SUBTEST( BuiltInSchedulerTest );
 	RUN_SUBTEST( CrossPlatformTest );
 	RUN_SUBTEST( SIMDWidthTest );
+	RUN_SUBTEST( WorkerCountStateHashTest );
 
 	return 0;
 }

@@ -240,7 +240,8 @@ Register these callbacks before simulation. Either can be null.
 
 ```c
 // Elsewhere
-b2World_SetPreSolveCallback(myWorldId, MyPreSolve, MyPreSolveContinuous, myGame);
+b2World_SetPreSolveCallback(myWorldId, MyPreSolve, myGame);
+b2World_SetPreContinuousCallback(myWorldId, MyPreSolveContinuous, myGame);
 ```
 
 The contact will be re-enabled each time through collision processing (unless recycled), so you will

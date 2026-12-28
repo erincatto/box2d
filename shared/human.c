@@ -647,7 +647,7 @@ void Human_SetScale( Human* human, float scale )
 			// Scale the bone offset from the root in float, the offset is bone scale
 			b2WorldTransform worldTransform = b2Body_GetTransform( bone->bodyId );
 			b2Vec2 d = b2MulSV( ratio, b2SubPos( worldTransform.p, origin ) );
-			b2Body_SetTransform( bone->bodyId, b2OffsetPos( origin, d ), worldTransform.q );
+			b2Body_SetTransform( bone->bodyId, (b2WorldTransform){ b2OffsetPos( origin, d ), worldTransform.q } );
 
 			b2Transform localFrameA = b2Joint_GetLocalFrameA( bone->jointId );
 			b2Transform localFrameB = b2Joint_GetLocalFrameB( bone->jointId );

@@ -50,7 +50,7 @@ b2Recording_SaveToFile( recording, "session.b2rec" );
 
 // or fwrite the bytes yourself:
 // const uint8_t* data = b2Recording_GetData( recording );
-// int size = b2Recording_GetSize( recording );
+// size_t size = b2Recording_GetSize( recording );
 
 b2DestroyRecording( recording );
 ```

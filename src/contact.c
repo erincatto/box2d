@@ -69,7 +69,6 @@ b2ContactData b2Contact_GetData( b2ContactId contactId )
 	const b2Shape* shapeB = b2Array_Get( world->shapes, contact->shapeIdB );
 
 	b2ContactData data = {
-		.contactId = contactId,
 		.shapeIdA =
 			{
 				.index1 = shapeA->id + 1,
@@ -82,6 +81,7 @@ b2ContactData b2Contact_GetData( b2ContactId contactId )
 				.world0 = (uint16_t)contactId.world0,
 				.generation = shapeB->generation,
 			},
+		.contactId = contactId,
 		.manifold = contactSim->manifold,
 	};
 
@@ -370,8 +370,8 @@ void b2CreateContact( b2World* world, b2Shape* shapeA, b2Shape* shapeB )
 	}
 	else
 	{
-		contactSim->friction = world->frictionCallback( shapeA->material.friction, shapeA->material.userMaterialId,
-														shapeB->material.friction, shapeB->material.userMaterialId );
+		contactSim->friction = world->frictionCallback( shapeA->material.friction, shapeA->material.userMaterial,
+														shapeB->material.friction, shapeB->material.userMaterial );
 	}
 
 	if ( world->restitutionCallback == NULL )
@@ -381,8 +381,8 @@ void b2CreateContact( b2World* world, b2Shape* shapeA, b2Shape* shapeB )
 	else
 	{
 		contactSim->restitution =
-			world->restitutionCallback( shapeA->material.restitution, shapeA->material.userMaterialId,
-										shapeB->material.restitution, shapeB->material.userMaterialId );
+			world->restitutionCallback( shapeA->material.restitution, shapeA->material.userMaterial,
+										shapeB->material.restitution, shapeB->material.userMaterial );
 	}
 
 	contactSim->tangentSpeed = 0.0f;
@@ -611,8 +611,8 @@ bool b2UpdateContact( b2World* world, b2ContactSim* contactSim, b2Shape* shapeA,
 	}
 	else
 	{
-		contactSim->friction = world->frictionCallback( shapeA->material.friction, shapeA->material.userMaterialId,
-														shapeB->material.friction, shapeB->material.userMaterialId );
+		contactSim->friction = world->frictionCallback( shapeA->material.friction, shapeA->material.userMaterial,
+														shapeB->material.friction, shapeB->material.userMaterial );
 	}
 
 	if ( world->restitutionCallback == NULL )
@@ -622,8 +622,8 @@ bool b2UpdateContact( b2World* world, b2ContactSim* contactSim, b2Shape* shapeA,
 	else
 	{
 		contactSim->restitution =
-			world->restitutionCallback( shapeA->material.restitution, shapeA->material.userMaterialId,
-										shapeB->material.restitution, shapeB->material.userMaterialId );
+			world->restitutionCallback( shapeA->material.restitution, shapeA->material.userMaterial,
+										shapeB->material.restitution, shapeB->material.userMaterial );
 	}
 
 	if ( shapeA->material.rollingResistance > 0.0f || shapeB->material.rollingResistance > 0.0f )
@@ -639,7 +639,7 @@ bool b2UpdateContact( b2World* world, b2ContactSim* contactSim, b2Shape* shapeA,
 		contactSim->rollingResistance = 0.0f;
 	}
 
-	contactSim->tangentSpeed = shapeA->material.tangentSpeed + shapeB->material.tangentSpeed;
+	contactSim->tangentSpeed = shapeA->material.tangentVelocity + shapeB->material.tangentVelocity;
 
 	int pointCount = contactSim->manifold.pointCount;
 	bool touching = pointCount > 0;

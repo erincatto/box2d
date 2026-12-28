@@ -164,17 +164,17 @@ bool b2RevoluteJoint_IsMotorEnabled( b2JointId jointId )
 	return joint->revoluteJoint.enableMotor;
 }
 
-void b2RevoluteJoint_SetTargetMotorSpeed( b2JointId jointId, float motorSpeed )
+void b2RevoluteJoint_SetMotorVelocity( b2JointId jointId, float motorVelocity )
 {
-	B2_CHECK_INPUT( b2IsValidFloat( motorSpeed ) );
+	B2_CHECK_INPUT( b2IsValidFloat( motorVelocity ) );
 
 	b2World* world = b2GetWorld( jointId.world0 );
-	B2_REC( world, RevoluteJointSetTargetMotorSpeed, jointId, motorSpeed );
+	B2_REC( world, RevoluteJointSetMotorVelocity, jointId, motorVelocity );
 	b2JointSim* joint = b2GetJointSimCheckType( jointId, b2_revoluteJoint );
-	joint->revoluteJoint.motorSpeed = motorSpeed;
+	joint->revoluteJoint.motorSpeed = motorVelocity;
 }
 
-float b2RevoluteJoint_GetTargetMotorSpeed( b2JointId jointId )
+float b2RevoluteJoint_GetMotorVelocity( b2JointId jointId )
 {
 	b2JointSim* joint = b2GetJointSimCheckType( jointId, b2_revoluteJoint );
 	return joint->revoluteJoint.motorSpeed;
@@ -212,7 +212,7 @@ float b2RevoluteJoint_GetMaxSpringTorque( b2JointId jointId )
 	return joint->revoluteJoint.maxSpringTorque;
 }
 
-float b2RevoluteJoint_GetCurrentAngle( b2JointId jointId )
+float b2RevoluteJoint_GetAngle( b2JointId jointId )
 {
 	b2World* world = b2GetWorld( jointId.world0 );
 	b2JointSim* jointSim = b2GetJointSimCheckType( jointId, b2_revoluteJoint );
@@ -223,7 +223,7 @@ float b2RevoluteJoint_GetCurrentAngle( b2JointId jointId )
 	return angle;
 }
 
-float b2RevoluteJoint_GetCurrentSpeed( b2JointId jointId )
+float b2RevoluteJoint_GetVelocity( b2JointId jointId )
 {
 	b2World* world = b2GetWorld( jointId.world0 );
 	b2JointSim* base = b2GetJointSimCheckType( jointId, b2_revoluteJoint );
@@ -239,7 +239,7 @@ float b2RevoluteJoint_GetCurrentSpeed( b2JointId jointId )
 	return wB - wA;
 }
 
-float b2RevoluteJoint_GetCurrentMotorTorque( b2JointId jointId )
+float b2RevoluteJoint_GetMotorTorque( b2JointId jointId )
 {
 	b2World* world = b2GetWorld( jointId.world0 );
 	b2JointSim* joint = b2GetJointSimCheckType( jointId, b2_revoluteJoint );
@@ -535,7 +535,7 @@ void b2SolveRevoluteJoint( b2JointSim* base, b2StepContext* context, bool useBia
 		K.cy.x = -rA.y * rA.x * iA - rB.y * rB.x * iB;
 		K.cx.y = K.cy.x;
 		K.cy.y = mA + mB + rA.x * rA.x * iA + rB.x * rB.x * iB;
-		b2Vec2 b = b2Solve22( K, b2Add( Cdot, bias ) );
+		b2Vec2 b = b2SolveMat22( K, b2Add( Cdot, bias ) );
 
 		b2Vec2 impulse;
 		impulse.x = -massScale * b.x - impulseScale * joint->linearImpulse.x;
@@ -573,21 +573,21 @@ void b2DrawRevoluteJoint( b2DebugDraw* draw, b2JointSim* base, b2WorldTransform 
 	b2WorldTransform frameB = b2MulWorldTransforms( transformB, base->localFrameB );
 
 	const float radius = 0.25f * drawScale;
-	draw->DrawCircleFcn( frameB.p, radius, b2_colorGray, draw->context );
+	draw->drawCircleFcn( frameB.p, radius, b2_colorGray, draw->context );
 
 	b2Vec2 rx = { radius, 0.0f };
 	b2Vec2 r = b2RotateVector( frameA.q, rx );
-	draw->DrawLineFcn( frameA.p, b2OffsetPos( frameA.p, r ), b2_colorGray, draw->context );
+	draw->drawLineFcn( frameA.p, b2OffsetPos( frameA.p, r ), b2_colorGray, draw->context );
 
 	r = b2RotateVector( frameB.q, rx );
-	draw->DrawLineFcn( frameB.p, b2OffsetPos( frameB.p, r ), b2_colorBlue, draw->context );
+	draw->drawLineFcn( frameB.p, b2OffsetPos( frameB.p, r ), b2_colorBlue, draw->context );
 
 	if ( draw->drawJointExtras )
 	{
 		float jointAngle = b2RelativeAngle( frameA.q, frameB.q );
 		char buffer[32];
 		snprintf( buffer, 32, " %.1f deg", 180.0f * jointAngle / B2_PI );
-		draw->DrawStringFcn( b2OffsetPos( frameA.p, r ), buffer, b2_colorWhite, draw->context );
+		draw->drawStringFcn( b2OffsetPos( frameA.p, r ), buffer, b2_colorWhite, draw->context );
 	}
 
 	float lowerAngle = joint->lowerAngle;
@@ -601,24 +601,24 @@ void b2DrawRevoluteJoint( b2DebugDraw* draw, b2JointSim* base, b2WorldTransform 
 		b2Rot rotHi = b2MulRot( frameA.q, b2MakeRot( upperAngle ) );
 		b2Vec2 rhi = b2RotateVector( rotHi, rx );
 
-		draw->DrawLineFcn( frameB.p, b2OffsetPos( frameB.p, rlo ), b2_colorGreen, draw->context );
-		draw->DrawLineFcn( frameB.p, b2OffsetPos( frameB.p, rhi ), b2_colorRed, draw->context );
+		draw->drawLineFcn( frameB.p, b2OffsetPos( frameB.p, rlo ), b2_colorGreen, draw->context );
+		draw->drawLineFcn( frameB.p, b2OffsetPos( frameB.p, rhi ), b2_colorRed, draw->context );
 	}
 
 	if ( joint->enableSpring )
 	{
 		b2Rot q = b2MulRot( frameA.q, b2MakeRot( joint->targetAngle ) );
 		b2Vec2 v = b2RotateVector( q, rx );
-		draw->DrawLineFcn( frameB.p, b2OffsetPos( frameB.p, v ), b2_colorViolet, draw->context );
+		draw->drawLineFcn( frameB.p, b2OffsetPos( frameB.p, v ), b2_colorViolet, draw->context );
 	}
 
 	b2HexColor color = b2_colorGold;
-	draw->DrawLineFcn( frameA.p, frameB.p, color, draw->context );
+	draw->drawLineFcn( frameA.p, frameB.p, color, draw->context );
 
 	if ( draw->drawJointExtras )
 	{
-		draw->DrawLineFcn( transformA.p, frameA.p, color, draw->context );
-		draw->DrawLineFcn( transformB.p, frameB.p, color, draw->context );
+		draw->drawLineFcn( transformA.p, frameA.p, color, draw->context );
+		draw->drawLineFcn( transformB.p, frameB.p, color, draw->context );
 	}
 
 	// char buffer[32];

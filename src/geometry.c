@@ -13,7 +13,7 @@
 
 _Static_assert( B2_MAX_POLYGON_VERTICES > 2, "must be 3 or more" );
 
-bool b2IsValidRay( const b2RayCastInput* input )
+bool b2IsValidRayCastInput( const b2RayCastInput* input )
 {
 	bool isValid = b2IsValidVec2( input->origin ) && b2IsValidVec2( input->translation ) &&
 				   b2IsValidFloat( input->maxFraction ) && 0.0f <= input->maxFraction && input->maxFraction < B2_HUGE;
@@ -203,7 +203,7 @@ b2Polygon b2MakeOffsetRoundedBox( float halfWidth, float halfHeight, b2Vec2 cent
 	return shape;
 }
 
-b2Polygon b2TransformPolygon( b2Transform transform, const b2Polygon* polygon )
+b2Polygon b2TransformPolygon( const b2Polygon* polygon, b2Transform transform )
 {
 	b2Polygon p = *polygon;
 
@@ -399,10 +399,11 @@ b2MassData b2ComputePolygonMass( const b2Polygon* shape, float density )
 	return massData;
 }
 
+#if defined( BOX2D_DOUBLE_PRECISION )
+
 // AABBs are built in double and narrowed to float once. In large world mode the narrowing rounds
 // outward so the box always contains the shape, and the inflation (speculative margin) folds into
-// the double step, otherwise it vanishes into a float ULP far from the origin. In float mode the
-// rounding helpers are plain casts.
+// the double step, otherwise it vanishes into a float ULP far from the origin.
 
 static b2AABB b2ComputeCircleFatAABB( const b2Circle* shape, b2WorldTransform xf, float extra )
 {
@@ -461,6 +462,76 @@ static b2AABB b2ComputeSegmentFatAABB( const b2Segment* shape, b2WorldTransform 
 	};
 	return aabb;
 }
+
+#else
+
+// In single-precision mode, keep AABB construction in float to avoid float<->double conversions
+// and branching min/max.
+
+static b2AABB b2ComputeCircleFatAABB( const b2Circle* shape, b2WorldTransform xf, float extra )
+{
+	b2Vec2 c = b2TransformPoint( xf, shape->center );
+	float r = shape->radius + extra;
+	b2AABB aabb = {
+		{ c.x - r, c.y - r },
+		{ c.x + r, c.y + r },
+	};
+	return aabb;
+}
+
+static b2AABB b2ComputeCapsuleFatAABB( const b2Capsule* shape, b2WorldTransform xf, float extra )
+{
+	b2Vec2 v1 = b2TransformPoint( xf, shape->center1 );
+	b2Vec2 v2 = b2TransformPoint( xf, shape->center2 );
+	float r = shape->radius + extra;
+	b2Vec2 rVec = { r, r };
+	b2AABB aabb = {
+		b2Sub( b2Min( v1, v2 ), rVec ),
+		b2Add( b2Max( v1, v2 ), rVec ),
+	};
+	return aabb;
+}
+
+static b2AABB b2ComputePolygonFatAABB( const b2Polygon* shape, b2WorldTransform xf, float extra )
+{
+	B2_ASSERT( shape->count > 0 );
+	const b2Vec2* vertices = shape->vertices;
+	int count = shape->count;
+	float c = xf.q.c;
+	float s = xf.q.s;
+
+	b2Vec2 v0 = { c * vertices[0].x - s * vertices[0].y, s * vertices[0].x + c * vertices[0].y };
+	b2Vec2 lower = v0;
+	b2Vec2 upper = v0;
+
+	for ( int i = 1; i < count; ++i )
+	{
+		b2Vec2 v = { c * vertices[i].x - s * vertices[i].y, s * vertices[i].x + c * vertices[i].y };
+		lower = b2Min( lower, v );
+		upper = b2Max( upper, v );
+	}
+
+	float r = shape->radius + extra;
+	b2AABB aabb = {
+		{ xf.p.x + lower.x - r, xf.p.y + lower.y - r },
+		{ xf.p.x + upper.x + r, xf.p.y + upper.y + r },
+	};
+	return aabb;
+}
+
+static b2AABB b2ComputeSegmentFatAABB( const b2Segment* shape, b2WorldTransform xf, float extra )
+{
+	b2Vec2 v1 = b2TransformPoint( xf, shape->point1 );
+	b2Vec2 v2 = b2TransformPoint( xf, shape->point2 );
+	b2Vec2 eVec = { extra, extra };
+	b2AABB aabb = {
+		b2Sub( b2Min( v1, v2 ), eVec ),
+		b2Add( b2Max( v1, v2 ), eVec ),
+	};
+	return aabb;
+}
+
+#endif
 
 b2AABB b2ComputeCircleBounds( const b2Circle* shape, b2WorldTransform xf )
 {
@@ -556,7 +627,7 @@ bool b2PointInPolygon( const b2Polygon* shape, b2Vec2 point )
 // http://www.codercorner.com/blog/?p=321
 b2CastOutput b2CastRayCircle( const b2Circle* shape, const b2RayCastInput* input )
 {
-	B2_ASSERT( b2IsValidRay( input ) );
+	B2_ASSERT( b2IsValidRayCastInput( input ) );
 
 	b2Vec2 p = shape->center;
 
@@ -569,7 +640,7 @@ b2CastOutput b2CastRayCircle( const b2Circle* shape, const b2RayCastInput* input
 	float rr = r * r;
 
 	float length;
-	b2Vec2 d = b2GetLengthAndNormalize( &length, input->translation );
+	b2Vec2 d = b2GetLengthAndNormalize( input->translation, &length );
 	if ( length == 0.0f )
 	{
 		// zero length ray
@@ -632,7 +703,7 @@ b2CastOutput b2CastRayCircle( const b2Circle* shape, const b2RayCastInput* input
 
 b2CastOutput b2CastRayCapsule( const b2Capsule* shape, const b2RayCastInput* input )
 {
-	B2_ASSERT( b2IsValidRay( input ) );
+	B2_ASSERT( b2IsValidRayCastInput( input ) );
 
 	b2CastOutput output = { 0 };
 
@@ -642,7 +713,7 @@ b2CastOutput b2CastRayCapsule( const b2Capsule* shape, const b2RayCastInput* inp
 	b2Vec2 e = b2Sub( v2, v1 );
 
 	float capsuleLength;
-	b2Vec2 a = b2GetLengthAndNormalize( &capsuleLength, e );
+	b2Vec2 a = b2GetLengthAndNormalize( e, &capsuleLength );
 
 	if ( capsuleLength < FLT_EPSILON )
 	{
@@ -690,7 +761,7 @@ b2CastOutput b2CastRayCapsule( const b2Capsule* shape, const b2RayCastInput* inp
 	b2Vec2 n = { a.y, -a.x };
 
 	float rayLength;
-	b2Vec2 u = b2GetLengthAndNormalize( &rayLength, d );
+	b2Vec2 u = b2GetLengthAndNormalize( d, &rayLength );
 
 	// Intersect ray with infinite length capsule
 	// v1 + radius * n + s1 * a = p1 + s2 * u
@@ -790,7 +861,7 @@ b2CastOutput b2CastRaySegment( const b2Segment* shape, const b2RayCastInput* inp
 	b2CastOutput output = { 0 };
 
 	float length;
-	b2Vec2 eUnit = b2GetLengthAndNormalize( &length, e );
+	b2Vec2 eUnit = b2GetLengthAndNormalize( e, &length );
 	if ( length == 0.0f )
 	{
 		return output;
@@ -849,7 +920,7 @@ b2CastOutput b2CastRaySegment( const b2Segment* shape, const b2RayCastInput* inp
 
 b2CastOutput b2CastRayPolygon( const b2Polygon* shape, const b2RayCastInput* input )
 {
-	B2_ASSERT( b2IsValidRay( input ) );
+	B2_ASSERT( b2IsValidRayCastInput( input ) );
 
 	if ( shape->radius == 0.0f )
 	{

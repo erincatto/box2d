@@ -830,6 +830,19 @@ void b2StoreImpulses_Wide( b2SolverBlock block, b2StepContext* context, int work
 	b2StoreImpulses_WideW4( block, context, workerIndex );
 }
 
+void b2IntegratePositions_Wide( b2SolverBlock block, b2StepContext* context )
+{
+#if defined( B2_SIMD_HAS_WIDTH_8 )
+	if ( context->world->simdWidth == 8 )
+	{
+		b2IntegratePositions_WideW8( block, context );
+		return;
+	}
+#endif
+
+	b2IntegratePositions_WideW4( block, context );
+}
+
 int b2GetWideContactConstraintByteCount( int simdWidth )
 {
 #if defined( B2_SIMD_HAS_WIDTH_8 )
@@ -842,4 +855,18 @@ int b2GetWideContactConstraintByteCount( int simdWidth )
 #endif
 
 	return b2GetWideContactConstraintByteCountW4();
+}
+
+int b2GetWideRestitutionConstraintByteCount( int simdWidth )
+{
+#if defined( B2_SIMD_HAS_WIDTH_8 )
+	if ( simdWidth == 8 )
+	{
+		return b2GetWideRestitutionConstraintByteCountW8();
+	}
+#else
+	B2_UNUSED( simdWidth );
+#endif
+
+	return b2GetWideRestitutionConstraintByteCountW4();
 }
