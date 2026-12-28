@@ -74,13 +74,14 @@ command line:
 
 Use the `*-debug` build presets for a debug build (not recommended for the replay viewer). The
 presets use the default native toolchain (the installed Visual Studio on Windows, Make on Linux,
-Xcode on macOS), so no specific compiler version is required.
+Xcode on macOS). Visual Studio must be 2022 or later.
 
 ## Building for Visual Studio
 
-- Install [Visual Studio](https://visualstudio.microsoft.com/)
-- Run `build_vs2026.bat` for Visual Studio 2026, or use the `windows` preset above for other
-  versions
+- Install [Visual Studio](https://visualstudio.microsoft.com/) 2022 or later. Older versions are not
+  supported.
+- Run `build_vs2026.bat` for Visual Studio 2026, or use the `windows` preset above for
+  Visual Studio 2022
 - Open and build the generated solution in the `build` folder
 
 ## Building for Linux
