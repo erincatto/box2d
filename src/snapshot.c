@@ -837,7 +837,7 @@ static bool b2DeserializeIntoShell( b2SnapReader* r, b2World* world )
 	}
 
 	// Event buffers are transient and never serialized. An in-place restore reuses the live
-	// world's arrays, so end events queued by a between-step mutator (b2Body_Disable and friends)
+	// world's arrays, so end events queued by a between-step mutator (b2Body_SetEnabled and friends)
 	// would survive the restore and surface after the first resimmed step. Reset to match a fresh
 	// world from snapshot. The double-buffer parity is restored, but the contents must start empty.
 	b2Array_Clear( world->bodyMoveEvents );
@@ -947,6 +947,8 @@ b2WorldId b2CreateWorldFromSnapshot( const uint8_t* image, size_t size, int work
 	// A world loaded from scratch carries no host pointers
 	world->preSolveFcn = NULL;
 	world->preSolveContext = NULL;
+	world->preContinuousFcn = NULL;
+	world->preContinuousContext = NULL;
 	world->customFilterFcn = NULL;
 	world->customFilterContext = NULL;
 	world->userData = NULL;

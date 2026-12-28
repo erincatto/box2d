@@ -285,7 +285,7 @@ int RecordingTest( void )
 	b2CreatePolygonShape( fastId, &shapeDef, &fastBox );
 
 	// Exercise the recorded body mutators
-	b2Body_SetTransform( bodyId, (b2Pos){ 1.0f, 5.0f }, b2Rot_identity );
+	b2Body_SetTransform( bodyId, (b2WorldTransform){ { 1.0f, 5.0f }, b2Rot_identity } );
 	b2Body_SetLinearVelocity( bodyId, (b2Vec2){ 0.5f, 0.0f } );
 	b2Body_SetAngularVelocity( bodyId, 0.25f );
 	b2Body_SetName( bodyId, "renamedBody" );
@@ -306,8 +306,8 @@ int RecordingTest( void )
 	b2Body_SetType( capsuleBodyId, b2_kinematicBody );
 	b2Body_SetType( capsuleBodyId, b2_dynamicBody );
 	b2Body_SetTargetTransform( kinematicId, (b2WorldTransform){ { -2.0f, 5.0f }, b2Rot_identity }, 1.0f / 60.0f, true );
-	b2Body_Disable( disableId );
-	b2Body_Enable( disableId );
+	b2Body_SetEnabled( disableId, false );
+	b2Body_SetEnabled( disableId, true );
 	b2Body_SetAwake( bodyId, true );
 	b2Body_WakeTouching( bodyId );
 
@@ -580,10 +580,10 @@ int RecordingTest( void )
 
 		// Build a no-op b2DebugDraw to exercise the draw path headlessly
 		b2DebugDraw dd = b2DefaultDebugDraw();
-		dd.DrawLineFcn = s_DrawLine;
-		dd.DrawPointFcn = s_DrawPoint;
-		dd.DrawPolygonFcn = s_DrawPoly;
-		dd.DrawSolidCapsuleFcn = s_DrawCapsule;
+		dd.drawLineFcn = s_DrawLine;
+		dd.drawPointFcn = s_DrawPoint;
+		dd.drawPolygonFcn = s_DrawPoly;
+		dd.drawSolidCapsuleFcn = s_DrawCapsule;
 
 		int frames = 0;
 		while ( b2Replay_StepFrame( player ) )

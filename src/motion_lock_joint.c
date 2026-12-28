@@ -312,9 +312,9 @@ void b2DrawMotionLockJoint( b2DebugDraw* draw, b2JointSim* base, b2WorldTransfor
 		}
 
 		b2Vec2 offset = b2MulSV( length, axes[i] );
-		draw->DrawLineFcn( b2OffsetPos( frameA.p, b2Neg( offset ) ), b2OffsetPos( frameA.p, offset ), colors[i],
+		draw->drawLineFcn( b2OffsetPos( frameA.p, b2Neg( offset ) ), b2OffsetPos( frameA.p, offset ), colors[i],
 						   draw->context );
 	}
 
-	draw->DrawLineFcn( frameA.p, frameB.p, b2_colorDarkSeaGreen, draw->context );
+	draw->drawLineFcn( frameA.p, frameB.p, b2_colorDarkSeaGreen, draw->context );
 }

@@ -609,28 +609,28 @@ void b2DrawDistanceJoint( b2DebugDraw* draw, b2JointSim* base, b2WorldTransform 
 
 		if ( joint->minLength > B2_LINEAR_SLOP )
 		{
-			draw->DrawLineFcn( b2OffsetPos( pMin, b2Neg( offset ) ), b2OffsetPos( pMin, offset ), b2_colorLightGreen,
+			draw->drawLineFcn( b2OffsetPos( pMin, b2Neg( offset ) ), b2OffsetPos( pMin, offset ), b2_colorLightGreen,
 							   draw->context );
 		}
 
 		if ( joint->maxLength < B2_HUGE )
 		{
-			draw->DrawLineFcn( b2OffsetPos( pMax, b2Neg( offset ) ), b2OffsetPos( pMax, offset ), b2_colorRed, draw->context );
+			draw->drawLineFcn( b2OffsetPos( pMax, b2Neg( offset ) ), b2OffsetPos( pMax, offset ), b2_colorRed, draw->context );
 		}
 
 		if ( joint->minLength > B2_LINEAR_SLOP && joint->maxLength < B2_HUGE )
 		{
-			draw->DrawLineFcn( pMin, pMax, b2_colorGray, draw->context );
+			draw->drawLineFcn( pMin, pMax, b2_colorGray, draw->context );
 		}
 	}
 
-	draw->DrawLineFcn( pA, pB, b2_colorWhite, draw->context );
-	draw->DrawPointFcn( pA, 4.0f, b2_colorWhite, draw->context );
-	draw->DrawPointFcn( pB, 4.0f, b2_colorWhite, draw->context );
+	draw->drawLineFcn( pA, pB, b2_colorWhite, draw->context );
+	draw->drawPointFcn( pA, 4.0f, b2_colorWhite, draw->context );
+	draw->drawPointFcn( pB, 4.0f, b2_colorWhite, draw->context );
 
 	if ( joint->hertz > 0.0f && joint->enableSpring )
 	{
 		b2Pos pRest = b2OffsetPos( pA, b2MulSV( joint->length, axis ) );
-		draw->DrawPointFcn( pRest, 4.0f, b2_colorBlue, draw->context );
+		draw->drawPointFcn( pRest, 4.0f, b2_colorBlue, draw->context );
 	}
 }

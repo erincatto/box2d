@@ -13,6 +13,8 @@ int IdTest( void )
 		b2WorldId id = b2LoadWorldId( a );
 		uint32_t b = b2StoreWorldId( id );
 		ENSURE( b == a );
+		ENSURE( B2_WORLD_ID_EQUALS( id, b2LoadWorldId( b ) ) );
+		ENSURE( B2_WORLD_ID_EQUALS( id, b2_nullWorldId ) == false );
 	}
 
 	uint64_t x = 0x0123456789ABCDEFull;

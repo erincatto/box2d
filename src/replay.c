@@ -912,7 +912,7 @@ static void b2RecDispatch_DestroyBody( const b2RecArgs_DestroyBody* a, b2RecRead
 static void b2RecDispatch_BodySetTransform( const b2RecArgs_BodySetTransform* a, b2RecReader* rdr )
 {
 	b2BodyId id = b2RecMakeBodyId( rdr, a->body );
-	b2Body_SetTransform( id, a->position, a->rotation );
+	b2Body_SetTransform( id, a->transform );
 }
 
 static void b2RecDispatch_BodySetLinearVelocity( const b2RecArgs_BodySetLinearVelocity* a, b2RecReader* rdr )
@@ -1026,14 +1026,9 @@ static void b2RecDispatch_BodySetSafetyFactor( const b2RecArgs_BodySetSafetyFact
 	b2Body_SetSafetyFactor( b2RecMakeBodyId( rdr, a->body ), a->value );
 }
 
-static void b2RecDispatch_BodyDisable( const b2RecArgs_BodyDisable* a, b2RecReader* rdr )
+static void b2RecDispatch_BodySetEnabled( const b2RecArgs_BodySetEnabled* a, b2RecReader* rdr )
 {
-	b2Body_Disable( b2RecMakeBodyId( rdr, a->body ) );
-}
-
-static void b2RecDispatch_BodyEnable( const b2RecArgs_BodyEnable* a, b2RecReader* rdr )
-{
-	b2Body_Enable( b2RecMakeBodyId( rdr, a->body ) );
+	b2Body_SetEnabled( b2RecMakeBodyId( rdr, a->body ), a->flag );
 }
 
 static void b2RecDispatch_BodySetRotationFixed( const b2RecArgs_BodySetRotationFixed* a, b2RecReader* rdr )
@@ -2636,7 +2631,7 @@ void b2DestroyReplay( b2Replay* player )
 // per the b2Shape_GetBounds contract that overlap results may contain stale shapes.
 static void b2RecDrawHitAABBs( const b2Replay* player, const b2RecDrawQuery* q, b2DebugDraw* draw )
 {
-	if ( draw->DrawPolygonFcn == NULL )
+	if ( draw->drawPolygonFcn == NULL )
 	{
 		return;
 	}
@@ -2651,7 +2646,7 @@ static void b2RecDrawHitAABBs( const b2Replay* player, const b2RecDrawQuery* q, 
 		b2Vec2 lower = b.lowerBound;
 		b2Vec2 upper = b.upperBound;
 		b2Vec2 vs[4] = { lower, { upper.x, lower.y }, upper, { lower.x, upper.y } };
-		draw->DrawPolygonFcn( b2WorldTransform_identity, vs, 4, b2_colorMagenta, draw->context );
+		draw->drawPolygonFcn( b2WorldTransform_identity, vs, 4, b2_colorMagenta, draw->context );
 	}
 }
 
@@ -2678,23 +2673,23 @@ void b2Replay_DrawFrameQueries( const b2Replay* player, b2DebugDraw* draw, int q
 				// Ray origin to endpoint
 				b2Pos origin = q->origin;
 				b2Pos end = b2OffsetPos( origin, q->translation );
-				if ( draw->DrawLineFcn )
+				if ( draw->drawLineFcn )
 				{
-					draw->DrawLineFcn( origin, end, b2_colorYellow, draw->context );
+					draw->drawLineFcn( origin, end, b2_colorYellow, draw->context );
 				}
 				// Per-hit point + short normal
 				for ( int hi = q->hitStart; hi < q->hitStart + q->hitCount; ++hi )
 				{
 					const b2RecRecordedHit* h = &player->frameHits[hi];
 					b2Pos point = h->point;
-					if ( draw->DrawPointFcn )
+					if ( draw->drawPointFcn )
 					{
-						draw->DrawPointFcn( point, 4.0f, b2_colorYellow, draw->context );
+						draw->drawPointFcn( point, 4.0f, b2_colorYellow, draw->context );
 					}
-					if ( draw->DrawLineFcn )
+					if ( draw->drawLineFcn )
 					{
 						b2Pos np = b2OffsetPos( point, b2MulSV( 0.2f, h->normal ) );
-						draw->DrawLineFcn( point, np, b2_colorLightYellow, draw->context );
+						draw->drawLineFcn( point, np, b2_colorLightYellow, draw->context );
 					}
 				}
 				break;
@@ -2706,14 +2701,14 @@ void b2Replay_DrawFrameQueries( const b2Replay* player, b2DebugDraw* draw, int q
 				{
 					const b2RecRecordedHit* h = &player->frameHits[hi];
 					b2Pos point = h->point;
-					if ( draw->DrawPointFcn )
+					if ( draw->drawPointFcn )
 					{
-						draw->DrawPointFcn( point, 4.0f, b2_colorSkyBlue, draw->context );
+						draw->drawPointFcn( point, 4.0f, b2_colorSkyBlue, draw->context );
 					}
-					if ( draw->DrawLineFcn )
+					if ( draw->drawLineFcn )
 					{
 						b2Pos np = b2OffsetPos( point, b2MulSV( 0.2f, h->normal ) );
-						draw->DrawLineFcn( point, np, b2_colorLightSkyBlue, draw->context );
+						draw->drawLineFcn( point, np, b2_colorLightSkyBlue, draw->context );
 					}
 				}
 				break;
@@ -2721,11 +2716,11 @@ void b2Replay_DrawFrameQueries( const b2Replay* player, b2DebugDraw* draw, int q
 			case B2_RECQ_CAST_MOVER:
 			{
 				// The mover capsule is relative to the query origin
-				if ( draw->DrawSolidCapsuleFcn )
+				if ( draw->drawSolidCapsuleFcn )
 				{
 					b2Pos c1 = b2OffsetPos( q->origin, q->mover.center1 );
 					b2Pos c2 = b2OffsetPos( q->origin, q->mover.center2 );
-					draw->DrawSolidCapsuleFcn( c1, c2, q->mover.radius, b2_colorLightSkyBlue, draw->context );
+					draw->drawSolidCapsuleFcn( c1, c2, q->mover.radius, b2_colorLightSkyBlue, draw->context );
 				}
 				break;
 			}
@@ -2735,9 +2730,9 @@ void b2Replay_DrawFrameQueries( const b2Replay* player, b2DebugDraw* draw, int q
 				b2Vec2 lower = q->aabb.lowerBound;
 				b2Vec2 upper = q->aabb.upperBound;
 				b2Vec2 vs[4] = { lower, { upper.x, lower.y }, upper, { lower.x, upper.y } };
-				if ( draw->DrawPolygonFcn )
+				if ( draw->drawPolygonFcn )
 				{
-					draw->DrawPolygonFcn( (b2WorldTransform){ q->origin, b2Rot_identity }, vs, 4, b2_colorLimeGreen,
+					draw->drawPolygonFcn( (b2WorldTransform){ q->origin, b2Rot_identity }, vs, 4, b2_colorLimeGreen,
 										  draw->context );
 				}
 				b2RecDrawHitAABBs( player, q, draw );
@@ -2748,15 +2743,15 @@ void b2Replay_DrawFrameQueries( const b2Replay* player, b2DebugDraw* draw, int q
 				// The proxy points are relative to the query origin
 				if ( q->proxy.count == 1 )
 				{
-					if ( draw->DrawCircleFcn )
+					if ( draw->drawCircleFcn )
 					{
-						draw->DrawCircleFcn( b2OffsetPos( q->origin, q->proxy.points[0] ), q->proxy.radius, b2_colorLimeGreen,
+						draw->drawCircleFcn( b2OffsetPos( q->origin, q->proxy.points[0] ), q->proxy.radius, b2_colorLimeGreen,
 											 draw->context );
 					}
 				}
-				else if ( q->proxy.count >= 2 && draw->DrawPolygonFcn )
+				else if ( q->proxy.count >= 2 && draw->drawPolygonFcn )
 				{
-					draw->DrawPolygonFcn( (b2WorldTransform){ q->origin, b2Rot_identity }, q->proxy.points, q->proxy.count,
+					draw->drawPolygonFcn( (b2WorldTransform){ q->origin, b2Rot_identity }, q->proxy.points, q->proxy.count,
 										  b2_colorLimeGreen, draw->context );
 				}
 				b2RecDrawHitAABBs( player, q, draw );
@@ -2765,21 +2760,21 @@ void b2Replay_DrawFrameQueries( const b2Replay* player, b2DebugDraw* draw, int q
 			case B2_RECQ_COLLIDE_MOVER:
 			{
 				// The mover capsule and the collision planes are relative to the query origin
-				if ( draw->DrawSolidCapsuleFcn )
+				if ( draw->drawSolidCapsuleFcn )
 				{
 					b2Pos c1 = b2OffsetPos( q->origin, q->mover.center1 );
 					b2Pos c2 = b2OffsetPos( q->origin, q->mover.center2 );
-					draw->DrawSolidCapsuleFcn( c1, c2, q->mover.radius, b2_colorTan, draw->context );
+					draw->drawSolidCapsuleFcn( c1, c2, q->mover.radius, b2_colorTan, draw->context );
 				}
 				// Per-hit plane point and normal
 				for ( int hi = q->hitStart; hi < q->hitStart + q->hitCount; ++hi )
 				{
 					const b2RecRecordedHit* h = &player->frameHits[hi];
-					if ( h->plane.hit && draw->DrawLineFcn )
+					if ( h->plane.hit && draw->drawLineFcn )
 					{
 						b2Pos point = b2OffsetPos( q->origin, h->plane.point );
 						b2Pos np = b2OffsetPos( point, b2MulSV( 0.2f, h->plane.plane.normal ) );
-						draw->DrawLineFcn( point, np, b2_colorOrange, draw->context );
+						draw->drawLineFcn( point, np, b2_colorOrange, draw->context );
 					}
 				}
 				break;

@@ -148,8 +148,8 @@ static int BodyInputTest( void )
 
 		REJECTS( b2Body_SetLinearVelocity( bodyId, badVec ) );
 		REJECTS( b2Body_SetAngularVelocity( bodyId, bad ) );
-		REJECTS( b2Body_SetTransform( bodyId, badPos, b2Rot_identity ) );
-		REJECTS( b2Body_SetTransform( bodyId, b2Pos_zero, badRot ) );
+		REJECTS( b2Body_SetTransform( bodyId, (b2WorldTransform){ badPos, b2Rot_identity } ) );
+		REJECTS( b2Body_SetTransform( bodyId, (b2WorldTransform){ b2Pos_zero, badRot } ) );
 		REJECTS( b2Body_SetTargetTransform( bodyId, badTarget, 1.0f / 60.0f, true ) );
 		REJECTS( b2Body_SetTargetTransform( bodyId, b2WorldTransform_identity, bad, true ) );
 		REJECTS( b2Body_ApplyForce( bodyId, badVec, b2Pos_zero, true ) );

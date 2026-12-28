@@ -115,6 +115,9 @@ static const b2ContactId b2_nullContactId = B2_NULL_ID;
 	( ( id1 ).index1 == ( id2 ).index1 && ( id1 ).world0 == ( id2 ).world0 &&                      \
 	  ( id1 ).generation == ( id2 ).generation )
 
+#define B2_WORLD_ID_EQUALS( id1, id2 )                                                             \
+	( ( id1 ).index1 == ( id2 ).index1 && ( id1 ).generation == ( id2 ).generation )
+
 /// Store a world id into a uint32_t.
 B2_ID_INLINE uint32_t b2StoreWorldId( b2WorldId id )
 {

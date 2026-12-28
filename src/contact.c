@@ -69,7 +69,6 @@ b2ContactData b2Contact_GetData( b2ContactId contactId )
 	const b2Shape* shapeB = b2Array_Get( world->shapes, contact->shapeIdB );
 
 	b2ContactData data = {
-		.contactId = contactId,
 		.shapeIdA =
 			{
 				.index1 = shapeA->id + 1,
@@ -82,6 +81,7 @@ b2ContactData b2Contact_GetData( b2ContactId contactId )
 				.world0 = (uint16_t)contactId.world0,
 				.generation = shapeB->generation,
 			},
+		.contactId = contactId,
 		.manifold = contactSim->manifold,
 	};
 

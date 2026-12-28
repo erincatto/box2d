@@ -101,10 +101,10 @@ Set the options for what you want to draw, then call `b2World_Draw()` after the 
 
 ```c
 b2DebugDraw debugDraw = b2DefaultDebugDraw();
-debugDraw.DrawSolidPolygonFcn = MyDrawSolidPolygon;
-debugDraw.DrawSolidCircleFcn = MyDrawSolidCircle;
-debugDraw.DrawSolidCapsuleFcn = MyDrawSolidCapsule;
-debugDraw.DrawLineFcn = MyDrawLine;
+debugDraw.drawSolidPolygonFcn = MyDrawSolidPolygon;
+debugDraw.drawSolidCircleFcn = MyDrawSolidCircle;
+debugDraw.drawSolidCapsuleFcn = MyDrawSolidCapsule;
+debugDraw.drawLineFcn = MyDrawLine;
 debugDraw.context = myRenderer;
 debugDraw.drawJoints = true;
 

@@ -184,8 +184,9 @@ typedef struct b2World
 	b2Capacity maxCapacity;
 
 	b2PreSolveCallbackFcn* preSolveFcn;
-	b2PreContinuousCallbackFcn* preContinuousFcn;
 	void* preSolveContext;
+	b2PreContinuousCallbackFcn* preContinuousFcn;
+	void* preContinuousContext;
 
 	b2CustomFilterCallbackFcn* customFilterFcn;
 	void* customFilterContext;

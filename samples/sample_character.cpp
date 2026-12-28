@@ -625,7 +625,8 @@ public:
 		// This is used for one-way collision on the kinematic elevator. But pre-solve doesn't work with recording.
 		if ( m_preSolve )
 		{
-			b2World_SetPreSolveCallback( m_worldId, PreSolveStatic, PreContinuousStatic, this );
+			b2World_SetPreSolveCallback( m_worldId, PreSolveStatic, this );
+			b2World_SetPreContinuousCallback( m_worldId, PreContinuousStatic, this );
 		}
 
 		m_jumpReleased = true;
@@ -916,7 +917,8 @@ public:
 		m_playerIds[1] = b2_nullBodyId;
 		m_rejectedCount.store( 0, std::memory_order_relaxed );
 
-		b2World_SetPreSolveCallback( m_worldId, PreSolveStatic, PreContinuousStatic, this );
+		b2World_SetPreSolveCallback( m_worldId, PreSolveStatic, this );
+		b2World_SetPreContinuousCallback( m_worldId, PreContinuousStatic, this );
 		Launch();
 	}
 

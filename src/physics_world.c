@@ -1460,21 +1460,21 @@ static void b2DrawShape( b2DebugDraw* draw, b2Shape* shape, b2WorldTransform tra
 			b2Capsule* capsule = &shape->capsule;
 			b2Pos p1 = b2TransformWorldPoint( transform, capsule->center1 );
 			b2Pos p2 = b2TransformWorldPoint( transform, capsule->center2 );
-			draw->DrawSolidCapsuleFcn( p1, p2, capsule->radius, color, draw->context );
+			draw->drawSolidCapsuleFcn( p1, p2, capsule->radius, color, draw->context );
 		}
 		break;
 
 		case b2_circleShape:
 		{
 			b2Circle* circle = &shape->circle;
-			draw->DrawSolidCircleFcn( transform, circle->center, circle->radius, color, draw->context );
+			draw->drawSolidCircleFcn( transform, circle->center, circle->radius, color, draw->context );
 		}
 		break;
 
 		case b2_polygonShape:
 		{
 			b2Polygon* poly = &shape->polygon;
-			draw->DrawSolidPolygonFcn( transform, poly->vertices, poly->count, poly->radius, color, draw->context );
+			draw->drawSolidPolygonFcn( transform, poly->vertices, poly->count, poly->radius, color, draw->context );
 		}
 		break;
 
@@ -1483,7 +1483,7 @@ static void b2DrawShape( b2DebugDraw* draw, b2Shape* shape, b2WorldTransform tra
 			b2Segment* segment = &shape->segment;
 			b2Pos p1 = b2TransformWorldPoint( transform, segment->point1 );
 			b2Pos p2 = b2TransformWorldPoint( transform, segment->point2 );
-			draw->DrawLineFcn( p1, p2, color, draw->context );
+			draw->drawLineFcn( p1, p2, color, draw->context );
 		}
 		break;
 
@@ -1492,8 +1492,8 @@ static void b2DrawShape( b2DebugDraw* draw, b2Shape* shape, b2WorldTransform tra
 			b2Segment* segment = &shape->chainSegment.segment;
 			b2Pos p1 = b2TransformWorldPoint( transform, segment->point1 );
 			b2Pos p2 = b2TransformWorldPoint( transform, segment->point2 );
-			draw->DrawLineFcn( p1, p2, color, draw->context );
-			draw->DrawPointFcn( p2, 4.0f, color, draw->context );
+			draw->drawLineFcn( p1, p2, color, draw->context );
+			draw->drawPointFcn( p2, 4.0f, color, draw->context );
 
 			if ( drawChainNormals )
 			{
@@ -1501,7 +1501,7 @@ static void b2DrawShape( b2DebugDraw* draw, b2Shape* shape, b2WorldTransform tra
 				b2Vec2 e = b2Normalize( b2SubPos( p2, p1 ) );
 				b2Vec2 n = b2RightPerp( e );
 				float L = 0.2f * b2GetLengthUnitsPerMeter();
-				draw->DrawLineFcn( c, b2OffsetPos( c, b2MulSV( L, n ) ), b2_colorPaleGreen, draw->context );
+				draw->drawLineFcn( c, b2OffsetPos( c, b2MulSV( L, n ) ), b2_colorPaleGreen, draw->context );
 			}
 		}
 		break;
@@ -1593,7 +1593,7 @@ static bool DrawQueryCallback( int proxyId, uint64_t userData, void* context )
 
 	if ( draw->drawBounds )
 	{
-		draw->DrawBoundsFcn( world->fatAABBs.data[shapeId], b2_colorGold, draw->context );
+		draw->drawBoundsFcn( world->fatAABBs.data[shapeId], b2_colorGold, draw->context );
 	}
 
 	return true;
@@ -1659,7 +1659,7 @@ void b2World_Draw( b2WorldId worldId, b2DebugDraw* draw )
 
 				b2WorldTransform transform = { bodySim->center, bodySim->transform.q };
 				b2Pos p = b2TransformWorldPoint( transform, offset );
-				draw->DrawStringFcn( p, body->name, b2_colorWhiteSmoke, draw->context );
+				draw->drawStringFcn( p, body->name, b2_colorWhiteSmoke, draw->context );
 			}
 
 			if ( draw->drawMass && body->type == b2_dynamicBody )
@@ -1668,13 +1668,13 @@ void b2World_Draw( b2WorldId worldId, b2DebugDraw* draw )
 				b2BodySim* bodySim = b2GetBodySim( world, body );
 
 				b2WorldTransform transform = { bodySim->center, bodySim->transform.q };
-				draw->DrawLineFcn( bodySim->center0, bodySim->center, b2_colorWhiteSmoke, draw->context );
-				draw->DrawTransformFcn( transform, draw->context );
+				draw->drawLineFcn( bodySim->center0, bodySim->center, b2_colorWhiteSmoke, draw->context );
+				draw->drawTransformFcn( transform, draw->context );
 
 				b2Pos p = b2TransformWorldPoint( transform, offset );
 				char buffer[32];
 				snprintf( buffer, 32, "  %.2f", body->mass );
-				draw->DrawStringFcn( p, buffer, b2_colorWhite, draw->context );
+				draw->drawStringFcn( p, buffer, b2_colorWhite, draw->context );
 			}
 
 			if ( draw->drawJoints )
@@ -1738,34 +1738,34 @@ void b2World_Draw( b2WorldId worldId, b2DebugDraw* draw )
 							{
 								// graph color
 								float pointSize = contact->colorIndex == B2_OVERFLOW_INDEX ? 7.5f : 5.0f;
-								draw->DrawPointFcn( p, pointSize, b2GetGraphColor( contact->colorIndex ),
+								draw->drawPointFcn( p, pointSize, b2GetGraphColor( contact->colorIndex ),
 													draw->context );
 								// m_context->draw.DrawString(point->position, "%d", point->color);
 							}
 							else if ( mp->separation > linearSlop )
 							{
 								// Speculative
-								draw->DrawPointFcn( p, 5.0f, speculativeColor, draw->context );
+								draw->drawPointFcn( p, 5.0f, speculativeColor, draw->context );
 							}
 							else if ( mp->persisted == false )
 							{
 								// Add
-								draw->DrawPointFcn( p, 10.0f, addColor, draw->context );
+								draw->drawPointFcn( p, 10.0f, addColor, draw->context );
 							}
 							else if ( mp->persisted == true )
 							{
 								// Persist
-								draw->DrawPointFcn( p, 5.0f, persistColor, draw->context );
+								draw->drawPointFcn( p, 5.0f, persistColor, draw->context );
 							}
 
 							if ( draw->drawContactNormals )
 							{
 								b2Pos p1 = p;
 								b2Pos p2 = b2OffsetPos( p1, b2MulSV( k_axisScale, normal ) );
-								draw->DrawLineFcn( p1, p2, normalColor, draw->context );
+								draw->drawLineFcn( p1, p2, normalColor, draw->context );
 
 								snprintf( buffer, B2_ARRAY_COUNT( buffer ), " %.2f", mp->separation );
-								draw->DrawStringFcn( p1, buffer, b2_colorWhite, draw->context );
+								draw->drawStringFcn( p1, buffer, b2_colorWhite, draw->context );
 							}
 							else if ( draw->drawContactForces )
 							{
@@ -1774,15 +1774,15 @@ void b2World_Draw( b2WorldId worldId, b2DebugDraw* draw )
 								float force = 0.5f * mp->totalNormalImpulse * world->inv_dt;
 								b2Pos p1 = p;
 								b2Pos p2 = b2OffsetPos( p1, b2MulSV( draw->forceScale * force, normal ) );
-								draw->DrawLineFcn( p1, p2, impulseColor, draw->context );
+								draw->drawLineFcn( p1, p2, impulseColor, draw->context );
 								snprintf( buffer, B2_ARRAY_COUNT( buffer ), "%.1f", force );
-								draw->DrawStringFcn( p1, buffer, b2_colorWhite, draw->context );
+								draw->drawStringFcn( p1, buffer, b2_colorWhite, draw->context );
 							}
 
 							if ( draw->drawContactFeatures )
 							{
 								snprintf( buffer, B2_ARRAY_COUNT( buffer ), "%d", mp->id );
-								draw->DrawStringFcn( p, buffer, b2_colorOrange, draw->context );
+								draw->drawStringFcn( p, buffer, b2_colorOrange, draw->context );
 							}
 
 							if ( draw->drawFrictionForces )
@@ -1791,9 +1791,9 @@ void b2World_Draw( b2WorldId worldId, b2DebugDraw* draw )
 								b2Vec2 tangent = b2RightPerp( normal );
 								b2Pos p1 = p;
 								b2Pos p2 = b2OffsetPos( p1, b2MulSV( draw->forceScale * force, tangent ) );
-								draw->DrawLineFcn( p1, p2, frictionColor, draw->context );
+								draw->drawLineFcn( p1, p2, frictionColor, draw->context );
 								snprintf( buffer, B2_ARRAY_COUNT( buffer ), "%.1f", force );
-								draw->DrawStringFcn( p1, buffer, b2_colorWhite, draw->context );
+								draw->drawStringFcn( p1, buffer, b2_colorWhite, draw->context );
 							}
 						}
 
@@ -1837,7 +1837,7 @@ void b2World_Draw( b2WorldId worldId, b2DebugDraw* draw )
 
 					if ( shapeCount > 0 )
 					{
-						draw->DrawBoundsFcn( aabb, b2_colorOrangeRed, draw->context );
+						draw->drawBoundsFcn( aabb, b2_colorOrangeRed, draw->context );
 					}
 
 					b2SetBit( &world->debugIslandSet, islandId );
@@ -3482,20 +3482,32 @@ void b2World_SetCustomFilterCallback( b2WorldId worldId, b2CustomFilterCallbackF
 	world->customFilterContext = context;
 }
 
-void b2World_SetPreSolveCallback( b2WorldId worldId, b2PreSolveCallbackFcn* preSolveFcn,
-								  b2PreContinuousCallbackFcn* preContinuousFcn, void* context )
+void b2World_SetPreSolveCallback( b2WorldId worldId, b2PreSolveCallbackFcn* fcn, void* context )
 {
 	b2World* world = b2GetWorldFromId( worldId );
-	if ( ( preSolveFcn != NULL || preContinuousFcn != NULL ) && world->recording != NULL )
+	if ( fcn != NULL && world->recording != NULL )
 	{
 		printf( "b2World_SetPreSolveCallback: preSolve not supported while recording\n" );
 		B2_ASSERT( false && "preSolve callbacks are not supported while recording" );
 		return;
 	}
 
-	world->preSolveFcn = preSolveFcn;
-	world->preContinuousFcn = preContinuousFcn;
+	world->preSolveFcn = fcn;
 	world->preSolveContext = context;
+}
+
+void b2World_SetPreContinuousCallback( b2WorldId worldId, b2PreContinuousCallbackFcn* fcn, void* context )
+{
+	b2World* world = b2GetWorldFromId( worldId );
+	if ( fcn != NULL && world->recording != NULL )
+	{
+		printf( "b2World_SetPreContinuousCallback: preContinuous not supported while recording\n" );
+		B2_ASSERT( false && "preContinuous callbacks are not supported while recording" );
+		return;
+	}
+
+	world->preContinuousFcn = fcn;
+	world->preContinuousContext = context;
 }
 
 void b2World_SetGravity( b2WorldId worldId, b2Vec2 gravity )

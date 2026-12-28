@@ -239,18 +239,9 @@ public:
 
 		if ( ImGui::Checkbox( "Enable", &m_isEnabled ) )
 		{
-			if ( m_isEnabled )
-			{
-				b2Body_Enable( m_attachmentId );
-				b2Body_Enable( m_secondPayloadId );
-				b2Body_Enable( m_floatingBodyId );
-			}
-			else
-			{
-				b2Body_Disable( m_attachmentId );
-				b2Body_Disable( m_secondPayloadId );
-				b2Body_Disable( m_floatingBodyId );
-			}
+			b2Body_SetEnabled( m_attachmentId, m_isEnabled );
+			b2Body_SetEnabled( m_secondPayloadId, m_isEnabled );
+			b2Body_SetEnabled( m_floatingBodyId, m_isEnabled );
 		}
 
 		return true;
@@ -361,7 +352,7 @@ public:
 	{
 		if ( ImGui::Button( "Teleport" ) )
 		{
-			b2Body_SetTransform( m_weebleId, { 0.0f, 5.0f }, b2MakeRot( 0.95 * B2_PI ) );
+			b2Body_SetTransform( m_weebleId, { { 0.0f, 5.0f }, b2MakeRot( 0.95 * B2_PI ) } );
 		}
 
 		if ( ImGui::Button( "Explode" ) )

@@ -402,7 +402,7 @@ static int LargeWorldRecordingTest( void )
 	}
 
 	b2WorldTransform sliderXf = b2Body_GetTransform( sliderId );
-	b2Body_SetTransform( sliderId, sliderXf.p, sliderXf.q );
+	b2Body_SetTransform( sliderId, sliderXf );
 
 	for ( int step = 0; step < 30; ++step )
 	{

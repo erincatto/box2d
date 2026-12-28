@@ -1859,29 +1859,29 @@ void b2DrawJoint( b2DebugDraw* draw, b2World* world, b2Joint* joint )
 			break;
 
 		case b2_filterJoint:
-			draw->DrawPointFcn( pA, 8.0f, b2_colorLightSkyBlue, draw->context );
-			draw->DrawPointFcn( pB, 8.0f, b2_colorLightSkyBlue, draw->context );
+			draw->drawPointFcn( pA, 8.0f, b2_colorLightSkyBlue, draw->context );
+			draw->drawPointFcn( pB, 8.0f, b2_colorLightSkyBlue, draw->context );
 			if (draw->drawJointExtras)
 			{
-				draw->DrawLineFcn( pA, pB, b2_colorGold, draw->context );
+				draw->drawLineFcn( pA, pB, b2_colorGold, draw->context );
 			}
 			break;
 
 		case b2_motorJoint:
-			draw->DrawPointFcn( pA, 8.0f, b2_colorYellowGreen, draw->context );
-			draw->DrawPointFcn( pB, 8.0f, b2_colorPlum, draw->context );
+			draw->drawPointFcn( pA, 8.0f, b2_colorYellowGreen, draw->context );
+			draw->drawPointFcn( pB, 8.0f, b2_colorPlum, draw->context );
 			if (draw->drawJointExtras)
 			{
-				draw->DrawLineFcn( pA, pB, b2_colorLightGray, draw->context );
+				draw->drawLineFcn( pA, pB, b2_colorLightGray, draw->context );
 			}
 			break;
 
 		case b2_moverJoint:
-			draw->DrawPointFcn( pB, 8.0f, b2_colorPlum, draw->context );
+			draw->drawPointFcn( pB, 8.0f, b2_colorPlum, draw->context );
 			break;
 
 		case b2_pogoJoint:
-			draw->DrawLineFcn( pA, pB, b2_colorLightGray, draw->context );
+			draw->drawLineFcn( pA, pB, b2_colorLightGray, draw->context );
 			break;
 
 		case b2_prismaticJoint:
@@ -1914,7 +1914,7 @@ void b2DrawJoint( b2DebugDraw* draw, b2World* world, b2Joint* joint )
 		if ( colorIndex != B2_NULL_INDEX )
 		{
 			b2Pos p = b2LerpPos( pA, pB, 0.5f );
-			draw->DrawPointFcn( p, 5.0f, b2GetGraphColor( colorIndex ), draw->context );
+			draw->drawPointFcn( p, 5.0f, b2GetGraphColor( colorIndex ), draw->context );
 		}
 	}
 
@@ -1924,10 +1924,10 @@ void b2DrawJoint( b2DebugDraw* draw, b2World* world, b2Joint* joint )
 		float torque = b2GetJointConstraintTorque( world, joint );
 		b2Pos p = b2LerpPos( pA, pB, 0.5f );
 
-		draw->DrawLineFcn( p, b2OffsetPos( p, b2MulSV( 0.001f, force ) ), b2_colorAzure, draw->context );
+		draw->drawLineFcn( p, b2OffsetPos( p, b2MulSV( 0.001f, force ) ), b2_colorAzure, draw->context );
 
 		char buffer[64];
 		snprintf( buffer, 64, "f = [%g, %g], t = %g", force.x, force.y, torque );
-		draw->DrawStringFcn( p, buffer, b2_colorAzure, draw->context );
+		draw->drawStringFcn( p, buffer, b2_colorAzure, draw->context );
 	}
 }

@@ -176,9 +176,10 @@ B2_API float b2World_GetHitEventThreshold( b2WorldId worldId );
 /// Register the custom filter callback. This is optional.
 B2_API void b2World_SetCustomFilterCallback( b2WorldId worldId, b2CustomFilterCallbackFcn* fcn, void* context );
 
-/// Register the pre-solve and pre-continuous callbacks. This is optional.
-B2_API void b2World_SetPreSolveCallback( b2WorldId worldId, b2PreSolveCallbackFcn* preSolveFcn,
-										 b2PreContinuousCallbackFcn* preContinuousFcn, void* context );
+/// Register the pre-solve callback. This is optional.
+B2_API void b2World_SetPreSolveCallback( b2WorldId worldId, b2PreSolveCallbackFcn* fcn, void* context );
+
+B2_API void b2World_SetPreContinuousCallback( b2WorldId worldId, b2PreContinuousCallbackFcn* fcn, void* context );
 
 /// Set the gravity vector for the entire world. Box2D has no concept of an up direction and this is
 /// left as a decision for the application. Usually in m/s^2.
@@ -417,7 +418,7 @@ B2_API b2WorldTransform b2Body_GetTransform( b2BodyId bodyId );
 /// Set the world transform of a body. This acts as a teleport and is fairly expensive.
 /// @note Generally you should create a body with the intended transform.
 /// @see b2BodyDef::position and b2BodyDef::rotation
-B2_API void b2Body_SetTransform( b2BodyId bodyId, b2Pos position, b2Rot rotation );
+B2_API void b2Body_SetTransform( b2BodyId bodyId, b2WorldTransform transform );
 
 /// Get a local point on a body given a world point
 B2_API b2Vec2 b2Body_GetLocalPoint( b2BodyId bodyId, b2Pos worldPoint );
@@ -592,14 +593,11 @@ B2_API void b2Body_SetSafetyFactor( b2BodyId bodyId, float safetyFactor );
 /// Get the continuous collision safety factor. Non-dimensional.
 B2_API float b2Body_GetSafetyFactor( b2BodyId bodyId );
 
+/// Enable or disable a body. Disabling a body removes it completely from the simulation. This is expensive.
+B2_API void b2Body_SetEnabled( b2BodyId bodyId, bool flag );
+
 /// Returns true if this body is enabled
 B2_API bool b2Body_IsEnabled( b2BodyId bodyId );
-
-/// Disable a body by removing it completely from the simulation. This is expensive.
-B2_API void b2Body_Disable( b2BodyId bodyId );
-
-/// Enable a body by adding it to the simulation. This is expensive.
-B2_API void b2Body_Enable( b2BodyId bodyId );
 
 /// Fix the rotation of this body by setting the inverse inertia to zero in the solver. It doesn't affect the main
 /// inertia value. Sets the angular velocity to zero.

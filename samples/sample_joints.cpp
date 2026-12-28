@@ -3706,11 +3706,11 @@ public:
 		CreateLeg( 1.0f, wheelAnchor );
 
 		// Stagger three leg pairs around the wheel so some feet always touch the ground
-		b2Body_SetTransform( m_wheelId, b2Body_GetPosition( m_wheelId ), b2MakeRot( 120.0f * B2_PI / 180.0f ) );
+		b2Body_SetTransform( m_wheelId, { b2Body_GetPosition( m_wheelId ), b2MakeRot( 120.0f * B2_PI / 180.0f ) } );
 		CreateLeg( -1.0f, wheelAnchor );
 		CreateLeg( 1.0f, wheelAnchor );
 
-		b2Body_SetTransform( m_wheelId, b2Body_GetPosition( m_wheelId ), b2MakeRot( -120.0f * B2_PI / 180.0f ) );
+		b2Body_SetTransform( m_wheelId, { b2Body_GetPosition( m_wheelId ), b2MakeRot( -120.0f * B2_PI / 180.0f ) } );
 		CreateLeg( -1.0f, wheelAnchor );
 		CreateLeg( 1.0f, wheelAnchor );
 	}

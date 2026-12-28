@@ -472,9 +472,9 @@ int b2Body_GetContactData( b2BodyId bodyId, b2ContactData* contactData, int capa
 			b2Shape* shapeA = b2Array_Get( world->shapes, contact->shapeIdA );
 			b2Shape* shapeB = b2Array_Get( world->shapes, contact->shapeIdB );
 
-			contactData[index].contactId = (b2ContactId){ contact->contactId + 1, bodyId.world0, 0, contact->generation };
 			contactData[index].shapeIdA = (b2ShapeId){ shapeA->id + 1, bodyId.world0, shapeA->generation };
 			contactData[index].shapeIdB = (b2ShapeId){ shapeB->id + 1, bodyId.world0, shapeB->generation };
+			contactData[index].contactId = (b2ContactId){ contact->contactId + 1, bodyId.world0, 0, contact->generation };
 
 			b2ContactSim* contactSim = b2GetContactSim( world, contact );
 			contactData[index].manifold = contactSim->manifold;
@@ -726,21 +726,19 @@ b2Vec2 b2Body_GetWorldVector( b2BodyId bodyId, b2Vec2 localVector )
 	return b2RotateVector( transform.q, localVector );
 }
 
-void b2Body_SetTransform( b2BodyId bodyId, b2Pos position, b2Rot rotation )
+void b2Body_SetTransform( b2BodyId bodyId, b2WorldTransform transform )
 {
-	B2_CHECK_INPUT( b2IsValidPos( position ) );
-	B2_CHECK_INPUT( b2IsValidRot( rotation ) );
+	B2_CHECK_INPUT( b2IsValidWorldTransform( transform ) );
 	B2_ASSERT( b2Body_IsValid( bodyId ) );
 	b2World* world = b2GetWorld( bodyId.world0 );
 	B2_ASSERT( world->locked == false );
 
-	B2_REC( world, BodySetTransform, bodyId, position, rotation );
+	B2_REC( world, BodySetTransform, bodyId, transform );
 
 	b2Body* body = b2GetBodyFullId( world, bodyId );
 	b2BodySim* bodySim = b2GetBodySim( world, body );
 
-	bodySim->transform.p = position;
-	bodySim->transform.q = rotation;
+	bodySim->transform = transform;
 	bodySim->center = b2TransformWorldPoint( bodySim->transform, bodySim->localCenter );
 
 	bodySim->rotation0 = bodySim->transform.q;
@@ -748,7 +746,6 @@ void b2Body_SetTransform( b2BodyId bodyId, b2Pos position, b2Rot rotation )
 
 	b2BroadPhase* broadPhase = &world->broadPhase;
 
-	b2WorldTransform transform = bodySim->transform;
 	const float speculativeDistance = B2_SPECULATIVE_DISTANCE;
 
 	int shapeId = body->headShapeId;
@@ -1753,17 +1750,8 @@ void b2Body_EnableSleep( b2BodyId bodyId, bool enableSleep )
 
 // Disabling a body requires a lot of detailed bookkeeping, but it is a valuable feature.
 // The most challenging aspect is that joints may connect to bodies that are not disabled.
-void b2Body_Disable( b2BodyId bodyId )
+static void b2DisableBody( b2World* world, b2Body* body )
 {
-	b2World* world = b2GetWorldLocked( bodyId.world0 );
-	if ( world == NULL )
-	{
-		return;
-	}
-
-	B2_REC( world, BodyDisable, bodyId );
-
-	b2Body* body = b2GetBodyFullId( world, bodyId );
 	if ( body->setIndex == b2_disabledSet )
 	{
 		return;
@@ -1824,17 +1812,8 @@ void b2Body_Disable( b2BodyId bodyId )
 	b2ValidateSolverSets( world );
 }
 
-void b2Body_Enable( b2BodyId bodyId )
+static void b2EnableBody( b2World* world, b2Body* body )
 {
-	b2World* world = b2GetWorldLocked( bodyId.world0 );
-	if ( world == NULL )
-	{
-		return;
-	}
-
-	B2_REC( world, BodyEnable, bodyId );
-
-	b2Body* body = b2GetBodyFullId( world, bodyId );
 	if ( body->setIndex != b2_disabledSet )
 	{
 		return;
@@ -1914,6 +1893,27 @@ void b2Body_Enable( b2BodyId bodyId )
 	}
 
 	b2ValidateSolverSets( world );
+}
+
+void b2Body_SetEnabled( b2BodyId bodyId, bool flag )
+{
+	b2World* world = b2GetWorldLocked( bodyId.world0 );
+	if ( world == NULL )
+	{
+		return;
+	}
+
+	B2_REC( world, BodySetEnabled, bodyId, flag );
+
+	b2Body* body = b2GetBodyFullId( world, bodyId );
+	if ( flag )
+	{
+		b2EnableBody( world, body );
+	}
+	else
+	{
+		b2DisableBody( world, body );
+	}
 }
 
 void b2Body_SetRotationFixed( b2BodyId bodyId, bool flag )

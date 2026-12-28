@@ -646,7 +646,7 @@ int SnapshotTest( void )
 
 		// Disabling the resting box destroys its touching contact and queues an end event,
 		// exactly the between-step mutation a rollback would discard
-		b2Body_Disable( box );
+		b2Body_SetEnabled( box, false );
 		ENSURE( w->contactEndEvents[w->endEventArrayIndex].count >= 1 );
 
 		ENSURE( b2World_RestoreFromSnapshot( wId, snap, snapSize ) );

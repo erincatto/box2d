@@ -126,7 +126,7 @@ normally use Box2D to simulate movement.
 Keep in mind that the Box2D interface uses *radians*.
 
 ```c
-b2Body_SetTransform(myBodyId, position, rotation);
+b2Body_SetTransform(myBodyId, transform);
 b2WorldTransform transform = b2Body_GetTransform(myBodyId);
 b2Pos position = b2Body_GetPosition(myBodyId);
 b2Rot rotation = b2Body_GetRotation(myBodyId);
@@ -379,8 +379,8 @@ You can create a body as disabled and later enable it.
 bodyDef.isEnabled = false;
 
 // Later ...
-b2Body_Enable(myBodyId);
-b2Body_Disable(myBodyId);
+b2Body_SetEnabled(myBodyId, true);
+b2Body_SetEnabled(myBodyId, false);
 bool isEnabled = b2Body_IsEnabled(myBodyId);
 ```
 

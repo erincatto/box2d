@@ -357,7 +357,7 @@ static bool b2ContinuousQueryCallback( int proxyId, uint64_t userData, void* con
 
 			// TOI runs in the base frame, lift the hit point back to world for the callback
 			b2Pos worldPoint = b2OffsetPos( continuousContext->base, output.point );
-			didHit = world->preContinuousFcn( shapeIdA, shapeIdB, worldPoint, output.normal, world->preSolveContext );
+			didHit = world->preContinuousFcn( shapeIdA, shapeIdB, worldPoint, output.normal, world->preContinuousContext );
 		}
 
 		if ( didHit )

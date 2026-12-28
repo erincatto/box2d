@@ -154,16 +154,16 @@ b2DebugDraw b2DefaultDebugDraw( void )
 	b2DebugDraw draw = { 0 };
 
 	// These allow the user to skip some implementations and not hit null exceptions.
-	draw.DrawPolygonFcn = b2EmptyDrawPolygon;
-	draw.DrawSolidPolygonFcn = b2EmptyDrawSolidPolygon;
-	draw.DrawCircleFcn = b2EmptyDrawCircle;
-	draw.DrawSolidCircleFcn = b2EmptyDrawSolidCircle;
-	draw.DrawSolidCapsuleFcn = b2EmptyDrawSolidCapsule;
-	draw.DrawLineFcn = b2EmptyDrawSegment;
-	draw.DrawTransformFcn = b2EmptyDrawTransform;
-	draw.DrawPointFcn = b2EmptyDrawPoint;
-	draw.DrawStringFcn = b2EmptyDrawString;
-	draw.DrawBoundsFcn = b2EmptyDrawBounds;
+	draw.drawPolygonFcn = b2EmptyDrawPolygon;
+	draw.drawSolidPolygonFcn = b2EmptyDrawSolidPolygon;
+	draw.drawCircleFcn = b2EmptyDrawCircle;
+	draw.drawSolidCircleFcn = b2EmptyDrawSolidCircle;
+	draw.drawSolidCapsuleFcn = b2EmptyDrawSolidCapsule;
+	draw.drawLineFcn = b2EmptyDrawSegment;
+	draw.drawTransformFcn = b2EmptyDrawTransform;
+	draw.drawPointFcn = b2EmptyDrawPoint;
+	draw.drawStringFcn = b2EmptyDrawString;
+	draw.drawBoundsFcn = b2EmptyDrawBounds;
 
 	draw.drawingBounds.lowerBound = (b2Vec2){ -FLT_MAX, -FLT_MAX };
 	draw.drawingBounds.upperBound = (b2Vec2){ FLT_MAX, FLT_MAX };

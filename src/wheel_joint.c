@@ -571,24 +571,24 @@ void b2DrawWheelJoint( b2DebugDraw* draw, b2JointSim* base, b2WorldTransform tra
 	b2HexColor c4 = b2_colorDimGray;
 	b2HexColor c5 = b2_colorBlue;
 
-	draw->DrawLineFcn( frameA.p, frameB.p, c5, draw->context );
+	draw->drawLineFcn( frameA.p, frameB.p, c5, draw->context );
 
 	if ( joint->enableLimit )
 	{
 		b2Pos lower = b2OffsetPos( frameA.p, b2MulSV( joint->lowerTranslation, axisA ) );
 		b2Pos upper = b2OffsetPos( frameA.p, b2MulSV( joint->upperTranslation, axisA ) );
 		b2Vec2 perp = b2LeftPerp( axisA );
-		draw->DrawLineFcn( lower, upper, c1, draw->context );
-		draw->DrawLineFcn( b2OffsetPos( lower, b2MulSV( -0.1f * drawScale, perp ) ),
+		draw->drawLineFcn( lower, upper, c1, draw->context );
+		draw->drawLineFcn( b2OffsetPos( lower, b2MulSV( -0.1f * drawScale, perp ) ),
 						   b2OffsetPos( lower, b2MulSV( 0.1f * drawScale, perp ) ), c2, draw->context );
-		draw->DrawLineFcn( b2OffsetPos( upper, b2MulSV( -0.1f * drawScale, perp ) ),
+		draw->drawLineFcn( b2OffsetPos( upper, b2MulSV( -0.1f * drawScale, perp ) ),
 						   b2OffsetPos( upper, b2MulSV( 0.1f * drawScale, perp ) ), c3, draw->context );
 	}
 	else
 	{
-		draw->DrawLineFcn( b2OffsetPos( frameA.p, b2Neg( axisA ) ), b2OffsetPos( frameA.p, axisA ), c1, draw->context );
+		draw->drawLineFcn( b2OffsetPos( frameA.p, b2Neg( axisA ) ), b2OffsetPos( frameA.p, axisA ), c1, draw->context );
 	}
 
-	draw->DrawPointFcn( frameA.p, 5.0f, c1, draw->context );
-	draw->DrawPointFcn( frameB.p, 5.0f, c4, draw->context );
+	draw->drawPointFcn( frameA.p, 5.0f, c1, draw->context );
+	draw->drawPointFcn( frameB.p, 5.0f, c4, draw->context );
 }

@@ -447,14 +447,7 @@ public:
 				bool enabledBody = b2Body_IsEnabled( m_visitorBodyId );
 				if ( ImGui::Checkbox( "enable visitor body", &enabledBody ) )
 				{
-					if ( enabledBody )
-					{
-						b2Body_Enable( m_visitorBodyId );
-					}
-					else
-					{
-						b2Body_Disable( m_visitorBodyId );
-					}
+					b2Body_SetEnabled( m_visitorBodyId, enabledBody );
 				}
 			}
 		}
@@ -487,14 +480,7 @@ public:
 				bool enabledBody = b2Body_IsEnabled( m_sensorBodyId1 );
 				if ( ImGui::Checkbox( "enable sensor1 body", &enabledBody ) )
 				{
-					if ( enabledBody )
-					{
-						b2Body_Enable( m_sensorBodyId1 );
-					}
-					else
-					{
-						b2Body_Disable( m_sensorBodyId1 );
-					}
+					b2Body_SetEnabled( m_sensorBodyId1, enabledBody );
 				}
 			}
 		}
@@ -527,14 +513,7 @@ public:
 				bool enabledBody = b2Body_IsEnabled( m_sensorBodyId2 );
 				if ( ImGui::Checkbox( "enable sensor2 body", &enabledBody ) )
 				{
-					if ( enabledBody )
-					{
-						b2Body_Enable( m_sensorBodyId2 );
-					}
-					else
-					{
-						b2Body_Disable( m_sensorBodyId2 );
-					}
+					b2Body_SetEnabled( m_sensorBodyId2, enabledBody );
 				}
 			}
 		}
@@ -1804,7 +1783,7 @@ public:
 
 		// Process joint events
 		b2JointEvents events = b2World_GetJointEvents( m_worldId );
-		for ( int i = 0; i < events.count; ++i )
+		for ( int i = 0; i < events.jointCount; ++i )
 		{
 			// Destroy the joint if it is still valid
 			const b2JointEvent* event = events.jointEvents + i;

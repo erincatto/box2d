@@ -1313,7 +1313,7 @@ typedef struct b2JointEvents
 	b2JointEvent* jointEvents;
 
 	/// Number of events
-	int count;
+	int jointCount;
 } b2JointEvents;
 
 /**@}*/
@@ -1324,15 +1324,15 @@ typedef struct b2JointEvents
 /// @ingroup contact
 typedef struct b2ContactData
 {
-	/// The contact id. You may hold onto this to track a contact across time steps. This id may
-	/// become orphaned. Use b2Contact_IsValid before using it for other functions.
-	b2ContactId contactId;
-
 	/// The first shape id.
 	b2ShapeId shapeIdA;
 
 	/// The second shape id.
 	b2ShapeId shapeIdB;
+
+	/// The contact id. You may hold onto this to track a contact across time steps. This id may
+	/// become orphaned. Use b2Contact_IsValid before using it for other functions.
+	b2ContactId contactId;
 
 	/// The manifold copied from the contact.
 	b2Manifold manifold;
@@ -1578,38 +1578,38 @@ B2_API b2HexColor b2GetGraphColor( int index );
 typedef struct b2DebugDraw
 {
 	/// Draw a closed polygon provided in CCW order.
-	void ( *DrawPolygonFcn )( b2WorldTransform transform, const b2Vec2* vertices, int vertexCount, b2HexColor color,
+	void ( *drawPolygonFcn )( b2WorldTransform transform, const b2Vec2* vertices, int vertexCount, b2HexColor color,
 							  void* context );
 
 	/// Draw a solid closed polygon provided in CCW order.
-	void ( *DrawSolidPolygonFcn )( b2WorldTransform transform, const b2Vec2* vertices, int vertexCount, float radius,
+	void ( *drawSolidPolygonFcn )( b2WorldTransform transform, const b2Vec2* vertices, int vertexCount, float radius,
 								   b2HexColor color, void* context );
 
 	/// Draw a circle.
-	void ( *DrawCircleFcn )( b2Pos center, float radius, b2HexColor color, void* context );
+	void ( *drawCircleFcn )( b2Pos center, float radius, b2HexColor color, void* context );
 
 	/// Draw a solid circle.
-	void ( *DrawSolidCircleFcn )( b2WorldTransform transform, b2Vec2 center, float radius, b2HexColor color,
+	void ( *drawSolidCircleFcn )( b2WorldTransform transform, b2Vec2 center, float radius, b2HexColor color,
 								  void* context );
 
 	/// Draw a solid capsule.
-	void ( *DrawSolidCapsuleFcn )( b2Pos p1, b2Pos p2, float radius, b2HexColor color, void* context );
+	void ( *drawSolidCapsuleFcn )( b2Pos p1, b2Pos p2, float radius, b2HexColor color, void* context );
 
 	/// Draw a line segment.
-	void ( *DrawLineFcn )( b2Pos p1, b2Pos p2, b2HexColor color, void* context );
+	void ( *drawLineFcn )( b2Pos p1, b2Pos p2, b2HexColor color, void* context );
 
 	/// Draw a transform. Choose your own length scale.
-	void ( *DrawTransformFcn )( b2WorldTransform transform, void* context );
+	void ( *drawTransformFcn )( b2WorldTransform transform, void* context );
 
 	/// Draw a point.
-	void ( *DrawPointFcn )( b2Pos p, float size, b2HexColor color, void* context );
+	void ( *drawPointFcn )( b2Pos p, float size, b2HexColor color, void* context );
 
 	/// Draw a string in world space
-	void ( *DrawStringFcn )( b2Pos p, const char* s, b2HexColor color, void* context );
+	void ( *drawStringFcn )( b2Pos p, const char* s, b2HexColor color, void* context );
 
 	/// Draw a bounding box. With double precision enabled, the single precision bounding box gets
 	/// increasing padding when moving far from the origin.
-	void ( *DrawBoundsFcn )( b2AABB aabb, b2HexColor color, void* context );
+	void ( *drawBoundsFcn )( b2AABB aabb, b2HexColor color, void* context );
 
 	/// World bounds used for debug draw. An empty box draws nothing.
 	b2AABB drawingBounds;

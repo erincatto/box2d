@@ -148,16 +148,16 @@ void SampleContext::Load()
 {
 	camera = GetDefaultCamera();
 	debugDraw = b2DefaultDebugDraw();
-	debugDraw.DrawPolygonFcn = DrawPolygonFcn;
-	debugDraw.DrawSolidPolygonFcn = DrawSolidPolygonFcn;
-	debugDraw.DrawCircleFcn = DrawCircleFcn;
-	debugDraw.DrawSolidCircleFcn = DrawSolidCircleFcn;
-	debugDraw.DrawSolidCapsuleFcn = DrawSolidCapsuleFcn;
-	debugDraw.DrawLineFcn = DrawLineFcn;
-	debugDraw.DrawTransformFcn = DrawTransformFcn;
-	debugDraw.DrawPointFcn = DrawPointFcn;
-	debugDraw.DrawStringFcn = DrawStringFcn;
-	debugDraw.DrawBoundsFcn = DrawBoundsFcn;
+	debugDraw.drawPolygonFcn = DrawPolygonFcn;
+	debugDraw.drawSolidPolygonFcn = DrawSolidPolygonFcn;
+	debugDraw.drawCircleFcn = DrawCircleFcn;
+	debugDraw.drawSolidCircleFcn = DrawSolidCircleFcn;
+	debugDraw.drawSolidCapsuleFcn = DrawSolidCapsuleFcn;
+	debugDraw.drawLineFcn = DrawLineFcn;
+	debugDraw.drawTransformFcn = DrawTransformFcn;
+	debugDraw.drawPointFcn = DrawPointFcn;
+	debugDraw.drawStringFcn = DrawStringFcn;
+	debugDraw.drawBoundsFcn = DrawBoundsFcn;
 
 	debugDraw.context = this;
 
