@@ -84,12 +84,12 @@ B2_API b2JointEvents b2World_GetJointEvents( b2WorldId worldId );
 /// to the origin, which keeps the test precise far from the world origin in large world mode. Near
 /// the origin pass b2Pos_zero and a world AABB.
 B2_API void b2World_OverlapAABB( b2WorldId worldId, b2Pos origin, b2AABB aabb, b2QueryFilter filter,
-								 b2OverlapResultCallbackFcn* fcn, void* context );
+								 b2OverlapResultFcn* fcn, void* context );
 
 /// Overlap test for all shapes that overlap the provided shape proxy. The proxy points are relative
 /// to the origin. Near the origin pass b2Pos_zero and world points.
 B2_API void b2World_OverlapShape( b2WorldId worldId, b2Pos origin, const b2ShapeProxy* proxy, b2QueryFilter filter,
-								  b2OverlapResultCallbackFcn* fcn, void* context );
+								  b2OverlapResultFcn* fcn, void* context );
 
 /// Cast a ray into the world to collect shapes in the path of the ray. Your callback function
 /// controls whether you get the closest point, any point, or n-points.
@@ -101,7 +101,7 @@ B2_API void b2World_OverlapShape( b2WorldId worldId, b2Pos origin, const b2Shape
 /// @param fcn A user implemented callback function
 /// @param context A user context that is passed along to the callback function
 B2_API void b2World_CastRay( b2WorldId worldId, b2Pos origin, b2Vec2 translation, b2QueryFilter filter,
-							 b2CastResultCallbackFcn* fcn, void* context );
+							 b2CastResultFcn* fcn, void* context );
 
 /// Cast a ray into the world to collect the closest hit. This is a convenience function. Ignores
 /// initial overlap. This is less general than b2World_CastRay() and does not allow for custom
@@ -112,7 +112,7 @@ B2_API b2RayResult b2World_CastRayClosest( b2WorldId worldId, b2Pos origin, b2Ve
 /// point. The proxy points are relative to the origin. Callback points are world positions.
 /// @see b2World_CastRay
 B2_API void b2World_CastShape( b2WorldId worldId, b2Pos origin, const b2ShapeProxy* proxy, b2Vec2 translation,
-							   b2QueryFilter filter, b2CastResultCallbackFcn* fcn, void* context );
+							   b2QueryFilter filter, b2CastResultFcn* fcn, void* context );
 
 /// Cast a capsule mover through the world. This is a special shape cast that handles sliding along
 /// other shapes while reducing clipping. The mover capsule is relative to the origin. Near the
@@ -124,7 +124,7 @@ B2_API float b2World_CastMover( b2WorldId worldId, b2Pos origin, const b2Capsule
 /// b2SolvePlanes. Useful for kinematic character movement. The mover capsule and the resulting
 /// planes are relative to the origin.
 B2_API void b2World_CollideMover( b2WorldId worldId, b2Pos origin, const b2Capsule* mover, b2QueryFilter filter,
-								  b2PlaneResultCallbackFcn* fcn, void* context );
+								  b2PlaneResultFcn* fcn, void* context );
 
 /// Enable/disable sleep. If your application does not need sleeping, you can gain some performance
 /// by disabling sleep completely at the world level.
@@ -174,12 +174,12 @@ B2_API void b2World_SetHitEventThreshold( b2WorldId worldId, float value );
 B2_API float b2World_GetHitEventThreshold( b2WorldId worldId );
 
 /// Register the custom filter callback. This is optional.
-B2_API void b2World_SetCustomFilterCallback( b2WorldId worldId, b2CustomFilterCallbackFcn* fcn, void* context );
+B2_API void b2World_SetCustomFilterCallback( b2WorldId worldId, b2CustomFilterFcn* fcn, void* context );
 
 /// Register the pre-solve callback. This is optional.
-B2_API void b2World_SetPreSolveCallback( b2WorldId worldId, b2PreSolveCallbackFcn* fcn, void* context );
+B2_API void b2World_SetPreSolveCallback( b2WorldId worldId, b2PreSolveFcn* fcn, void* context );
 
-B2_API void b2World_SetPreContinuousCallback( b2WorldId worldId, b2PreContinuousCallbackFcn* fcn, void* context );
+B2_API void b2World_SetPreContinuousCallback( b2WorldId worldId, b2PreContinuousFcn* fcn, void* context );
 
 /// Set the gravity vector for the entire world. Box2D has no concept of an up direction and this is
 /// left as a decision for the application. Usually in m/s^2.
@@ -249,10 +249,10 @@ B2_API void b2World_SetUserData( b2WorldId worldId, void* userData );
 B2_API void* b2World_GetUserData( b2WorldId worldId );
 
 /// Set the friction callback. Passing NULL resets to default.
-B2_API void b2World_SetFrictionCallback( b2WorldId worldId, b2FrictionCallbackFcn* fcn );
+B2_API void b2World_SetFrictionCallback( b2WorldId worldId, b2FrictionFcn* fcn );
 
 /// Set the restitution callback. Passing NULL resets to default.
-B2_API void b2World_SetRestitutionCallback( b2WorldId worldId, b2RestitutionCallbackFcn* fcn );
+B2_API void b2World_SetRestitutionCallback( b2WorldId worldId, b2RestitutionFcn* fcn );
 
 /// Set the worker count. Must be in the range [1, B2_MAX_WORKERS]
 B2_API void b2World_SetWorkerCount( b2WorldId worldId, int count );
@@ -797,7 +797,7 @@ B2_API bool b2Shape_AreContactEventsEnabled( b2ShapeId shapeId );
 
 /// Enable pre-solve contact events for this shape. Only applies to dynamic bodies. These are
 /// expensive and must be carefully handled due to multithreading. Ignored for sensors.
-/// @see b2PreSolveCallbackFcn
+/// @see b2PreSolveFcn
 B2_API void b2Shape_EnablePreSolveEvents( b2ShapeId shapeId, bool flag );
 
 /// Returns true if pre-solve events are enabled

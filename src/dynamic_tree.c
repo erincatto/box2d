@@ -881,7 +881,7 @@ b2AABB b2DynamicTree_GetProxyBounds( const b2DynamicTree* tree, int proxyId )
 	return tree->nodes[nodeIndex].aabb;
 }
 
-void b2DynamicTree_OverlapAABB( const b2DynamicTree* tree, b2AABB aabb, uint64_t maskBits, b2TreeOverlapCallbackFcn* callback,
+void b2DynamicTree_OverlapAABB( const b2DynamicTree* tree, b2AABB aabb, uint64_t maskBits, b2TreeOverlapFcn* callback,
 								void* context )
 {
 	if ( tree->proxyCount == 0 )
@@ -938,7 +938,7 @@ void b2DynamicTree_OverlapAABB( const b2DynamicTree* tree, b2AABB aabb, uint64_t
 }
 
 // This ignores the category bits. Useful for debug draw.
-void b2DynamicTree_OverlapAABBAll( const b2DynamicTree* tree, b2AABB aabb, b2TreeOverlapCallbackFcn* callback, void* context )
+void b2DynamicTree_OverlapAABBAll( const b2DynamicTree* tree, b2AABB aabb, b2TreeOverlapFcn* callback, void* context )
 {
 	if ( tree->proxyCount == 0 )
 	{
@@ -994,7 +994,7 @@ void b2DynamicTree_OverlapAABBAll( const b2DynamicTree* tree, b2AABB aabb, b2Tre
 // It is faster than having category bits in the nodes because of the cache line friendly node
 // size (64 bytes).
 void b2DynamicTree_CastRay( const b2DynamicTree* tree, const b2RayCastInput* input, uint64_t maskBits,
-							b2TreeRayCastCallbackFcn* callback, void* context )
+							b2TreeRayCastFcn* callback, void* context )
 {
 	if ( tree->proxyCount == 0 )
 	{
@@ -1130,7 +1130,7 @@ void b2DynamicTree_CastRay( const b2DynamicTree* tree, const b2RayCastInput* inp
 
 // Follows structure of ray cast with small tweaks to handle a swept box.
 void b2DynamicTree_CastBox( const b2DynamicTree* tree, const b2BoxCastInput* input, uint64_t maskBits,
-							b2TreeBoxCastCallbackFcn* callback, void* context )
+							b2TreeBoxCastFcn* callback, void* context )
 {
 	if ( tree->proxyCount == 0 )
 	{

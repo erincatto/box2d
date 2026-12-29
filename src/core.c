@@ -55,12 +55,12 @@ static int b2DefaultAssertFcn( const char* condition, const char* fileName, int 
 	return 1;
 }
 
-static b2AssertCallbackFcn* b2AssertHandler = b2DefaultAssertFcn;
+static b2AssertFcn* b2AssertHandler = b2DefaultAssertFcn;
 
-void b2SetAssertCallback( b2AssertCallbackFcn* assertFcn )
+void b2SetAssertCallback( b2AssertFcn* fcn )
 {
-	B2_ASSERT( assertFcn != NULL );
-	b2AssertHandler = assertFcn;
+	B2_ASSERT( fcn != NULL );
+	b2AssertHandler = fcn;
 }
 
 #if !defined( NDEBUG ) || defined( B2_ENABLE_ASSERT )
@@ -80,12 +80,12 @@ static void b2DefaultLogFcn( const char* message )
 	printf( "Box2D: %s\n", message );
 }
 
-static b2LogCallbackFcn* b2LogHandler = b2DefaultLogFcn;
+static b2LogFcn* b2LogHandler = b2DefaultLogFcn;
 
-void b2SetLogCallback( b2LogCallbackFcn* logFcn )
+void b2SetLogCallback( b2LogFcn* fcn )
 {
-	B2_ASSERT( logFcn != NULL );
-	b2LogHandler = logFcn;
+	B2_ASSERT( fcn != NULL );
+	b2LogHandler = fcn;
 }
 
 void b2Log( const char* format, ... )
@@ -116,12 +116,12 @@ bool b2IsDoublePrecision( void )
 #endif
 }
 
-static b2AllocCallbackFcn* b2_allocFcn = NULL;
-static b2FreeCallbackFcn* b2_freeFcn = NULL;
+static b2AllocFcn* b2_allocFcn = NULL;
+static b2FreeFcn* b2_freeFcn = NULL;
 
 static b2AtomicI64 b2_byteCount;
 
-void b2SetAllocator( b2AllocCallbackFcn* allocFcn, b2FreeCallbackFcn* freeFcn )
+void b2SetAllocator( b2AllocFcn* allocFcn, b2FreeFcn* freeFcn )
 {
 	b2_allocFcn = allocFcn;
 	b2_freeFcn = freeFcn;

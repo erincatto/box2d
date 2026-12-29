@@ -79,7 +79,7 @@ static bool b2SensorQueryCallback( int proxyId, uint64_t userData, void* context
 	// Custom user filter
 	if ( sensorShape->enableCustomFiltering || otherShape->enableCustomFiltering )
 	{
-		b2CustomFilterCallbackFcn* customFilterFcn = queryContext->world->customFilterFcn;
+		b2CustomFilterFcn* customFilterFcn = queryContext->world->customFilterFcn;
 		if ( customFilterFcn != NULL )
 		{
 			b2ShapeId idA = { sensorShapeId + 1, world->worldId, sensorShape->generation };

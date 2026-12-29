@@ -728,16 +728,16 @@ B2_API uint64_t b2DynamicTree_GetCategoryBits( const b2DynamicTree* tree, int pr
 
 /// This function receives proxies found in the AABB query.
 /// @return true if the query should continue
-typedef bool b2TreeOverlapCallbackFcn( int proxyId, uint64_t userData, void* context );
+typedef bool b2TreeOverlapFcn( int proxyId, uint64_t userData, void* context );
 
 /// Query an AABB for overlapping proxies. The callback is called for each proxy that overlaps the
 /// supplied AABB.
 B2_API void b2DynamicTree_OverlapAABB( const b2DynamicTree* tree, b2AABB aabb, uint64_t maskBits,
-									   b2TreeOverlapCallbackFcn* fcn, void* context );
+									   b2TreeOverlapFcn* fcn, void* context );
 
 /// Query an AABB for overlapping proxies. The callback is called for each proxy that overlaps the
 /// supplied AABB. No filtering is performed.
-B2_API void b2DynamicTree_OverlapAABBAll( const b2DynamicTree* tree, b2AABB aabb, b2TreeOverlapCallbackFcn* fcn,
+B2_API void b2DynamicTree_OverlapAABBAll( const b2DynamicTree* tree, b2AABB aabb, b2TreeOverlapFcn* fcn,
 										  void* context );
 
 /// This function receives clipped ray cast input for a proxy. The function returns the new ray
@@ -745,7 +745,7 @@ B2_API void b2DynamicTree_OverlapAABBAll( const b2DynamicTree* tree, b2AABB aabb
 /// - return a value of 0 to terminate the ray cast
 /// - return a value less than input->maxFraction to clip the ray
 /// - return a value of input->maxFraction to continue the ray cast without clipping
-typedef float b2TreeRayCastCallbackFcn( const b2RayCastInput* input, int proxyId, uint64_t userData, void* context );
+typedef float b2TreeRayCastFcn( const b2RayCastInput* input, int proxyId, uint64_t userData, void* context );
 
 /// Ray cast against the proxies in the tree. This relies on the callback to perform an exact ray
 /// cast in the case where the proxy contains a shape. The callback also performs any collision
@@ -759,7 +759,7 @@ typedef float b2TreeRayCastCallbackFcn( const b2RayCastInput* input, int proxyId
 /// @param fcn a callback that is called for each proxy that is hit by the ray
 /// @param context user context that is passed to the callback
 B2_API void b2DynamicTree_CastRay( const b2DynamicTree* tree, const b2RayCastInput* input, uint64_t maskBits,
-								   b2TreeRayCastCallbackFcn* fcn, void* context );
+								   b2TreeRayCastFcn* fcn, void* context );
 
 /// Input for casting an AABB through a dynamic tree
 typedef struct b2BoxCastInput
@@ -779,7 +779,7 @@ typedef struct b2BoxCastInput
 /// - return a value of 0 to terminate the cast
 /// - return a value less than input->maxFraction to clip the cast
 /// - return a value of input->maxFraction to continue the cast without clipping
-typedef float b2TreeBoxCastCallbackFcn( const b2BoxCastInput* input, int proxyId, uint64_t userData, void* context );
+typedef float b2TreeBoxCastFcn( const b2BoxCastInput* input, int proxyId, uint64_t userData, void* context );
 
 /// Cast a swept AABB through the tree. This has performance roughly equal to k * log(n), where k is
 /// the number of collisions and n is the number of proxies in the tree.
@@ -790,7 +790,7 @@ typedef float b2TreeBoxCastCallbackFcn( const b2BoxCastInput* input, int proxyId
 /// @param fcn a callback that is called for each proxy the swept box may hit
 /// @param context user context that is passed to the callback
 B2_API void b2DynamicTree_CastBox( const b2DynamicTree* tree, const b2BoxCastInput* input, uint64_t maskBits,
-								   b2TreeBoxCastCallbackFcn* fcn, void* context );
+								   b2TreeBoxCastFcn* fcn, void* context );
 
 /// Get the height of the binary tree.
 B2_API int b2DynamicTree_GetHeight( const b2DynamicTree* tree );

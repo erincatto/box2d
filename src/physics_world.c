@@ -86,7 +86,7 @@ b2World* b2GetWorldLocked( int index )
 	return world;
 }
 
-static void* b2DefaultAddTaskFcn( b2TaskCallbackFcn* task, void* taskContext, void* userContext )
+static void* b2DefaultAddTaskFcn( b2TaskFcn* task, void* taskContext, void* userContext )
 {
 	B2_UNUSED( userContext );
 	task( taskContext );
@@ -2476,7 +2476,7 @@ void* b2World_GetUserData( b2WorldId worldId )
 	return world->userData;
 }
 
-void b2World_SetFrictionCallback( b2WorldId worldId, b2FrictionCallbackFcn* callback )
+void b2World_SetFrictionCallback( b2WorldId worldId, b2FrictionFcn* callback )
 {
 	b2World* world = b2GetWorldFromId( worldId );
 	if ( world->locked )
@@ -2487,7 +2487,7 @@ void b2World_SetFrictionCallback( b2WorldId worldId, b2FrictionCallbackFcn* call
 	world->frictionCallback = callback;
 }
 
-void b2World_SetRestitutionCallback( b2WorldId worldId, b2RestitutionCallbackFcn* callback )
+void b2World_SetRestitutionCallback( b2WorldId worldId, b2RestitutionFcn* callback )
 {
 	b2World* world = b2GetWorldFromId( worldId );
 	if ( world->locked )
@@ -2815,7 +2815,7 @@ void b2World_DumpMemoryStats( b2WorldId worldId )
 typedef struct WorldQueryContext
 {
 	b2World* world;
-	b2OverlapResultCallbackFcn* fcn;
+	b2OverlapResultFcn* fcn;
 	b2QueryFilter filter;
 	void* userContext;
 } WorldQueryContext;
@@ -2842,7 +2842,7 @@ static bool TreeQueryCallback( int proxyId, uint64_t userData, void* context )
 }
 
 void b2World_OverlapAABB( b2WorldId worldId, b2Pos origin, b2AABB aabb, b2QueryFilter filter,
-						  b2OverlapResultCallbackFcn* fcn, void* context )
+						  b2OverlapResultFcn* fcn, void* context )
 {
 	b2World* world = b2GetWorldFromId( worldId );
 	B2_ASSERT( world->locked == false );
@@ -2888,7 +2888,7 @@ void b2World_OverlapAABB( b2WorldId worldId, b2Pos origin, b2AABB aabb, b2QueryF
 typedef struct WorldOverlapContext
 {
 	b2World* world;
-	b2OverlapResultCallbackFcn* fcn;
+	b2OverlapResultFcn* fcn;
 	b2QueryFilter filter;
 	const b2ShapeProxy* proxy;
 	b2Pos origin;
@@ -2937,7 +2937,7 @@ static bool TreeOverlapCallback( int proxyId, uint64_t userData, void* context )
 }
 
 void b2World_OverlapShape( b2WorldId worldId, b2Pos origin, const b2ShapeProxy* proxy, b2QueryFilter filter,
-						   b2OverlapResultCallbackFcn* fcn, void* context )
+						   b2OverlapResultFcn* fcn, void* context )
 {
 	b2World* world = b2GetWorldFromId( worldId );
 	B2_ASSERT( world->locked == false );
@@ -2983,7 +2983,7 @@ void b2World_OverlapShape( b2WorldId worldId, b2Pos origin, const b2ShapeProxy* 
 typedef struct WorldRayCastContext
 {
 	b2World* world;
-	b2CastResultCallbackFcn* fcn;
+	b2CastResultFcn* fcn;
 	b2QueryFilter filter;
 	float fraction;
 	b2Pos origin;
@@ -3033,7 +3033,7 @@ static float RayCastCallback( const b2RayCastInput* input, int proxyId, uint64_t
 }
 
 void b2World_CastRay( b2WorldId worldId, b2Pos origin, b2Vec2 translation, b2QueryFilter filter,
-					  b2CastResultCallbackFcn* fcn, void* context )
+					  b2CastResultFcn* fcn, void* context )
 {
 	b2World* world = b2GetWorldFromId( worldId );
 	B2_ASSERT( world->locked == false );
@@ -3150,7 +3150,7 @@ b2RayResult b2World_CastRayClosest( b2WorldId worldId, b2Pos origin, b2Vec2 tran
 typedef struct WorldShapeCastContext
 {
 	b2World* world;
-	b2CastResultCallbackFcn* fcn;
+	b2CastResultFcn* fcn;
 	b2QueryFilter filter;
 	float fraction;
 	b2Pos origin;
@@ -3206,7 +3206,7 @@ static float ShapeCastCallback( const b2BoxCastInput* input, int proxyId, uint64
 }
 
 void b2World_CastShape( b2WorldId worldId, b2Pos origin, const b2ShapeProxy* proxy, b2Vec2 translation,
-						b2QueryFilter filter, b2CastResultCallbackFcn* fcn, void* context )
+						b2QueryFilter filter, b2CastResultFcn* fcn, void* context )
 {
 	b2World* world = b2GetWorldFromId( worldId );
 	B2_ASSERT( world->locked == false );
@@ -3376,7 +3376,7 @@ float b2World_CastMover( b2WorldId worldId, b2Pos origin, const b2Capsule* mover
 typedef struct WorldMoverContext
 {
 	b2World* world;
-	b2PlaneResultCallbackFcn* fcn;
+	b2PlaneResultFcn* fcn;
 	b2QueryFilter filter;
 	b2Capsule mover;
 	b2Pos origin;
@@ -3417,7 +3417,7 @@ static bool TreeCollideCallback( int proxyId, uint64_t userData, void* context )
 // It is tempting to use a shape proxy for the mover, but this makes handling deep overlap difficult
 // and the generality may not be worth it.
 void b2World_CollideMover( b2WorldId worldId, b2Pos origin, const b2Capsule* mover, b2QueryFilter filter,
-						   b2PlaneResultCallbackFcn* fcn, void* context )
+						   b2PlaneResultFcn* fcn, void* context )
 {
 	b2World* world = b2GetWorldFromId( worldId );
 	B2_ASSERT( world->locked == false );
@@ -3468,7 +3468,7 @@ void b2World_CollideMover( b2WorldId worldId, b2Pos origin, const b2Capsule* mov
 	}
 }
 
-void b2World_SetCustomFilterCallback( b2WorldId worldId, b2CustomFilterCallbackFcn* fcn, void* context )
+void b2World_SetCustomFilterCallback( b2WorldId worldId, b2CustomFilterFcn* fcn, void* context )
 {
 	b2World* world = b2GetWorldFromId( worldId );
 	if ( fcn != NULL && world->recording != NULL )
@@ -3482,7 +3482,7 @@ void b2World_SetCustomFilterCallback( b2WorldId worldId, b2CustomFilterCallbackF
 	world->customFilterContext = context;
 }
 
-void b2World_SetPreSolveCallback( b2WorldId worldId, b2PreSolveCallbackFcn* fcn, void* context )
+void b2World_SetPreSolveCallback( b2WorldId worldId, b2PreSolveFcn* fcn, void* context )
 {
 	b2World* world = b2GetWorldFromId( worldId );
 	if ( fcn != NULL && world->recording != NULL )
@@ -3496,7 +3496,7 @@ void b2World_SetPreSolveCallback( b2WorldId worldId, b2PreSolveCallbackFcn* fcn,
 	world->preSolveContext = context;
 }
 
-void b2World_SetPreContinuousCallback( b2WorldId worldId, b2PreContinuousCallbackFcn* fcn, void* context )
+void b2World_SetPreContinuousCallback( b2WorldId worldId, b2PreContinuousFcn* fcn, void* context )
 {
 	b2World* world = b2GetWorldFromId( worldId );
 	if ( fcn != NULL && world->recording != NULL )

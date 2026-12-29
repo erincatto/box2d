@@ -43,7 +43,7 @@ void b2ResetTaskBatch( b2StepContext* stepContext )
 	stepContext->joinTree = false;
 }
 
-void b2AddTask( b2StepContext* stepContext, b2TaskType type, b2TaskCallbackFcn* fcn, void* context )
+void b2AddTask( b2StepContext* stepContext, b2TaskType type, b2TaskFcn* fcn, void* context )
 {
 	int index = stepContext->batchTaskBase + stepContext->batchTaskCount;
 	B2_ASSERT( 1 <= index && index < B2_STEP_TASK_CAPACITY );
@@ -64,7 +64,7 @@ void b2AddTask( b2StepContext* stepContext, b2TaskType type, b2TaskCallbackFcn* 
 	stepContext->taskCount += 1;
 }
 
-void b2StageDeferredTask( b2StepContext* stepContext, b2TaskType type, b2TaskCallbackFcn* fcn, void* context )
+void b2StageDeferredTask( b2StepContext* stepContext, b2TaskType type, b2TaskFcn* fcn, void* context )
 {
 	B2_ASSERT( stepContext->treeStaged == false );
 

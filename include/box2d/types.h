@@ -22,19 +22,19 @@
 
 /// Task interface This is the prototype for a Box2D task. Your task system is expected to run this
 /// callback on a worker thread, exactly once per enqueue, passing back the same taskContext pointer
-/// supplied to b2EnqueueTaskCallbackFcn.
+/// supplied to b2EnqueueTaskFcn.
 /// @ingroup world
-typedef void b2TaskCallbackFcn( void* taskContext );
+typedef void b2TaskFcn( void* taskContext );
 
 /// These functions can be provided to Box2D to invoke a task system. Returns a pointer to the
 /// user's task object. May be nullptr. A nullptr indicates to Box2D that the work was executed
-/// serially within the callback and there is no need to call b2FinishTaskCallbackFcn.
+/// serially within the callback and there is no need to call b2FinishTaskFcn.
 /// @ingroup world
-typedef void* b2EnqueueTaskCallbackFcn( b2TaskCallbackFcn* task, void* taskContext, void* userContext );
+typedef void* b2EnqueueTaskFcn( b2TaskFcn* task, void* taskContext, void* userContext );
 
 /// Finishes a user task object that wraps a Box2D task.
 /// @ingroup world
-typedef void b2FinishTaskCallbackFcn( void* userTask, void* userContext );
+typedef void b2FinishTaskFcn( void* userTask, void* userContext );
 
 /// The task type for the pull model.
 /// @ingroup world
@@ -56,7 +56,7 @@ typedef enum b2TaskType
 typedef struct b2Task
 {
 	/// The task function.
-	b2TaskCallbackFcn* fcn;
+	b2TaskFcn* fcn;
 
 	/// The context that must be passed to the task function.
 	void* context;
@@ -91,14 +91,14 @@ typedef struct b2TaskBatch
 /// is called from a worker thread.
 /// @warning This function should not attempt to modify Box2D state or user application state.
 /// @ingroup world
-typedef float b2FrictionCallbackFcn( float frictionA, uint64_t userMaterialA, float frictionB, uint64_t userMaterialB );
+typedef float b2FrictionFcn( float frictionA, uint64_t userMaterialA, float frictionB, uint64_t userMaterialB );
 
 /// Optional restitution mixing callback. This intentionally provides no context objects because
 /// this is called from a worker thread.
 /// @warning This function should not attempt to modify Box2D state or user application state.
 /// @ingroup world
-typedef float b2RestitutionCallbackFcn( float restitutionA, uint64_t userMaterialA, float restitutionB,
-										uint64_t userMaterialB );
+typedef float b2RestitutionFcn( float restitutionA, uint64_t userMaterialA, float restitutionB,
+								uint64_t userMaterialB );
 
 /// Result from b2World_CastRayClosest If there is initial overlap the fraction and normal will be
 /// zero while the point is an arbitrary point in the overlap region.
@@ -185,10 +185,10 @@ typedef struct b2WorldDef
 	float maxLinearSpeed;
 
 	/// Optional mixing callback for friction. The default uses sqrt(frictionA * frictionB).
-	b2FrictionCallbackFcn* frictionCallback;
+	b2FrictionFcn* frictionCallback;
 
 	/// Optional mixing callback for restitution. The default uses max(restitutionA, restitutionB).
-	b2RestitutionCallbackFcn* restitutionCallback;
+	b2RestitutionFcn* restitutionCallback;
 
 	/// Can bodies go to sleep to improve performance
 	bool enableSleep;
@@ -205,10 +205,10 @@ typedef struct b2WorldDef
 	int workerCount;
 
 	/// Function to spawn tasks
-	b2EnqueueTaskCallbackFcn* enqueueTask;
+	b2EnqueueTaskFcn* enqueueTask;
 
 	/// Function to finish a task. Blocks and helps make progress.
-	b2FinishTaskCallbackFcn* finishTask;
+	b2FinishTaskFcn* finishTask;
 
 	/// User context that is provided to enqueueTask and finishTask
 	void* userTaskContext;
@@ -1348,7 +1348,7 @@ typedef struct b2ContactData
 /// @see b2ShapeDef
 /// @warning Do not attempt to modify the world inside this callback
 /// @ingroup world
-typedef bool b2CustomFilterCallbackFcn( b2ShapeId shapeIdA, b2ShapeId shapeIdB, void* context );
+typedef bool b2CustomFilterFcn( b2ShapeId shapeIdA, b2ShapeId shapeIdB, void* context );
 
 /// Prototype for a pre-solve callback. This is called after a contact manifold is updated. This
 /// allows you to inspect a manifold before it goes to the solver. If you are careful, you can
@@ -1361,7 +1361,7 @@ typedef bool b2CustomFilterCallbackFcn( b2ShapeId shapeIdA, b2ShapeId shapeIdB, 
 /// - the supplied manifold impulses are not reliable
 /// @warning Do not attempt to modify the world inside this callback
 /// @ingroup world
-typedef void b2PreSolveCallbackFcn( b2ShapeId shapeIdA, b2ShapeId shapeIdB, b2Manifold* manifold, void* context );
+typedef void b2PreSolveFcn( b2ShapeId shapeIdA, b2ShapeId shapeIdB, b2Manifold* manifold, void* context );
 
 /// Prototype for a pre-continuous callback. This is called when a time of impact event is computed
 /// in continuous collision. This function can be used to skip the event. Unlike the pre-solve
@@ -1374,14 +1374,14 @@ typedef void b2PreSolveCallbackFcn( b2ShapeId shapeIdA, b2ShapeId shapeIdB, b2Ma
 /// @return false if you want to disable the time of impact event.
 /// @warning Do not attempt to modify the world inside this callback
 /// @ingroup world
-typedef bool b2PreContinuousCallbackFcn( b2ShapeId shapeIdA, b2ShapeId shapeIdB, b2Pos point, b2Vec2 normal,
-										 void* context );
+typedef bool b2PreContinuousFcn( b2ShapeId shapeIdA, b2ShapeId shapeIdB, b2Pos point, b2Vec2 normal,
+								 void* context );
 
 /// Prototype callback for overlap queries. Called for each shape found in the query.
 /// @see b2World_OverlapAABB
 /// @return false to terminate the query.
 /// @ingroup world
-typedef bool b2OverlapResultCallbackFcn( b2ShapeId shapeId, void* context );
+typedef bool b2OverlapResultFcn( b2ShapeId shapeId, void* context );
 
 /// Prototype callback for ray and shape casts. Called for each shape found in the query. You
 /// control how the ray cast proceeds by returning a float:
@@ -1400,11 +1400,11 @@ typedef bool b2OverlapResultCallbackFcn( b2ShapeId shapeId, void* context );
 /// @return -1 to filter, 0 to terminate, fraction to clip the ray for closest hit, 1 to continue
 /// @see b2World_CastRay
 /// @ingroup world
-typedef float b2CastResultCallbackFcn( b2ShapeId shapeId, b2Pos point, b2Vec2 normal, float fraction, void* context );
+typedef float b2CastResultFcn( b2ShapeId shapeId, b2Pos point, b2Vec2 normal, float fraction, void* context );
 
 /// Used to collect collision planes for character movers. Return true to continue gathering planes.
 /// @ingroup character
-typedef bool b2PlaneResultCallbackFcn( b2ShapeId shapeId, const b2PlaneResult* plane, void* context );
+typedef bool b2PlaneResultFcn( b2ShapeId shapeId, const b2PlaneResult* plane, void* context );
 
 /**
  * @defgroup debug Debug Draw

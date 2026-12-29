@@ -34,7 +34,7 @@ static int TreeCreateDestroy( void )
 	return 0;
 }
 
-float RayCastCallbackFcn( const b2RayCastInput* input, int proxyId, uint64_t userData, void* context )
+float RayCastCallback( const b2RayCastInput* input, int proxyId, uint64_t userData, void* context )
 {
 	(void)input;
 	(void)userData;
@@ -63,7 +63,7 @@ static int TreeRayCastTest( void )
 		input.translation = b2Sub( p2, p1 );
 
 		int proxyHit = -1;
-		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallbackFcn, &proxyHit );
+		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallback, &proxyHit );
 
 		ENSURE( proxyHit == proxyId );
 	}
@@ -76,7 +76,7 @@ static int TreeRayCastTest( void )
 		input.translation = b2Sub( p2, p1 );
 
 		int proxyHit = -1;
-		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallbackFcn, &proxyHit );
+		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallback, &proxyHit );
 
 		ENSURE( proxyHit == proxyId );
 	}
@@ -89,7 +89,7 @@ static int TreeRayCastTest( void )
 		input.translation = b2Sub( p2, p1 );
 
 		int proxyHit = -1;
-		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallbackFcn, &proxyHit );
+		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallback, &proxyHit );
 
 		ENSURE( proxyHit == proxyId );
 	}
@@ -102,7 +102,7 @@ static int TreeRayCastTest( void )
 		input.translation = b2Sub( p2, p1 );
 
 		int proxyHit = -1;
-		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallbackFcn, &proxyHit );
+		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallback, &proxyHit );
 
 		ENSURE( proxyHit == proxyId );
 	}
@@ -115,7 +115,7 @@ static int TreeRayCastTest( void )
 		input.translation = b2Sub( p2, p1 );
 
 		int proxyHit = -1;
-		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallbackFcn, &proxyHit );
+		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallback, &proxyHit );
 
 		ENSURE( proxyHit == -1 );
 	}
@@ -128,7 +128,7 @@ static int TreeRayCastTest( void )
 		input.translation = b2Sub( p2, p1 );
 
 		int proxyHit = -1;
-		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallbackFcn, &proxyHit );
+		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallback, &proxyHit );
 
 		ENSURE( proxyHit == -1 );
 	}
@@ -141,7 +141,7 @@ static int TreeRayCastTest( void )
 		input.translation = b2Sub( p2, p1 );
 
 		int proxyHit = -1;
-		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallbackFcn, &proxyHit );
+		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallback, &proxyHit );
 
 		ENSURE( proxyHit == proxyId );
 	}
@@ -154,7 +154,7 @@ static int TreeRayCastTest( void )
 		input.translation = b2Sub( p2, p1 );
 
 		int proxyHit = -1;
-		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallbackFcn, &proxyHit );
+		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallback, &proxyHit );
 
 		ENSURE( proxyHit == proxyId );
 	}
@@ -167,7 +167,7 @@ static int TreeRayCastTest( void )
 		input.translation = b2Sub( p2, p1 );
 
 		int proxyHit = -1;
-		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallbackFcn, &proxyHit );
+		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallback, &proxyHit );
 
 		ENSURE( proxyHit == -1 );
 	}
@@ -180,7 +180,7 @@ static int TreeRayCastTest( void )
 		input.translation = b2Sub( p2, p1 );
 
 		int proxyHit = -1;
-		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallbackFcn, &proxyHit );
+		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallback, &proxyHit );
 
 		ENSURE( proxyHit == proxyId );
 	}
@@ -193,7 +193,7 @@ static int TreeRayCastTest( void )
 		input.translation = b2Sub( p2, p1 );
 
 		int proxyHit = -1;
-		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallbackFcn, &proxyHit );
+		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallback, &proxyHit );
 
 		ENSURE( proxyHit == -1 );
 	}
@@ -206,7 +206,7 @@ static int TreeRayCastTest( void )
 		input.translation = b2Sub( p2, p1 );
 
 		int proxyHit = -1;
-		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallbackFcn, &proxyHit );
+		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallback, &proxyHit );
 
 		ENSURE( proxyHit == proxyId );
 	}
@@ -219,7 +219,7 @@ static int TreeRayCastTest( void )
 		input.translation = b2Sub( p2, p1 );
 
 		int proxyHit = -1;
-		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallbackFcn, &proxyHit );
+		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallback, &proxyHit );
 
 		ENSURE( proxyHit == proxyId );
 	}
@@ -237,7 +237,7 @@ static int TreeRayCastTest( void )
 		input.translation = b2Sub( p2, p1 );
 
 		int proxyHit = -1;
-		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallbackFcn, &proxyHit );
+		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallback, &proxyHit );
 
 		ENSURE( proxyHit == proxyIdB );
 	}
@@ -250,7 +250,7 @@ static int TreeRayCastTest( void )
 		input.translation = b2Sub( p2, p1 );
 
 		int proxyHit = -1;
-		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallbackFcn, &proxyHit );
+		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallback, &proxyHit );
 
 		ENSURE( proxyHit == proxyIdB );
 	}
@@ -263,7 +263,7 @@ static int TreeRayCastTest( void )
 		input.translation = b2Sub( p2, p1 );
 
 		int proxyHit = -1;
-		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallbackFcn, &proxyHit );
+		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallback, &proxyHit );
 
 		ENSURE( proxyHit == -1 );
 	}
@@ -276,7 +276,7 @@ static int TreeRayCastTest( void )
 		input.translation = b2Sub( p2, p1 );
 
 		int proxyHit = -1;
-		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallbackFcn, &proxyHit );
+		b2DynamicTree_CastRay( tree, &input, 1, RayCastCallback, &proxyHit );
 
 		ENSURE( proxyHit == -1 );
 	}

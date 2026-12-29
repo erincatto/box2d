@@ -116,7 +116,7 @@ static int SerialPhasedStep( SerialHost* host, b2WorldId worldId, float timeStep
 
 typedef struct PoolSlot
 {
-	b2TaskCallbackFcn* fcn;
+	b2TaskFcn* fcn;
 	void* context;
 	b2AtomicInt* counter;
 } PoolSlot;
@@ -167,7 +167,7 @@ static void PoolThreadMain( void* context )
 	}
 }
 
-static void PoolPush( Pool* pool, b2TaskCallbackFcn* fcn, void* context, b2AtomicInt* counter )
+static void PoolPush( Pool* pool, b2TaskFcn* fcn, void* context, b2AtomicInt* counter )
 {
 	int index = b2AtomicLoadInt( &pool->published );
 	B2_ASSERT( index < POOL_SLOT_CAPACITY );
@@ -254,7 +254,7 @@ static void PooledPhasedStep( Pool* pool, b2WorldId worldId, float timeStep, int
 
 static int enqueueOnlyCount;
 
-static void* EnqueueOnlyTask( b2TaskCallbackFcn* task, void* taskContext, void* userContext )
+static void* EnqueueOnlyTask( b2TaskFcn* task, void* taskContext, void* userContext )
 {
 	enqueueOnlyCount += 1;
 	Pool* pool = userContext;

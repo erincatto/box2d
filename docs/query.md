@@ -52,7 +52,7 @@ this using the broad-phase data structure. Box2D provides these overlap tests:
 
 ### AABB overlap
 
-You provide an AABB in world coordinates and an implementation of `b2OverlapResultCallbackFcn()`.
+You provide an AABB in world coordinates and an implementation of `b2OverlapResultFcn()`.
 The world calls your function with each shape whose AABB overlaps the query AABB. Return true to
 continue the query, otherwise return false. For example, the following code finds all the shapes
 that potentially intersect a specified AABB and wakes up all of the associated bodies.
@@ -93,7 +93,7 @@ represent a point, a circle, a line segment, a capsule, a polygon, a rounded rec
 The helper function `b2MakeProxy` takes an array of points and a radius.
 
 In this example, I'm creating a shape proxy from a circle and then calling `b2World_OverlapShape()`.
-This takes a `b2OverlapResultCallbackFcn()` to receive results and control the search progress.
+This takes a `b2OverlapResultFcn()` to receive results and control the search progress.
 
 ```c
 b2Circle circle = {b2Vec2_zero, 0.2f};
@@ -104,7 +104,7 @@ b2World_OverlapShape(myWorldId, b2Pos_zero, &proxy, grenadeFilter, MyOverlapCall
 ## Ray-casts {#ray-casts}
 
 You can use ray-casts to do line-of-sight checks, fire guns, etc. You perform a ray-cast by
-implementing the `b2CastResultCallbackFcn()` callback function and providing the origin point and
+implementing the `b2CastResultFcn()` callback function and providing the origin point and
 translation. The world calls your function with each shape hit by the ray. Your callback is provided
 with the shape, the point of intersection, the unit normal vector, and the fractional distance along
 the ray. You cannot make any assumptions about the order of the points sent to the callback. The

@@ -9,7 +9,7 @@
 
 typedef struct b2StepContext b2StepContext;
 typedef struct b2World b2World;
-typedef void b2TaskCallbackFcn( void* taskContext );
+typedef void b2TaskFcn( void* taskContext );
 
 // Callback invoked by a staged parallel-for to process a range of items. May be called
 // multiple times per worker: work is divided into blocks that workers claim
@@ -36,8 +36,8 @@ typedef struct b2ParallelForTask
 } b2ParallelForTask;
 
 void b2ResetTaskBatch( b2StepContext* stepContext );
-void b2AddTask( b2StepContext* stepContext, b2TaskType type, b2TaskCallbackFcn* fcn, void* context );
-void b2StageDeferredTask( b2StepContext* stepContext, b2TaskType type, b2TaskCallbackFcn* fcn, void* context );
+void b2AddTask( b2StepContext* stepContext, b2TaskType type, b2TaskFcn* fcn, void* context );
+void b2StageDeferredTask( b2StepContext* stepContext, b2TaskType type, b2TaskFcn* fcn, void* context );
 
 // Divide [0, itemCount) into blocks and add up to world->workerCount tasks to the current
 // batch. Each task loops, atomically claiming the next unclaimed block until the range is

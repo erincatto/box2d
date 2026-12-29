@@ -174,8 +174,8 @@ typedef struct b2World
 	float contactDampingRatio;
 	float contactRecycleDistance;
 
-	b2FrictionCallbackFcn* frictionCallback;
-	b2RestitutionCallbackFcn* restitutionCallback;
+	b2FrictionFcn* frictionCallback;
+	b2RestitutionFcn* restitutionCallback;
 
 	uint16_t generation;
 
@@ -183,18 +183,18 @@ typedef struct b2World
 
 	b2Capacity maxCapacity;
 
-	b2PreSolveCallbackFcn* preSolveFcn;
+	b2PreSolveFcn* preSolveFcn;
 	void* preSolveContext;
-	b2PreContinuousCallbackFcn* preContinuousFcn;
+	b2PreContinuousFcn* preContinuousFcn;
 	void* preContinuousContext;
 
-	b2CustomFilterCallbackFcn* customFilterFcn;
+	b2CustomFilterFcn* customFilterFcn;
 	void* customFilterContext;
 
 	int workerCount;
 	int simdWidth;
-	b2EnqueueTaskCallbackFcn* enqueueTaskFcn;
-	b2FinishTaskCallbackFcn* finishTaskFcn;
+	b2EnqueueTaskFcn* enqueueTaskFcn;
+	b2FinishTaskFcn* finishTaskFcn;
 	void* userTaskContext;
 	struct b2StepContext* stepContext;
 
