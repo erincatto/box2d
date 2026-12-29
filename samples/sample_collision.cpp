@@ -1641,13 +1641,13 @@ public:
 					break;
 			}
 
-			b2CastResultCallbackFcn* functions[] = {
+			b2CastResultFcn* functions[] = {
 				RayCastAnyCallback,
 				RayCastClosestCallback,
 				RayCastMultipleCallback,
 				RayCastSortedCallback,
 			};
-			b2CastResultCallbackFcn* modeFcn = functions[m_mode];
+			b2CastResultFcn* modeFcn = functions[m_mode];
 
 			CastContext context = {};
 

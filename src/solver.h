@@ -80,7 +80,7 @@ typedef enum b2StepPhase
 
 typedef struct b2StepTask
 {
-	b2TaskCallbackFcn* fcn;
+	b2TaskFcn* fcn;
 	void* context;
 	b2StepContext* stepContext;
 } b2StepTask;

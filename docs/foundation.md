@@ -93,7 +93,7 @@ Box2D has a built-in task scheduler that creates threads. You can optionally con
 scheduler if you want more control.
 
 Multithreading is established for each Box2D world you create and must be configured in the world
-definition. See `b2TaskCallbackFcn()`, `b2EnqueueTaskCallbackFcn()`, and `b2FinishTaskCallbackFcn()`
+definition. See `b2TaskFcn()`, `b2EnqueueTaskFcn()`, and `b2FinishTaskFcn()`
 for more details. Also see `b2WorldDef::workerCount`, `b2WorldDef::enqueueTask`, and
 `b2WorldDef::finishTask`.
 
@@ -124,11 +124,11 @@ b2WorldDef def = b2DefaultWorldDef();
 def.workerCount = 5;
 
 // MyEnqueueTask is a function you implement that has the signature of
-// b2EnqueueTaskCallbackFcn.
+// b2EnqueueTaskFcn.
 def.enqueueTask = MyEnqueueTask;
 
 // MyFinishTask is a function you implement that has the signature of
-// b2FinishTaskCallbackFcn.
+// b2FinishTaskFcn.
 def.finishTask = MyFinishTask;
 
 // myTaskContext is a void pointer to your data that you get access to in the

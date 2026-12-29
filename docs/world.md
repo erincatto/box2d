@@ -177,7 +177,7 @@ and before impulses are known. This is necessary for obtaining good simulation r
 If contacts were computed at the end of the time step then new contact points would not be known to
 the constraint solver and shapes would sink into each other.
 
-The `b2PreSolveCallbackFcn` is called within the parallel-for so it should be efficient and
+The `b2PreSolveFcn` is called within the parallel-for so it should be efficient and
 thread-safe. This is only called for shapes that have `enablePreSolveEvents == true`.
 
 ### merge islands
@@ -216,7 +216,7 @@ This stage does several tasks:
 This stage is parallel-for.
 
 Note that continuous collision does not generate contact events. Instead they are generated the next
-time step. However, continuous collision will issue a `b2PreContinuousCallbackFcn` callback.
+time step. However, continuous collision will issue a `b2PreContinuousFcn` callback.
 
 ### hit events
 

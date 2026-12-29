@@ -172,8 +172,8 @@ if (result.hit == true)
 
 ## Friction and restitution callbacks {#material-callbacks}
 
-Advanced users can override friction and restitution mixing using b2FrictionCallbackFcn and
-b2RestitutionCallbackFcn. These should be very lightweight functions because they are called
+Advanced users can override friction and restitution mixing using b2FrictionFcn and
+b2RestitutionFcn. These should be very lightweight functions because they are called
 frequently. See the API reference for details.
 
 ```c
